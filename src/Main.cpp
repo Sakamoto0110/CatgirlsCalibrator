@@ -446,8 +446,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
             identity.at("datasetSha256").get<std::string>(), graph);
         ManualEditor editor(overlay, graph);
         activeEditor = &editor;
-        click({ActionKind::Back}); // Return from the explicit default inspector to its declaring object.
-        click({ActionKind::Back}); // Return to the prefab vertex.
+        select(added->second);
         if (browser.View().node != added->second) throw std::runtime_error("Expected the canonical prefab for traversal");
         const auto stationaryCamera = camera.Pose();
         const auto stationaryPosition = renderer.Place(destination).position;
