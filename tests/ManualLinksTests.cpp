@@ -118,6 +118,10 @@ int main(int argc, char** argv) {
                 !neighbors.truncated && neighbors.edges.front().intensity == 0.2,
                 "Typed neighborhood ignored a filter or repeated the undirected edge");
 
+        assertions.Create({fromId, species, "Required pair", "", LinkDirection::Directed, RelationKind::Requires, {}});
+        Require(assertions.ContradictedCount() == 3 && assertions.Contradicted(3),
+                "An incompatible assertion did not flag an overlapping dependency");
+
         // A conflicting writer must preserve the new disk revision and its own pending changes.
         const auto current = Read(path);
         competing.Edit(id, {fromId, species, "TEST FIXTURE: conflicting pending changes", ""});

@@ -648,6 +648,11 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
         capture("05-typed-relation");
     }
 
+    browser.Apply(map, graph, {ActionKind::Overview});
+    editor.LeaveDetails();
+    selectControl({ActionKind::ManualRevision});
+    capture("06-revision-changes");
+
     metrics["status"] = "passed";
     metrics["imported"] = {{"vertices", graph.nodes.size()}, {"edges", graph.edges.size()}, {"dimensions", graph.dimensions.size()},
         {"maximumHierarchyDepth", std::ranges::max_element(graph.nodes, {}, &Node::depth)->depth}};
@@ -710,7 +715,7 @@ int Run(int argc, char** argv) {
     auto revision = RevisionState::Open(revisionPath);
     const auto beforeMap = Clock::now();
     const auto map = SemanticMap::Load(graph, overlay, datasetHash, &revision);
-    const auto revisionChanges = revision.Compare(graph, datasetHash);
+    const auto& revisionChanges = map.Changes();
     const auto mapMs = Milliseconds(beforeMap);
     const auto beforeSave = Clock::now();
     revision.Save();

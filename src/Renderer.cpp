@@ -332,6 +332,24 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             for (const auto vertexId : map_.UnclassifiedRoots()) vertex(FieldContext(graph_, vertexId), vertexId);
             return;
         }
+        if (manual->RevisionView()) {
+            const auto& changes = map_.Changes();
+            section("CATALOG REVISION");
+            add(changes.previousDigest.empty() ? "Initial load" : "Previous SHA-256  /  " + changes.previousDigest, Muted);
+            const auto show = [&](std::string label, const std::vector<std::string>& ids) {
+                section(label + "  /  " + std::to_string(ids.size()));
+                for (const auto& id : ids) {
+                    const auto match = graph_.ids.find(id);
+                    if (match != graph_.ids.end()) vertex(FieldContext(graph_, match->second) + "  /  " + id, match->second);
+                    else add(id, Alert);
+                }
+            };
+            show("ADDED", changes.added);
+            show("MODIFIED", changes.modified);
+            show("REMOVED", changes.removed);
+            show("REINSERTED", changes.reinserted);
+            return;
+        }
         if (manual->Diagnostics()) {
             section("CONTRADICTED  /  " + std::to_string(overlay.ContradictedCount()));
             section("UNRESOLVED  /  " + std::to_string(overlay.UnresolvedCount()));
@@ -447,7 +465,10 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
                 add(region.label, MacroColor(i), Action{ActionKind::Macro, i});
             }
             section("SOURCE STRUCTURE");
-            if (manual) add("Unclassified source branches", Accent, Action{ActionKind::ManualUnclassified});
+            if (manual) {
+                add("Catalog revision changes", Accent, Action{ActionKind::ManualRevision});
+                add("Unclassified source branches", Accent, Action{ActionKind::ManualUnclassified});
+            }
             add("Browse the original JSON hierarchy", Accent, Action{ActionKind::Raw});
             section("RELATION TYPES");
             for (auto type : {"template-condition", "default", "requires-theme", "template-input", "uses-list", "removes-property"}) {

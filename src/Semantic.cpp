@@ -27,9 +27,9 @@ Placement PointPlacement(pxVec3 point, double radius) {
     return {point, {point - pxVec3(radius), point + pxVec3(radius)}, radius, 0};
 }
 
-std::uint64_t StableHash(std::string_view text) {
-    std::uint64_t hash = 14695981039346656037ULL;
-    for (const auto byte : text) hash = (hash ^ static_cast<unsigned char>(byte)) * 1099511628211ULL;
+std::size_t StableHash(std::string_view text) {
+    std::size_t hash = 2166136261U;
+    for (const auto byte : text) hash = (hash ^ static_cast<unsigned char>(byte)) * 16777619U;
     return hash;
 }
 
@@ -56,7 +56,7 @@ SemanticMap SemanticMap::Load(const Graph& graph, const std::filesystem::path& f
     }
     RevisionState session;
     auto& state = revision ? *revision : session;
-    state.Compare(graph, datasetHash);
+    const auto& changes = state.Compare(graph, datasetHash);
 
     struct Metadata { std::string label; std::optional<Vertex> domain; };
     std::unordered_map<Vertex, Metadata> metadata;
@@ -71,6 +71,7 @@ SemanticMap SemanticMap::Load(const Graph& graph, const std::filesystem::path& f
     for (const auto& axis : graph.dimensions) axes.emplace(axis.axis, &axis);
 
     SemanticMap result;
+    result.changes_ = changes;
     std::unordered_set<std::string> macroKeys;
     const auto makeMacro = [&](std::string key, std::string label) {
         if (key.empty() || key == "__unclassified" || !macroKeys.insert(key).second) {
@@ -168,11 +169,13 @@ SemanticMap SemanticMap::Load(const Graph& graph, const std::filesystem::path& f
         if (!anchor) {
             const auto hash = StableHash(node.id);
             const auto center = owner != NoItem ? result.Place(owner).position :
-                pxVec3{0.0, result.bounds_.low.y - 12.0, 1.5};
+                pxVec3{0.0, -30.0, 1.5};
             const auto bucket = owner == NoItem ? std::string{} : graph.At(owner).id;
-            const pxVec3 shift{(static_cast<double>(hash % 31) - 15.0) * 0.11,
-                               -1.4 - static_cast<double>((hash / 31) % 13) * 0.13,
-                               1.8 + 0.16 * ((hash / 403) % 13)};
+            // Keep the prior layout's initial coordinates when opening an existing
+            // catalog for the first time with a revision ledger.
+            const pxVec3 shift{(static_cast<double>(hash % 13) - 6.0) * 0.18,
+                               -1.4 - static_cast<double>((hash / 13) % 5) * 0.15,
+                               1.8 + 0.22 * (hash % 7)};
             result.places_[vertex] = PointPlacement(state.Preserve(node.id, bucket, center + shift), 0.51);
         }
         for (const auto child : node.children) pending.emplace_back(child, owner);

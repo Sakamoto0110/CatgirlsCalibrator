@@ -31,6 +31,7 @@ private:
     std::map<std::string, std::map<std::string, std::size_t>> anchors_;
     std::map<std::string, std::size_t> anchorNext_;
     std::size_t nextRegion_ = 0;
+    std::optional<std::string> diskBytes_;
     std::string digest_;
     RevisionChanges changes_;
     bool dirty_ = false;

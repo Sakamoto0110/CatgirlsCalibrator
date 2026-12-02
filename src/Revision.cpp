@@ -12,6 +12,7 @@
 #include <chrono>
 #include <fstream>
 #include <iomanip>
+#include <iterator>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -47,6 +48,26 @@ std::string Fingerprint(const Graph& graph, const Node& node, const Dimension* a
     return out.str();
 }
 
+std::optional<std::string> ReadExisting(const std::filesystem::path& path) {
+    if (path.empty() || !std::filesystem::exists(path)) return std::nullopt;
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open catalog revision state");
+    return std::string(std::istreambuf_iterator<char>(input), {});
+}
+
+class RevisionLock {
+public:
+    explicit RevisionLock(const std::filesystem::path& path)
+        : handle_(CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr)) {
+        if (handle_ == INVALID_HANDLE_VALUE) throw std::runtime_error("Catalog revision state is in use by another writer");
+    }
+    ~RevisionLock() { CloseHandle(handle_); }
+    RevisionLock(const RevisionLock&) = delete;
+    RevisionLock& operator=(const RevisionLock&) = delete;
+private:
+    HANDLE handle_;
+};
+
 std::size_t NextSlot(const std::map<std::string, std::size_t>& slots) {
     std::set<std::size_t> used;
     for (const auto& [id, index] : slots) {
@@ -59,10 +80,9 @@ std::size_t NextSlot(const std::map<std::string, std::size_t>& slots) {
 RevisionState RevisionState::Open(const std::filesystem::path& path) {
     RevisionState state;
     state.path_ = path;
-    if (path.empty() || !std::filesystem::exists(path)) return state;
-    std::ifstream input(path, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot open catalog revision state");
-    const auto doc = Json::parse(input);
+    state.diskBytes_ = ReadExisting(path);
+    if (!state.diskBytes_) return state;
+    const auto doc = Json::parse(*state.diskBytes_);
     if (doc.at("schema") != "catgirl.catalog-state/1") throw std::runtime_error("Unsupported catalog revision state");
     state.digest_ = doc.at("datasetSha256");
     state.regions_ = doc.at("regions");
@@ -141,6 +161,10 @@ pxVec3 RevisionState::Preserve(const std::string& id, const std::string& classif
 void RevisionState::Save() const {
     if (path_.empty() || !dirty_) return;
     std::filesystem::create_directories(std::filesystem::absolute(path_).parent_path());
+    auto lockPath = path_;
+    lockPath += ".lock";
+    const RevisionLock writer(lockPath);
+    if (ReadExisting(path_) != diskBytes_) throw std::runtime_error("Catalog revision state changed. Reopen against the current ledger");
     const auto& delta = changes_;
     Json doc{{"schema", "catgirl.catalog-state/1"}, {"datasetSha256", digest_}, {"regions", regions_}, {"anchors", anchors_},
              {"changes", {{"previousDigest", delta.previousDigest}, {"added", delta.added}, {"removed", delta.removed},

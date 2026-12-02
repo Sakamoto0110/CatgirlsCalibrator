@@ -27,6 +27,7 @@ public:
     bool Filters() const { return filters_; }
     bool Diagnostics() const { return diagnostics_; }
     bool Unclassified() const { return unclassified_; }
+    bool RevisionView() const { return revisionView_; }
     TextField Field() const { return field_; }
     bool Library() const { return library_; }
     bool ConfirmDelete() const { return confirmDelete_; }
@@ -43,7 +44,7 @@ private:
     RelationQuery query_;
     std::vector<std::string> types_;
     std::string intensityText_;
-    bool filters_ = false, diagnostics_ = false, unclassified_ = false;
+    bool filters_ = false, diagnostics_ = false, unclassified_ = false, revisionView_ = false;
     TextField field_ = TextField::None;
     bool library_ = false, confirmDelete_ = false;
     std::size_t revision_ = 0;

@@ -256,8 +256,8 @@ void LinkOverlay::Index() const {
             ++unresolved_;
             continue;
         }
-        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Incompatible) continue;
-        const auto side = fields.kind == RelationKind::Compatible ? 0 : 1;
+        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Requires && fields.kind != RelationKind::Incompatible) continue;
+        const auto side = fields.kind == RelationKind::Incompatible ? 1 : 0;
         assertions[*pair.from][*pair.to][side] = 1;
         if (fields.direction == LinkDirection::Undirected) assertions[*pair.to][*pair.from][side] = 1;
     }
@@ -269,10 +269,10 @@ void LinkOverlay::Index() const {
     };
     for (std::size_t i = 0; i < links_.size(); ++i) {
         const auto& fields = links_[i].fields;
-        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Incompatible) continue;
+        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Requires && fields.kind != RelationKind::Incompatible) continue;
         const auto pair = Resolve(fields);
         if (!pair.from || !pair.to) continue;
-        const auto side = fields.kind == RelationKind::Compatible ? 1 : 0;
+        const auto side = fields.kind == RelationKind::Incompatible ? 0 : 1;
         conflicts_[i] = opposite(*pair.from, *pair.to, side) ||
             (fields.direction == LinkDirection::Undirected && opposite(*pair.to, *pair.from, side));
     }

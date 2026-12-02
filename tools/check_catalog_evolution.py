@@ -5,6 +5,7 @@ from pathlib import Path
 import argparse
 import csv
 import json
+import math
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,36 @@ def require(condition, explanation):
         raise ValueError(explanation)
 
 
+def check_legacy_positions(graph, state):
+    mapping = read(ROOT / "data/mapa_macros_grafo.json")
+    anchors = {}
+    for region_index, region in enumerate(mapping["macros"]):
+        center = ((region_index % 4 - 1.5) * 30.5, 15.0 if region_index < 4 else -15.0)
+        vertices = (vertex for group in region["subdomains"].values() for vertex in group)
+        for ordinal, vertex in enumerate(vertices):
+            anchors[vertex] = (center[0] - 9.2 + 4.6 * (ordinal % 5),
+                               center[1] + 4.0 - 3.0 * (ordinal // 5),
+                               1.5 + 0.6 * (ordinal % 3))
+    parents = {edge["to"]:edge["from"] for edge in graph["edges"] if edge["type"] == "contains"}
+    for node in graph["vertices"]:
+        vertex = node["id"]
+        if vertex in anchors:
+            expected = anchors[vertex]
+        else:
+            owner = parents.get(vertex)
+            while owner is not None and owner not in anchors:
+                owner = parents.get(owner)
+            center = anchors.get(owner, (0.0, -30.0, 1.5))
+            stable = 2166136261
+            for byte in vertex.encode():
+                stable = ((stable ^ byte) * 16777619) % (2**64)
+            shift = ((stable % 13 - 6.0) * 0.18, -1.4 - (stable // 13 % 5) * 0.15, 1.8 + 0.22 * (stable % 7))
+            expected = tuple(a + b for a,b in zip(center,shift,strict=True))
+        position = state["entities"][vertex]["position"]
+        require(all(math.isclose(a,b,rel_tol=0,abs_tol=1e-9) for a,b in zip(position,expected,strict=True)),
+                f"Initial ledger relocated a legacy position: {vertex}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixtures", type=Path)
@@ -43,6 +74,7 @@ def main():
         preserved[path] = sha256(data).hexdigest()
 
     before = read(ROOT / "data/graph.json")
+    check_legacy_positions(before, read(args.results/"baseline/catalog-state.json"))
     initial = read(args.fixtures / "v1/graph.json")
     v2 = read(args.fixtures / "v2/graph.json")
     v3 = read(args.fixtures / "v3/graph.json")
@@ -113,7 +145,7 @@ def main():
                 clip(peak["peakWorkingSetBytes"]/2**20),clip(r["frameTimeMs"]["median"]),clip(r["frameTimeMs"]["p95"]),
                 clip(r["selectionToFrameMs"]["median"]),clip(r["selectionToFrameMs"]["p95"])))
     result = {"status":"passed", "sourceAndSnapshotSha256":preserved, "retainedPositions":len(unchanged),
-              "reinsertedPositionEqual":True, "recordedRevisionChanges":{stage:reports[stage]["revision"] for stage in REVISIONS},
+              "reinsertedPositionEqual":True, "legacyInitialPositionsVerified":len(before["vertices"]), "recordedRevisionChanges":{stage:reports[stage]["revision"] for stage in REVISIONS},
               "authored":{stage:reports[stage]["authored"] for stage in REVISIONS}, "sharedOption":BEIGE,
               "deepEndpointLength":len(deep["to"]), "scaleCases":list(SCALES),
               "buildSha256":reports["v2"]["executableSha256"]}

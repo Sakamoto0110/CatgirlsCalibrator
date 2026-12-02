@@ -38,6 +38,7 @@ public:
     const std::vector<std::string>& Tags(Vertex vertex) const { return tags_.at(vertex); }
     const std::vector<std::string>& ContentClasses() const { return classes_; }
     std::size_t MissingMappings() const { return missingMappings_; }
+    const RevisionChanges& Changes() const { return changes_; }
 
 private:
     std::vector<SemanticMacro> macros_;
@@ -47,6 +48,7 @@ private:
     std::vector<Vertex> unclassifiedRoots_;
     std::vector<std::vector<std::string>> tags_;
     std::vector<std::string> classes_;
+    RevisionChanges changes_;
     Box bounds_{{-1, -1, -1}, {1, 1, 1}};
     std::size_t unclassifiedCount_ = 0, missingMappings_ = 0;
 };
@@ -57,7 +59,7 @@ enum class ActionKind {
     ManualNew, ManualEdit, ManualUseFrom, ManualUseTo, ManualDirected, ManualUndirected, ManualTitle,
     ManualNote, ManualSave, ManualCancel, ManualDelete, ManualConfirmDelete, ManualCancelDelete, ManualRetry, ManualDiscard,
     ManualKind, ManualIntensity, ManualFilters, ManualDiagnostics, ManualUnclassified, ManualTypeFilter,
-    ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualDepth,
+    ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualDepth, ManualRevision,
 };
 struct Action {
     ActionKind kind;

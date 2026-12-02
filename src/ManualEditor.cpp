@@ -41,11 +41,13 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
         case ActionKind::ManualFilters:
         case ActionKind::ManualDiagnostics:
         case ActionKind::ManualUnclassified:
+        case ActionKind::ManualRevision:
         case ActionKind::ManualLibrary:
             LeaveDetails();
             filters_ = action.kind == ActionKind::ManualFilters;
             diagnostics_ = action.kind == ActionKind::ManualDiagnostics;
             unclassified_ = action.kind == ActionKind::ManualUnclassified;
+            revisionView_ = action.kind == ActionKind::ManualRevision;
             library_ = action.kind == ActionKind::ManualLibrary;
             if (library_ && query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Authored;
             inspected_.clear();
@@ -209,9 +211,9 @@ void ManualEditor::Submit() {
 }
 
 void ManualEditor::LeaveDetails() {
-    if (library_ || filters_ || diagnostics_ || unclassified_ || !inspected_.empty() || confirmDelete_ || field_ != TextField::None) ++revision_;
+    if (library_ || filters_ || diagnostics_ || unclassified_ || revisionView_ || !inspected_.empty() || confirmDelete_ || field_ != TextField::None) ++revision_;
     inspected_.clear();
-    library_ = filters_ = diagnostics_ = unclassified_ = false;
+    library_ = filters_ = diagnostics_ = unclassified_ = revisionView_ = false;
     confirmDelete_ = false;
     field_ = TextField::None;
 }
