@@ -1,0 +1,2 @@
+data/source/*.json -text whitespace=cr-at-eol
+third_party/nlohmann/LICENSE.MIT -text whitespace=-blank-at-eol

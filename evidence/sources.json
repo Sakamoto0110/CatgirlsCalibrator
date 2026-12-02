@@ -1,0 +1,25 @@
+{
+  "source": "Google Drive catgirls/evidence",
+  "sourceFolderId": "1WqmebEzQuR4EO75tgXnkspKNj4nNxfDH",
+  "transfer": "Authenticated Drive previews. Catalog CRLF restored from the byte count and verified against the matching Catgirl Studio local file. All three SHA-256 values also match the local data files.",
+  "files": [
+    {
+      "name": "catalog.json",
+      "fileId": "196Gqi3tPB36lvnWMnyrOeh_Iac0rBBEP",
+      "bytes": 54572,
+      "sha256": "41676313a670c93c76983eac9bfd42ecf606262a4dd73f3c1ae8fde61a775c42"
+    },
+    {
+      "name": "outfits.json",
+      "fileId": "1isMeDBoyjo4v2fjIbVoQrFnQiN0lCiIT",
+      "bytes": 46122,
+      "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2"
+    },
+    {
+      "name": "prefabs.json",
+      "fileId": "18pvzCUa6Ysr-Zw0yhgc2392MjbJafcA1",
+      "bytes": 18130,
+      "sha256": "be192ea98adfdead82378a1971fa7bc277434b50dab49bba855546fdfb72455b"
+    }
+  ]
+}

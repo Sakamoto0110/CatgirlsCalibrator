@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "vertices": 4429,
+  "edges": 5697,
+  "structuralEdges": 4428,
+  "declaredReferenceEdges": 1269,
+  "edgeTypes": {
+    "allows-value": 88,
+    "contains": 4428,
+    "covers-slot": 21,
+    "default": 87,
+    "exposes-slot": 64,
+    "includes-slot": 14,
+    "main-slot": 3,
+    "member-of": 86,
+    "piece-template-property": 383,
+    "prefab-default": 252,
+    "removes-property": 18,
+    "requires-theme": 7,
+    "selects-modesty": 34,
+    "template-condition": 10,
+    "template-input": 122,
+    "uses-list": 6,
+    "uses-property": 74
+  },
+  "vertexKinds": {
+    "category": 14,
+    "domain": 3,
+    "parameter": 68,
+    "property": 3463,
+    "root": 1,
+    "subdomain": 14,
+    "value": 866
+  },
+  "dimensions": 70,
+  "enumeratedCardinalitySum": 825,
+  "maxDimensionCardinality": 44,
+  "maximumDepth": 9,
+  "sources": {
+    "catalog": {
+      "vertices": 2009,
+      "roundTrip": true,
+      "sha256": "41676313a670c93c76983eac9bfd42ecf606262a4dd73f3c1ae8fde61a775c42",
+      "bytes": 54572
+    },
+    "outfits": {
+      "vertices": 1846,
+      "roundTrip": true,
+      "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+      "bytes": 46122
+    },
+    "prefabs": {
+      "vertices": 573,
+      "roundTrip": true,
+      "sha256": "be192ea98adfdead82378a1971fa7bc277434b50dab49bba855546fdfb72455b",
+      "bytes": 18130
+    }
+  },
+  "ambiguousReferences": [],
+  "unresolvedReferences": [],
+  "datasetSha256": "fb85dc3205a4a6c6035eca438a78858d0f4d3398aa03be9f773e4e5e8a880464"
+}

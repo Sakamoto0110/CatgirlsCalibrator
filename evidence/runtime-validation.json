@@ -1,0 +1,92 @@
+{
+  "graphics": {
+    "renderer": "llvmpipe (LLVM 23.1.2, 256 bits)",
+    "vendor": "Mesa",
+    "version": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)"
+  },
+  "interaction": [
+    "rotation",
+    "zoom-in",
+    "zoom-out",
+    "pan",
+    "flight",
+    "click-picking",
+    "hierarchy-traversal",
+    "inspector-scroll",
+    "inspector-link",
+    "focus",
+    "reset"
+  ],
+  "measurement": {
+    "averageFramesPerSecond": 45.556847035926,
+    "averageMilliseconds": 21.950597222222225,
+    "framebuffer": [
+      1440,
+      785
+    ],
+    "p50Milliseconds": 21.8967,
+    "p95Milliseconds": 26.2186,
+    "sampleFrames": 180,
+    "vsync": false,
+    "warmupFrames": 30
+  },
+  "sdkIdentity": {
+    "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+    "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "path": "C:\\Users\\Nekovih\\dev\\Cat Girl Graph Explorer\\out\\Release-software\\pixie.dll",
+    "runtime": {
+      "architecture": "x64",
+      "cApiVersion": 29,
+      "capabilities": {
+        "candidateAuthoring": true,
+        "moduleLoading": true,
+        "nativeAutomation": false
+      },
+      "capabilityBits": 5,
+      "compilerId": "MSVC",
+      "compilerVersion": "19.51.36260.0",
+      "configuration": "Release",
+      "cppStandard": 20,
+      "cpuFeatures": [
+        "avx2",
+        "fma",
+        "f16c"
+      ],
+      "crt": "MD",
+      "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+      "distributionClass": "public",
+      "exceptions": true,
+      "iteratorDebugLevel": 0,
+      "moduleIdentityContract": 1,
+      "msvcFullVersion": 195136260,
+      "platform": "windows",
+      "productVersion": "0.6.0.0",
+      "profile": "authoring",
+      "rtti": true,
+      "schemaVersion": 1,
+      "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+      "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+      "stlUpdate": 202604,
+      "stlVersion": 145,
+      "windowsSdkVersion": "10.0.26100.0"
+    }
+  },
+  "status": "passed",
+  "artifactsSha256": {
+    "CatGirlGraphExplorer.exe": "74461747208b74e58484184addfcf4ffcc6629b9ad103cafe426b4e6350b7cc2",
+    "pixie.dll": "fc07aed3195600cf0f9f40918a807ef0815a6764e145049a8b8df6a978086a04",
+    "glfw3.dll": "ba529fd8e7d8100459815017ed5bcfe9975daf8511d23e9e71bd95112dccbb8b",
+    "opengl32.dll": "75b295fc80df0eaa8f1264c28663f6932c8b72d36513eb092556608858b7f5e0",
+    "libgallium_wgl.dll": "53e49adf87590d5b0cab8553b1e98084812040cc1fca8c487695b17b7af3702e",
+    "data/graph.json": "fb85dc3205a4a6c6035eca438a78858d0f4d3398aa03be9f773e4e5e8a880464"
+  },
+  "desktopObservation": {
+    "session": "Windows RDP",
+    "normalExecutableLaunch": "passed",
+    "threeDomainsAndInspectorVisible": true,
+    "windowFooterVisible": true,
+    "wheelZoomOut": "observed",
+    "vertexSelection": "observed",
+    "pan": "automated graphics smoke"
+  }
+}
