@@ -1,0 +1,521 @@
+{
+  "status": "passed",
+  "beforeSha256": "0e5b37aa87aa2e72fb58b685aceedf49ff66348e93df10726a3a6b7e696ac32e",
+  "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+  "vertices": 5122,
+  "dimensions": 70,
+  "hierarchicalEdges": 5121,
+  "preservedEdges": 7956,
+  "totalEdges": 8708,
+  "coOccurrenceEdges": 752,
+  "firstConnectionsBetweenVertexPairs": 752,
+  "firstConnectionsIncludingHierarchy": 752,
+  "previouslyIsolatedVerticesConnected": [],
+  "supportFrequencyHistogram": {
+    "1": 545,
+    "2": 134,
+    "3": 36,
+    "4": 14,
+    "5": 10,
+    "6": 3,
+    "7": 6,
+    "8": 2,
+    "9": 1,
+    "14": 1
+  },
+  "distinctSupportingPrefabs": 68,
+  "semanticVertices": {
+    "before": {
+      "weakComponents": 3270,
+      "componentSizeHistogram": {
+        "1": 3209,
+        "2": 44,
+        "3": 2,
+        "4": 3,
+        "5": 1,
+        "6": 3,
+        "8": 1,
+        "9": 2,
+        "14": 1,
+        "25": 1,
+        "26": 1,
+        "50": 1,
+        "1643": 1
+      },
+      "largestWeakComponent": 1643,
+      "uniqueNeighborDegreeHistogram": {
+        "0": 3209,
+        "1": 1315,
+        "2": 234,
+        "3": 92,
+        "4": 59,
+        "5": 36,
+        "6": 34,
+        "7": 47,
+        "8": 18,
+        "9": 7,
+        "10": 8,
+        "11": 7,
+        "12": 9,
+        "13": 3,
+        "14": 5,
+        "15": 2,
+        "16": 5,
+        "18": 5,
+        "20": 1,
+        "21": 3,
+        "22": 1,
+        "23": 1,
+        "24": 2,
+        "25": 2,
+        "27": 1,
+        "30": 1,
+        "34": 1,
+        "36": 1,
+        "39": 1,
+        "46": 1,
+        "48": 1,
+        "49": 1,
+        "65": 1,
+        "68": 2,
+        "87": 1,
+        "88": 1,
+        "131": 1,
+        "134": 1,
+        "237": 1,
+        "324": 1
+      },
+      "isolated": 3209,
+      "edgeRecords": 2835,
+      "uniquePairs": 2763,
+      "edgeDegreeHistogram": {
+        "0": 3209,
+        "1": 1315,
+        "2": 229,
+        "3": 90,
+        "4": 58,
+        "5": 36,
+        "6": 40,
+        "7": 48,
+        "8": 18,
+        "9": 4,
+        "10": 9,
+        "11": 5,
+        "12": 9,
+        "13": 3,
+        "14": 4,
+        "15": 1,
+        "16": 7,
+        "18": 4,
+        "20": 3,
+        "21": 2,
+        "22": 1,
+        "23": 1,
+        "24": 4,
+        "25": 1,
+        "27": 1,
+        "28": 2,
+        "30": 1,
+        "32": 1,
+        "34": 1,
+        "36": 1,
+        "37": 1,
+        "39": 1,
+        "46": 1,
+        "48": 1,
+        "49": 1,
+        "65": 1,
+        "68": 1,
+        "69": 1,
+        "87": 1,
+        "88": 1,
+        "131": 1,
+        "134": 1,
+        "239": 1,
+        "329": 1
+      }
+    },
+    "after": {
+      "weakComponents": 3270,
+      "componentSizeHistogram": {
+        "1": 3209,
+        "2": 44,
+        "3": 2,
+        "4": 3,
+        "5": 1,
+        "6": 3,
+        "8": 1,
+        "9": 2,
+        "14": 1,
+        "25": 1,
+        "26": 1,
+        "50": 1,
+        "1643": 1
+      },
+      "largestWeakComponent": 1643,
+      "uniqueNeighborDegreeHistogram": {
+        "0": 3209,
+        "1": 1315,
+        "2": 220,
+        "3": 62,
+        "4": 44,
+        "5": 31,
+        "6": 38,
+        "7": 42,
+        "8": 17,
+        "9": 30,
+        "10": 11,
+        "11": 3,
+        "12": 7,
+        "13": 7,
+        "14": 3,
+        "15": 8,
+        "16": 7,
+        "17": 2,
+        "18": 4,
+        "19": 1,
+        "20": 3,
+        "21": 4,
+        "22": 2,
+        "23": 1,
+        "24": 3,
+        "25": 7,
+        "26": 5,
+        "27": 2,
+        "28": 1,
+        "29": 1,
+        "33": 1,
+        "35": 2,
+        "36": 3,
+        "37": 2,
+        "38": 2,
+        "40": 1,
+        "42": 2,
+        "48": 1,
+        "49": 1,
+        "52": 1,
+        "54": 1,
+        "59": 2,
+        "68": 2,
+        "78": 1,
+        "80": 1,
+        "85": 1,
+        "87": 1,
+        "88": 1,
+        "111": 1,
+        "117": 1,
+        "131": 1,
+        "134": 1,
+        "237": 1,
+        "324": 1
+      },
+      "isolated": 3209,
+      "edgeRecords": 3587,
+      "uniquePairs": 3515,
+      "edgeDegreeHistogram": {
+        "0": 3209,
+        "1": 1315,
+        "2": 215,
+        "3": 60,
+        "4": 43,
+        "5": 31,
+        "6": 44,
+        "7": 43,
+        "8": 17,
+        "9": 27,
+        "10": 12,
+        "11": 1,
+        "12": 7,
+        "13": 7,
+        "14": 2,
+        "15": 7,
+        "16": 9,
+        "17": 2,
+        "18": 3,
+        "19": 1,
+        "20": 5,
+        "21": 3,
+        "22": 2,
+        "23": 1,
+        "24": 5,
+        "25": 6,
+        "26": 5,
+        "27": 2,
+        "28": 3,
+        "29": 1,
+        "32": 1,
+        "33": 1,
+        "35": 2,
+        "36": 3,
+        "37": 3,
+        "38": 2,
+        "40": 1,
+        "42": 2,
+        "48": 1,
+        "49": 1,
+        "52": 1,
+        "54": 1,
+        "59": 2,
+        "68": 1,
+        "69": 1,
+        "78": 1,
+        "80": 1,
+        "85": 1,
+        "87": 1,
+        "88": 1,
+        "111": 1,
+        "117": 1,
+        "131": 1,
+        "134": 1,
+        "239": 1,
+        "329": 1
+      }
+    }
+  },
+  "dimensionPairs": {
+    "before": 102,
+    "after": 130,
+    "newPairs": [
+      [
+        "catalog.background",
+        "catalog.camera"
+      ],
+      [
+        "catalog.background",
+        "catalog.expression"
+      ],
+      [
+        "catalog.background",
+        "catalog.format"
+      ],
+      [
+        "catalog.background",
+        "catalog.gaze"
+      ],
+      [
+        "catalog.background",
+        "catalog.palette"
+      ],
+      [
+        "catalog.background",
+        "catalog.vibe"
+      ],
+      [
+        "catalog.background",
+        "outfits.slot.full"
+      ],
+      [
+        "catalog.camera",
+        "catalog.expression"
+      ],
+      [
+        "catalog.camera",
+        "catalog.format"
+      ],
+      [
+        "catalog.camera",
+        "catalog.gaze"
+      ],
+      [
+        "catalog.camera",
+        "catalog.palette"
+      ],
+      [
+        "catalog.camera",
+        "catalog.vibe"
+      ],
+      [
+        "catalog.camera",
+        "outfits.slot.full"
+      ],
+      [
+        "catalog.expression",
+        "catalog.format"
+      ],
+      [
+        "catalog.expression",
+        "catalog.gaze"
+      ],
+      [
+        "catalog.expression",
+        "catalog.palette"
+      ],
+      [
+        "catalog.expression",
+        "catalog.vibe"
+      ],
+      [
+        "catalog.expression",
+        "outfits.slot.full"
+      ],
+      [
+        "catalog.format",
+        "catalog.gaze"
+      ],
+      [
+        "catalog.format",
+        "catalog.palette"
+      ],
+      [
+        "catalog.format",
+        "catalog.vibe"
+      ],
+      [
+        "catalog.format",
+        "outfits.slot.full"
+      ],
+      [
+        "catalog.gaze",
+        "catalog.palette"
+      ],
+      [
+        "catalog.gaze",
+        "catalog.vibe"
+      ],
+      [
+        "catalog.gaze",
+        "outfits.slot.full"
+      ],
+      [
+        "catalog.palette",
+        "catalog.vibe"
+      ],
+      [
+        "catalog.palette",
+        "outfits.slot.full"
+      ],
+      [
+        "catalog.vibe",
+        "outfits.slot.full"
+      ]
+    ],
+    "beforeConnectivity": {
+      "weakComponents": 11,
+      "componentSizeHistogram": {
+        "1": 9,
+        "10": 1,
+        "51": 1
+      },
+      "largestWeakComponent": 51,
+      "uniqueNeighborDegreeHistogram": {
+        "0": 9,
+        "1": 25,
+        "2": 15,
+        "3": 5,
+        "4": 1,
+        "5": 1,
+        "6": 2,
+        "7": 3,
+        "8": 3,
+        "9": 1,
+        "11": 2,
+        "12": 2,
+        "13": 1
+      },
+      "isolated": 9
+    },
+    "afterConnectivity": {
+      "weakComponents": 11,
+      "componentSizeHistogram": {
+        "1": 9,
+        "10": 1,
+        "51": 1
+      },
+      "largestWeakComponent": 51,
+      "uniqueNeighborDegreeHistogram": {
+        "0": 9,
+        "1": 20,
+        "2": 14,
+        "3": 4,
+        "4": 1,
+        "5": 1,
+        "6": 2,
+        "7": 3,
+        "8": 7,
+        "9": 2,
+        "10": 1,
+        "11": 2,
+        "12": 2,
+        "13": 1,
+        "15": 1
+      },
+      "isolated": 9
+    }
+  },
+  "datasetSources": {
+    "catalog": {
+      "vertices": 2365,
+      "roundTrip": true,
+      "sha256": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+      "bytes": 68440
+    },
+    "outfits": {
+      "vertices": 1846,
+      "roundTrip": true,
+      "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+      "bytes": 46122
+    },
+    "prefabs": {
+      "vertices": 910,
+      "roundTrip": true,
+      "sha256": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03",
+      "bytes": 28830
+    }
+  },
+  "comparisonBaseCommit": "c79a17a1114a1ae25b56eb00f8e00b8515f8829f",
+  "testedApplicationCommit": "d22475b2580131f5dd4e1b0445a1b3d4be22321d",
+  "metricScope": {
+    "semanticVertices": "All vertices. Hierarchy and authored overlays are excluded. Weak connectivity ignores direction.",
+    "vertexPairs": "Unordered canonical endpoints, regardless of relation type or frequency.",
+    "dimensionPairs": "Unordered. The previous graph uses nearest unique axis membership and available scope. New observations use their recorded axes.",
+    "isolates": "Zero distinct semantic neighbors.",
+    "degree": "Both distinct-neighbor degree and incident semantic edge record count are reported."
+  },
+  "verification": {
+    "governedSdkBuild": "passed",
+    "ctest": [
+      "graph-model-layout",
+      "authored-overlay-persistence"
+    ],
+    "normalization": "deterministic, zero unresolved or ambiguous declarations",
+    "exportStructuralAndExplicitSemantic": "passed",
+    "independentlyReconstructedObservations": "passed",
+    "targetedRegressions": [
+      "shared canonical identity and distinct-prefab deduplication",
+      "theme restrictions with missing, conflicting, or matching defaults",
+      "indirect, ambiguous, missing, and separate-preset values"
+    ],
+    "sourceBytesAndAuthoredFixtureUnchanged": true,
+    "semanticClassificationUnchanged": true,
+    "identicalSpatialPlacementsAndVolumes": 5122,
+    "runtimeTraversal": {
+      "destination": "catalog#/k:vars/k:camera/k:options/id:knees",
+      "direction": "undirected",
+      "frequency": 2,
+      "prefabs": [
+        "prefabs#/k:prefabs/id:ed-lapel",
+        "prefabs#/k:prefabs/id:ed-lobby"
+      ],
+      "returnedToSource": true,
+      "source": "outfits#/k:slots/k:full/k:pieces/id:office"
+    },
+    "earlierDerivedTraversal": {
+      "destination": "outfits#/k:slots/k:full/k:pieces/id:office",
+      "oneHopEdges": 7,
+      "qualifier": "outfit",
+      "returnedToSource": true,
+      "rule": "source-owner",
+      "source": "prefabs#/k:prefabs/id:ed-lapel",
+      "twoHopEdges": 222,
+      "type": "prefab-default"
+    },
+    "executableSha256": "5e321abde8a6337a887b6229ab1a28dc5615e038126b400864be16981c416f1e",
+    "sdkVersion": "0.6.0.0",
+    "renderer": {
+      "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+      "GL_VENDOR": "Mesa",
+      "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+      "remoteSession": true
+    }
+  }
+}
