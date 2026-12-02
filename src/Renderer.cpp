@@ -530,15 +530,14 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         add(to.id, Ink);
         add(SourceLocation(to), Muted);
         add("Qualifier  " + (edge.qualifier.empty() ? std::string("(empty)") : edge.qualifier), Highlight);
-        add("Weight  " + Weight(edge.weight) + "  /  uniform", Muted);
+        add("Layout weight  " + Weight(edge.weight), Muted);
         section("PROVENANCE");
         add(SourceLocation(from), Ink);
         if (edge.type == "template-condition") add("Lexical marker [cat:  /  branch truth unevaluated", Muted);
     }
 
     if (anchor) {
-        const auto* domain = map_.Anchor(anchor->domain);
-        if (domain && (graph_.At(domain->vertex).pointer == "/lists/colors" || graph_.At(domain->vertex).pointer == "/lists/patterns")) {
+        if (map_.IsSharedDomain(anchor->domain)) {
             section("SHARED DOMAIN");
             if (anchor->domain == view.node) add(Title(graph_.At(anchor->domain)) + "  /  canonical domain", Accent);
             else vertex(Title(graph_.At(anchor->domain)) + "  /  canonical reference", anchor->domain);

@@ -3,6 +3,7 @@
 #include "Revision.hpp"
 
 #include <limits>
+#include <unordered_set>
 
 namespace explorer {
 constexpr std::size_t NoItem = std::numeric_limits<std::size_t>::max();
@@ -35,6 +36,7 @@ public:
     const std::vector<Vertex>& UnclassifiedRoots() const { return unclassifiedRoots_; }
     std::size_t UnclassifiedCount() const { return unclassifiedCount_; }
     std::size_t AnchorCount() const { return anchors_.size(); }
+    bool IsSharedDomain(Vertex vertex) const { return sharedDomains_.contains(vertex); }
     const std::vector<std::string>& Tags(Vertex vertex) const { return tags_.at(vertex); }
     const std::vector<std::string>& ContentClasses() const { return classes_; }
     std::size_t MissingMappings() const { return missingMappings_; }
@@ -43,6 +45,7 @@ public:
 private:
     std::vector<SemanticMacro> macros_;
     std::unordered_map<Vertex, SemanticAnchor> anchors_;
+    std::unordered_set<Vertex> sharedDomains_;
     std::vector<Placement> places_;
     std::vector<std::size_t> regions_;
     std::vector<Vertex> unclassifiedRoots_;

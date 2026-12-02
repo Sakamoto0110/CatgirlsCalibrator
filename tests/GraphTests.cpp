@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
         const auto semantic = explorer::SemanticMap::Load(graph, argv[2], argv[3]);
         const auto hair = graph.ids.at("catalog#/k:vars/k:hairDyeColor");
         const auto colors = graph.ids.at("catalog#/k:lists/k:colors");
-        Require(semantic.Macros().size() == 8 && semantic.Anchor(hair)->domain == colors &&
+        Require(semantic.Macros().size() == 8 && semantic.IsSharedDomain(colors) && semantic.Anchor(hair)->domain == colors &&
                 semantic.Anchor(hair)->options == semantic.Anchor(colors)->options, "Semantic anchors or shared identities changed");
         explorer::SemanticBrowser browser;
         browser.Apply(semantic, graph, {explorer::ActionKind::Select, hair});

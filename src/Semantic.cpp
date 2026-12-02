@@ -114,6 +114,13 @@ SemanticMap SemanticMap::Load(const Graph& graph, const std::filesystem::path& f
     }
     if (!fallback.groups.front().anchors.empty()) result.macros_.push_back(std::move(fallback));
 
+    for (const auto& [vertex, anchor] : result.anchors_) {
+        if (anchor.domain == vertex) continue;
+        const auto& axisId = graph.At(vertex).id;
+        const auto& domainId = graph.At(anchor.domain).id;
+        if (!domainId.starts_with(axisId + "/")) result.sharedDomains_.insert(anchor.domain);
+    }
+
     result.places_.resize(graph.nodes.size());
     result.regions_.resize(graph.nodes.size(), NoItem);
     result.tags_.resize(graph.nodes.size());
