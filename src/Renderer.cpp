@@ -216,6 +216,8 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map)
     if (!meshRenderer_.Create(256) || !shapes_.Create() || !sprites_.Create()) {
         throw std::runtime_error("Cannot create the Pixie rendering passes");
     }
+    UpdateScene(SceneHierarchy{});
+    previousHierarchyRevision_ = 0;
 }
 
 void Renderer::UpdateScene(const SceneHierarchy& hierarchy) {

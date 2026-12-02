@@ -379,6 +379,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     click({ActionKind::ToggleBranch, hoodOptions});
     pick(hoodOption);
     click({ActionKind::Focus});
+    for (int step = 0; step < 18 && !scenePoint(hoodText); ++step) press(pixie::Key::S);
     pick(hoodText);
     (void)relation(hoodText, species);
     const auto beforeFollow = camera.Pose();
@@ -581,6 +582,10 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
         capture("03_reopened", "Reopen the app in a new process and inspect the saved link");
         click({ActionKind::ManualFrom});
         require(browser.View().node == beige, "Clicking From did not navigate to canonical beige");
+        click({ActionKind::Back});
+        require(editor.Inspected() && editor.Inspected()->id == overlay.Links().front().id,
+                "Back did not restore the authored relation inspection");
+        click({ActionKind::ManualFrom});
         click({ActionKind::ManualAuthored});
         require(renderer.ControlPoint({ActionKind::ManualInspect, 0}).has_value(), "Authored filter hid a matching authored link");
         click({ActionKind::ManualImported});
