@@ -25,7 +25,8 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 
 | Control | Action |
 | --- | --- |
-| Click a macro title, highlighted axis, or inspector row | Open the indicated semantic location |
+| Click a vertex in the 3D scene | Select the visible graph vertex |
+| Click a macro, axis, or linked row in the inspector | Navigate to that semantic location |
 | Right drag | Rotate around the camera target |
 | Middle drag | Pan the view |
 | Mouse wheel in the viewport | Zoom |
@@ -34,14 +35,15 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 | Shift+W and Shift+S | Move the camera forward and backward |
 | F | Focus the selected vertex or its volume |
 | Home | Restore the overview camera |
-| 1 through 8 | Expand one of the eight semantic regions |
-| Up and Down | Select the parent or first child |
+| 1 through 8 | Open one of the first eight macrodomains in the inspector |
+| Arrow keys | Select the parent, first child, or a sibling |
 | Back or Backspace | Return to the previous semantic selection |
 | Mouse wheel over the inspector or Page Up and Page Down | Scroll the inspector |
 | Click an inspector row with a link | Select the referenced vertex |
 | Esc or Overview | Return to the semantic overview with the camera stationary |
 
-The inspector exposes subdomains, axes, options, declared relations, and the original source hierarchy.
+The scene shows the current dataset's vertices, structural volumes and connections by source.
+The inspector exposes semantic subdomains, axes, options, declared relations, and the original source hierarchy.
 A shared option links to its canonical graph ID. Select a relation to see both endpoints and its provenance.
 Use Source tree to browse the original JSON document structure.
 
@@ -62,7 +64,7 @@ py -B .\tools\normalize.py
 pwsh -File .\tools\Build.ps1 -Validate
 ```
 
-Validation passes through the governed SDK identity probe, deterministic normalization, the graph and layout tests, and a graphics run through the semantic controls. The graphics smoke test writes its report into build/validation. Use the staged software executable with `--capture-semantic <directory>` to capture the same walkthrough directly from the visible OpenGL window. The original evidence at the root of evidence describes the previous audited version.
+Validation passes through the governed SDK identity probe, deterministic normalization, the graph and layout tests, and a graphics run that checks viewport picking and semantic navigation. The graphics smoke test writes its report into build/validation. Use `--capture-spatial <file.ppm>` to capture the restored overview at the historical graph viewport aspect. The original evidence at the root of evidence describes the previous audited version.
 
 See [the dataset contract](docs/data-contract.md) for graph identity and future Batch Sequencer and Batch History integration. See [the PixieEngine limits](docs/pixieengine-limitations.md) for the public SDK integration.
 

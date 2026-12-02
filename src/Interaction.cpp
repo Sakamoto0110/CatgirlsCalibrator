@@ -12,7 +12,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
     using pixie::MouseButton;
     const auto width = size.width - PanelWidth(size.width);
     const auto cursor = input.Cursor();
-    const auto viewport = cursor.x >= 0 && cursor.x < width && cursor.y >= 0 && cursor.y < size.height - 54;
+    const auto viewport = cursor.x >= 0 && cursor.x < width && cursor.y >= 0 && cursor.y < size.height - GraphFooterHeight;
     const auto panel = cursor.x >= width && cursor.x < size.width;
     if (viewport) {
         const auto delta = input.CursorMoved();
@@ -40,19 +40,33 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         }
         const auto& view = browser.View();
         if (view.node != NoItem) {
-            const auto& place = map.Place(view.node);
-            auto focus = place;
-            focus.volume = {place.position - pxVec3(8), place.position + pxVec3(8)};
-            navigation.Focus(focus);
+            navigation.Focus(renderer.Place(view.node));
         } else if (view.macro != NoItem) {
-            navigation.Focus(map.Macros().at(view.macro).placement);
+            const auto& groups = map.Macros().at(view.macro).groups;
+            std::optional<Box> bounds;
+            for (std::size_t i = 0; i < groups.size(); ++i) {
+                if (view.group != NoItem && view.group != i) continue;
+                for (const auto vertex : groups[i].anchors) {
+                    const auto& volume = renderer.Place(vertex).volume;
+                    if (bounds) {
+                        bounds->low = glm::min(bounds->low, volume.low);
+                        bounds->high = glm::max(bounds->high, volume.high);
+                    } else bounds = volume;
+                }
+            }
+            if (bounds) navigation.Focus({bounds->Center(), *bounds, 0.0, 0});
         }
     };
 
-
     if (input.WasPressed(MouseButton::Left)) {
         if (const auto action = renderer.Target(cursor)) apply(*action);
-        else if (manual) manual->Blur();
+        else if (viewport && cursor.y >= GraphHeaderHeight) {
+            navigation.Update({width, size.height});
+            const auto ray = navigation.Camera().ScreenRay(cursor);
+            const auto vertex = ray ? renderer.PickVertex(*ray) : std::nullopt;
+            if (vertex) apply({ActionKind::Select, *vertex});
+            else apply({ActionKind::Overview});
+        } else if (manual) manual->Blur();
     }
     if (manual && manual->Field() != TextField::None) {
         const auto control = input.IsDown(Key::LeftControl) || input.IsDown(Key::RightControl);
@@ -88,6 +102,12 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         const auto& selected = graph.At(node);
         if (input.WasPressed(Key::Up) && selected.parent) apply({ActionKind::Select, *selected.parent});
         if (input.WasPressed(Key::Down) && !selected.children.empty()) apply({ActionKind::Select, selected.children.front()});
+        if (input.WasPressed(Key::Left) || input.WasPressed(Key::Right)) {
+            Selection traversal;
+            traversal.Choose(node);
+            traversal.Sibling(graph, input.WasPressed(Key::Right));
+            if (traversal.Current() != node) apply({ActionKind::Select, *traversal.Current()});
+        }
     }
     const std::array macroKeys{Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8};
     for (std::size_t i = 0; i < std::min(macroKeys.size(), map.Macros().size()); ++i) {

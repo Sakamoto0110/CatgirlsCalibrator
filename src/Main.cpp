@@ -246,14 +246,35 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     const auto prefabText = id("prefabs#/k:prefabs/id:ombro/k:pose");
     const auto species = id("catalog#/k:vars/k:species");
 
-    save("01_overview", "Open the semantic overview");
+    save("01_overview", "Open the spatial overview");
     const auto start = camera.Camera().Position();
-    const auto hairPosition = map.Place(hair).position;
+    const auto hairPosition = renderer.Place(hair).position;
     const auto still = [&] {
-        if (glm::distance(start, camera.Camera().Position()) > 1e-10 || map.Place(hair).position != hairPosition) {
-            throw std::runtime_error("Selection changed the camera or semantic positions");
+        if (glm::distance(start, camera.Camera().Position()) > 1e-10 || renderer.Place(hair).position != hairPosition) {
+            throw std::runtime_error("Selection changed the camera or spatial positions");
         }
     };
+    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
+        if (!graph.At(vertex).children.empty() || map.Anchor(vertex)) continue;
+        const auto projected = camera.Camera().WorldToScreen(renderer.Place(vertex).position);
+        if (!projected) continue;
+        const auto point = projected->pixel;
+        if (point.x <= 0 || point.x >= camera.Camera().Viewport().width || point.y <= GraphHeaderHeight ||
+            point.y >= size.height - GraphFooterHeight || renderer.Target(point)) continue;
+        const auto ray = camera.Camera().ScreenRay(point);
+        if (!ray || renderer.PickVertex(*ray) != vertex) continue;
+        input.SyncCursor(point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        apply();
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
+        input.EndUpdate();
+        if (browser.View().node != vertex) throw std::runtime_error("Viewport click did not select the visible graph vertex");
+        identity["viewportPickedId"] = graph.At(vertex).id;
+        break;
+    }
+    if (!identity.contains("viewportPickedId")) throw std::runtime_error("No non-anchor leaf was pickable in the spatial overview");
+    still();
+    click({ActionKind::Overview});
     const auto* hairAnchor = map.Anchor(hair);
     click({ActionKind::Macro, hairAnchor->macro});
     click({ActionKind::Group, hairAnchor->group});
@@ -278,7 +299,9 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     still();
     save("03_outfit_cat_condition", "Open Hood > Up > en and inspect the lexical condition");
     // Use the inspector destination, rather than a shortcut or an overlapping viewport marker.
+    if (graph.At(hoodText).source == graph.At(species).source) throw std::runtime_error("Expected a cross-source relation");
     select(species);
+    if (browser.View().node != species) throw std::runtime_error("Cross-source relation did not reach its destination");
     still();
     save("05_04_relation_destination", "Follow To to the canonical species axis without moving the camera");
     click({ActionKind::Back});
@@ -311,7 +334,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     identity["graphics"] = GraphicsIdentity();
     identity["window"] = {{"framebuffer", {size.width, size.height}}, {"dpi", GetDpiForWindow(hwnd)},
                           {"maximized", IsZoomed(hwnd) != 0}, {"visible", IsWindowVisible(hwnd) != 0}};
-    identity["interaction"] = {"macro", "subdomain", "axis", "option", "canonical-domain", "source-hierarchy",
+    identity["interaction"] = {"viewport-picking", "cross-source-relation", "macro", "subdomain", "axis", "option", "canonical-domain", "source-hierarchy",
                                 "inspect-relation", "follow-destination", "back", "stationary-selection", "focus", "reset", "keyboard-zoom"};
     identity["states"] = std::move(states);
     WriteJson(directory / "runtime-validation.json", identity);
@@ -402,13 +425,13 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
     const auto hair = graph.ids.at("catalog#/k:vars/k:hairDyeColor");
     const auto species = graph.ids.at("catalog#/k:vars/k:species");
     const auto hood = graph.ids.at("outfits#/k:props/k:hood");
-    const auto beigePosition = map.Place(beige).position;
-    const auto speciesPosition = map.Place(species).position;
+    const auto beigePosition = renderer.Place(beige).position;
+    const auto speciesPosition = renderer.Place(species).position;
     const auto capture = [&](std::string filename, std::string action) {
         frame();
         const auto position = camera.Camera().Position();
         require(glm::distance(position, initialCamera) <= 1e-10 &&
-                map.Place(beige).position == beigePosition && map.Place(species).position == speciesPosition,
+                renderer.Place(beige).position == beigePosition && renderer.Place(species).position == speciesPosition,
                 "Selection or editing changed the camera or presentation positions");
         Json state{{"file", filename + ".png"}, {"action", action}, {"authoredCount", overlay.Links().size()},
                    {"camera", {position.x, position.y, position.z}}};
@@ -576,7 +599,6 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
     ManualEditor editor(overlay, graph);
     SemanticBrowser browser;
     Navigation navigation;
-    navigation.SetOverview(map.Bounds());
     navigation.Update({size.width - PanelWidth(size.width), size.height});
     const auto initialCamera = navigation.Camera().Position();
     const auto frame = [&] {
@@ -591,7 +613,7 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
     };
     const auto maxRelations = std::ranges::max_element(graph.nodes, {}, [](const Node& item) { return item.relations.size(); });
     const auto selected = static_cast<Vertex>(maxRelations - graph.nodes.begin());
-    const auto selectedPosition = map.Place(selected).position;
+    const auto selectedPosition = renderer.Place(selected).position;
     capture("01-catalog-overview");
     std::vector<double> frames, selection;
     for (int i = 0; i < 36; ++i) {
@@ -634,7 +656,7 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
     capture("03-two-hop-neighborhood");
     const auto neighborhood = Explore(graph, map, overlay, selected, editor.Query(), 768);
     if (editor.Query().depth != 2 || (!graph.At(selected).relations.empty() && neighborhood.edges.empty()) ||
-        glm::distance(initialCamera, navigation.Camera().Position()) > 1e-10 || map.Place(selected).position != selectedPosition) {
+        glm::distance(initialCamera, navigation.Camera().Position()) > 1e-10 || renderer.Place(selected).position != selectedPosition) {
         throw std::runtime_error("Neighborhood navigation affected positions or failed to activate");
     }
     const auto neighborhoodMemory = Memory();
@@ -684,11 +706,12 @@ int Run(int argc, char** argv) {
     const auto mode = argc >= 2 ? std::string_view(argv[1]) : std::string_view{};
     const bool smoke = mode == "--smoke" && argc == 3;
     const bool capture = mode == "--capture-semantic" && argc == 3;
+    const bool spatialCapture = mode == "--capture-spatial" && argc == 3;
     const bool authored = mode == "--authored-evidence" && argc == 4;
     const auto executable = ModulePath(nullptr);
     auto data = executable.parent_path() / "data";
     std::filesystem::path overlayPath, revisionPath, metricsOutput;
-    const bool legacyEvidence = smoke || capture || authored;
+    const bool legacyEvidence = smoke || capture || spatialCapture || authored;
     if (!legacyEvidence) {
         for (int index = 1; index < argc; index += 2) {
             if (index + 1 >= argc) throw std::invalid_argument("Each catalog option needs a path");
@@ -722,7 +745,13 @@ int Run(int argc, char** argv) {
     const auto saveMs = Milliseconds(beforeSave);
     const auto afterModel = metricsOutput.empty() ? Json{} : Memory();
     pixie::Window window;
-    const auto windowSize = InitialWindowSize();
+    auto windowSize = InitialWindowSize();
+    if (spatialCapture) {
+        // Match the aspect of the historical graph viewport in the current window.
+        constexpr double referenceAspect = 1042.0 / 785.0;
+        windowSize.height = std::clamp(static_cast<int>(
+            (windowSize.width - PanelWidth(windowSize.width)) / referenceAspect), 320, windowSize.height);
+    }
     if (!window.Create(windowSize.width, windowSize.height, std::string(Title), !smoke)) {
         throw std::runtime_error("Cannot open a Pixie OpenGL 4.5 window");
     }
@@ -732,6 +761,19 @@ int Run(int argc, char** argv) {
     const auto beforeRenderer = Clock::now();
     Renderer renderer(graph, map);
     const auto rendererMs = Milliseconds(beforeRenderer);
+    if (spatialCapture) {
+        window.PollEvents();
+        const auto size = window.GetFramebufferSize();
+        Navigation camera;
+        camera.Update({size.width - PanelWidth(size.width), size.height});
+        SemanticBrowser browser;
+        auto links = LinkOverlay::Open(DefaultOverlayPath(), datasetHash, graph);
+        const ManualEditor manual(links, graph);
+        renderer.Draw(camera, browser, size, &manual);
+        CaptureFrame(argv[2], size);
+        window.Present();
+        return 0;
+    }
     if (!metricsOutput.empty()) {
         ShowWindow(NativeWindow(window), SW_MAXIMIZE);
         window.PollEvents();
@@ -761,7 +803,6 @@ int Run(int argc, char** argv) {
     ManualEditor manual(overlayState, graph);
     PlatformInput platformInput(window);
     Navigation navigation;
-    navigation.SetOverview(map.Bounds());
     SemanticBrowser browser;
     auto previous = Clock::now();
     for (;;) {

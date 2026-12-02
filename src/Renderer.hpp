@@ -12,6 +12,8 @@
 #include <string_view>
 
 namespace explorer {
+inline constexpr int GraphHeaderHeight = 109;
+inline constexpr int GraphFooterHeight = 47;
 int PanelWidth(int framebufferWidth);
 pxColorRgba RelationColor(std::string_view type);
 
@@ -23,6 +25,8 @@ public:
               const ManualEditor* manual = nullptr);
     std::optional<Action> Target(pxPoint point) const;
     std::optional<pxPoint> ControlPoint(Action action) const;
+    const Placement& Place(Vertex vertex) const { return layout_.at(vertex); }
+    std::optional<Vertex> PickVertex(const pixie::Ray3D& ray) const { return Pick(layout_, ray); }
     int ScrollLimit() const { return scrollLimit_; }
 
 private:
@@ -49,6 +53,7 @@ private:
     };
 
     void UpdateOverlay(std::optional<HighlightedLink> highlight);
+    void UpdateSceneLinks(const ManualEditor* manual);
     void UpdateNeighborhood(Vertex origin, const ManualEditor* manual);
     void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
     void Rect(double x, double y, double width, double height, pxColorRgba color);
@@ -57,12 +62,13 @@ private:
 
     const Graph& graph_;
     const SemanticMap& map_;
+    const std::vector<Placement> layout_;
     pixie::MeshRenderer3D meshRenderer_;
-    std::deque<pixie::MeshBuffer3D> regionMeshes_, neighborMeshes_;
-    std::vector<pixie::MeshDraw3D> neighborDraws_;
+    std::deque<pixie::MeshBuffer3D> sceneMeshes_, connectionMeshes_, neighborMeshes_;
+    std::vector<pixie::MeshDraw3D> sceneDraws_, connectionDraws_, neighborDraws_;
+    std::vector<VisibleRelation> connections_;
     Neighborhood neighborhood_;
-    std::vector<pixie::MeshDraw3D> draws_;
-    pixie::MeshBuffer3D relationMesh_;
+    pixie::MeshBuffer3D relationMesh_, selectionVolume_;
     pixie::ShapeRenderer shapes_;
     pixie::SpriteRenderer sprites_;
     pixie::TextRenderer text_;

@@ -21,6 +21,7 @@ struct VisibleRelation {
     std::string_view type;
     bool authored, directed;
     std::optional<double> intensity;
+    bool operator==(const VisibleRelation&) const = default;
 };
 struct Neighborhood {
     std::vector<VisibleRelation> edges;

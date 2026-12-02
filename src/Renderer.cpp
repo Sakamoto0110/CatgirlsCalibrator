@@ -32,6 +32,19 @@ pxColorRgba MacroColor(std::size_t index) {
 pxVec3f ToMeshColor(pxColorRgba color) {
     return {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
 }
+
+pxVec3f SourceColor(std::size_t index) {
+    constexpr std::array<pxVec3f, 3> historic{{{0.16f, 0.73f, 0.67f},
+                                               {0.86f, 0.44f, 0.22f},
+                                               {0.46f, 0.29f, 0.82f}}};
+    return index < historic.size() ? historic[index] : ToMeshColor(MacroColor(index));
+}
+
+pxColorRgba SourceLabelColor(std::size_t index) {
+    const std::array<pxColorRgba, 3> historic{{{95, 221, 212}, {240, 168, 109}, {176, 154, 247}}};
+    return index < historic.size() ? historic[index] : MacroColor(index);
+}
+
 void Face(pixie::Mesh3D& mesh, pxVec3 a, pxVec3 b, pxVec3 c) {
     const auto normal = pxVec3f(glm::normalize(glm::cross(b - a, c - a)));
     const auto index = static_cast<std::uint32_t>(mesh.vertices.size());
@@ -193,7 +206,8 @@ pxColorRgba RelationColor(std::string_view type) {
     return {179, 197, 222};
 }
 
-Renderer::Renderer(const Graph& graph, const SemanticMap& map) : graph_(graph), map_(map) {
+Renderer::Renderer(const Graph& graph, const SemanticMap& map)
+    : graph_(graph), map_(map), layout_(Arrange(graph)) {
     std::string error;
     const auto* windowsRoot = std::getenv("WINDIR");
     if (!windowsRoot) throw std::runtime_error("Cannot locate the Windows font directory");
@@ -203,38 +217,46 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map) : graph_(graph), 
         throw std::runtime_error("Cannot create the Pixie rendering passes");
     }
 
-    regionMeshes_.resize(map_.Macros().size() * 2);
-    for (std::size_t index = 0; index < map_.Macros().size(); ++index) {
-        const auto& region = map_.Macros()[index];
-        const auto baseColor = ToMeshColor(MacroColor(index));
-        const auto box = region.placement.volume;
-        const auto lower = box.low, upper = box.high;
-        pixie::Mesh3D panel;
-        Face(panel, lower, {upper.x, lower.y, lower.z}, {upper.x, upper.y, lower.z});
-        Face(panel, lower, {upper.x, upper.y, lower.z}, {lower.x, upper.y, lower.z});
-        auto& surface = regionMeshes_[index * 2];
-        if (!surface.Create(panel)) throw std::runtime_error("Cannot upload a macro region surface");
-        draws_.push_back(DrawMesh(surface, baseColor * 0.093f + pxVec3f(0.012f, 0.021f, 0.032f)));
-
-        pixie::Mesh3D markers;
-        Outline(markers, box, 0.045);
-        for (const auto& group : region.groups) {
-            for (std::size_t i = 0; i < group.anchors.size(); ++i) {
-                const auto& place = map_.Place(group.anchors[i]);
-                Marker(markers, place.position, place.radius);
-                if (i != 0) Beam(markers, map_.Place(group.anchors[i - 1]).position, place.position, 0.041);
+    const auto upload = [&](const pixie::Mesh3D& mesh, pxVec3f color) {
+        if (mesh.triangles.empty()) return;
+        auto& buffer = sceneMeshes_.emplace_back();
+        if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a spatial graph batch");
+        sceneDraws_.push_back(DrawMesh(buffer, color));
+    };
+    const auto& sources = graph.At(graph.root).children;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        pixie::Mesh3D markers, volumes;
+        std::vector<Vertex> pending{sources[i]};
+        for (std::size_t cursor = 0; cursor < pending.size(); ++cursor) {
+            const auto vertex = pending[cursor];
+            const auto& node = graph.At(vertex);
+            const auto& place = Place(vertex);
+            Marker(markers, place.position, place.radius);
+            if (node.depth <= 2 && !node.children.empty()) {
+                Outline(volumes, place.volume, node.depth == 1 ? 0.10 : 0.035);
             }
+            pending.insert(pending.end(), node.children.begin(), node.children.end());
         }
-        auto& topology = regionMeshes_[index * 2 + 1];
-        if (!topology.Create(markers)) throw std::runtime_error("Cannot upload a macro region batch");
-        draws_.push_back(DrawMesh(topology, baseColor * 0.67f));
+        upload(markers, SourceColor(i));
+        upload(volumes, SourceColor(i) * 0.39f);
     }
+    pixie::Mesh3D root, structural;
+    Marker(root, Place(graph.root).position, Place(graph.root).radius);
+    upload(root, {0.65f, 0.76f, 0.87f});
+    for (const auto& edge : graph.edges) {
+        if (edge.type == "contains") {
+            Beam(structural, Place(edge.from).position, Place(edge.to).position, 0.043);
+        }
+    }
+    upload(structural, {0.048f, 0.090f, 0.15f});
 }
 
 Renderer::~Renderer() {
     relationMesh_.Destroy();
+    selectionVolume_.Destroy();
     for (auto& mesh : neighborMeshes_) mesh.Destroy();
-    for (auto& mesh : regionMeshes_) mesh.Destroy();
+    for (auto& mesh : connectionMeshes_) mesh.Destroy();
+    for (auto& mesh : sceneMeshes_) mesh.Destroy();
     text_.Destroy();
     sprites_.Destroy();
     shapes_.Destroy();
@@ -658,64 +680,40 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
     const auto project = [&](pxVec3 point) -> std::optional<pxPoint> {
         const auto position = navigation.Camera().WorldToScreen(point);
         if (position && position->pixel.x > 6 && position->pixel.x < viewport.width - 6 &&
-            position->pixel.y > 118 && position->pixel.y < size.height - 61) return position->pixel;
+            position->pixel.y > GraphHeaderHeight + 9 &&
+            position->pixel.y < size.height - GraphFooterHeight - 14) return position->pixel;
         return std::nullopt;
     };
-    const auto drawRegionLabel = [&](std::size_t i) {
-        const auto& region = map_.Macros()[i];
-        const auto& volume = region.placement.volume;
-        const auto labelY = volume.high.y - 2.1;
-        const auto pixel = project({region.placement.position.x, labelY, volume.high.z});
-        if (!pixel) return;
-        const auto left = navigation.Camera().WorldToScreen({volume.low.x, labelY, volume.high.z});
-        const auto right = navigation.Camera().WorldToScreen({volume.high.x, labelY, volume.high.z});
-        if (!left || !right) return;
-        const auto maxWidth = std::min(std::abs(right->pixel.x - left->pixel.x) - 4,
-                                       2 * std::min(pixel->x - 5, viewport.width - 5 - pixel->x));
-        if (maxWidth < 38) return;
-        const int labelSize = 14;
-        const auto label = FitLabel(*font_, region.label, maxWidth - 12, labelSize);
-        const auto width = font_->Measure(label, labelSize).x + 12;
-        const auto x = pixel->x - width / 2;
-        const auto y = pixel->y - 9;
-        if (std::ranges::any_of(hits_, [&](const Hit& hit) {
-                return x < hit.x + hit.width + 2 && x + width + 2 > hit.x &&
-                       y < hit.y + hit.height + 2 && y + 25 > hit.y;
-            })) return;
-        Rect(x, y, width, 23, i == view.macro ? pxColorRgba{38, 53, 73} : pxColorRgba{15, 24, 37});
-        Label(label, x + 6, y + 3, labelSize, MacroColor(i));
-        hits_.push_back({x, y, width, 23, {ActionKind::Macro, i}});
-    };
-    if (view.macro != NoItem) drawRegionLabel(view.macro);
-    for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
-        if (i != view.macro) drawRegionLabel(i);
+    const auto& sources = graph_.At(graph_.root).children;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const auto& volume = Place(sources[i]).volume;
+        auto anchor = volume.Center();
+        anchor.y = volume.high.y;
+        const auto pixel = project(anchor);
+        if (!pixel || pixel->y < GraphHeaderHeight + 22) continue;
+        const auto maxWidth = viewport.width - pixel->x - 14;
+        if (maxWidth < 38) continue;
+        auto title = graph_.At(sources[i]).label;
+        if (!title.empty() && title.front() >= 'a' && title.front() <= 'z') title.front() -= 'a' - 'A';
+        constexpr int labelSize = 17;
+        const auto label = FitLabel(*font_, title, maxWidth, labelSize);
+        const auto x = pixel->x + 9, y = pixel->y - 22;
+        Rect(x - 5, y - 2, font_->Measure(label, labelSize).x + 10, 23, {12, 21, 33, 238});
+        Label(label, x, y, labelSize, SourceLabelColor(i));
     }
 
-    if (view.macro != NoItem) {
-        const auto& region = map_.Macros()[view.macro];
-        for (std::size_t group = 0; group < region.groups.size(); ++group) {
-            if (view.group != NoItem && view.group != group) continue;
-            for (const auto vertex : region.groups[group].anchors) {
-                if (const auto pixel = project(map_.Place(vertex).position)) {
-                    Ring(*pixel, 6, MacroColor(view.macro));
-                    hits_.push_back({pixel->x - 10, pixel->y - 10, 20, 20, {ActionKind::Select, vertex}});
-                }
-            }
-        }
-    }
     if (view.node != NoItem) {
-        if (const auto pixel = project(map_.Place(view.node).position)) Ring(*pixel, 11, Highlight);
+        if (const auto pixel = project(Place(view.node).position)) Ring(*pixel, 11, Highlight);
     }
     for (const auto vertex : neighborhood_.vertices) {
-        if (const auto pixel = project(map_.Place(vertex).position)) Ring(*pixel, 6, Accent);
+        if (const auto pixel = project(Place(vertex).position)) Ring(*pixel, 6, Accent);
     }
     if (highlighted_) {
         const auto& edge = *highlighted_;
         const auto color = RelationColor(edge.type);
         for (const auto endpoint : {edge.from, edge.to}) {
-            if (const auto point = project(map_.Place(endpoint).position)) {
+            if (const auto point = project(Place(endpoint).position)) {
                 Ring(*point, 10, color);
-                hits_.push_back({point->x - 10, point->y - 10, 20, 20, {ActionKind::Select, endpoint}});
             }
         }
         const auto label = edge.authored ? "Authored  /  " + edge.type + "  /  " +
@@ -731,8 +729,8 @@ void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight) {
     relationMesh_.Destroy();
     if (!highlighted_) return;
     const auto& link = *highlighted_;
-    const auto from = map_.Place(link.from).position;
-    const auto to = map_.Place(link.to).position;
+    const auto from = Place(link.from).position;
+    const auto to = Place(link.to).position;
     auto apex = (from + to) * 0.5;
     apex.y += 4.2;
     apex.z += 8.5;
@@ -751,6 +749,56 @@ void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight) {
     if (!relationMesh_.Create(mesh)) throw std::runtime_error("Cannot upload a selected relation");
 }
 
+void Renderer::UpdateSceneLinks(const ManualEditor* manual) {
+    const auto query = manual ? manual->Query() : RelationQuery{};
+    std::vector<VisibleRelation> next;
+    if (query.origin != LinkFilter::Authored) {
+        for (const auto& edge : graph_.edges) {
+            if (edge.type == "contains") continue;
+            const auto relation = Imported(edge);
+            if (Includes(map_, query, relation)) next.push_back(relation);
+        }
+    }
+    if (manual && query.origin != LinkFilter::Imported) {
+        for (const auto& link : manual->Overlay().Links()) {
+            const auto pair = manual->Overlay().Resolve(link.fields);
+            if (!pair.from || !pair.to) continue;
+            const VisibleRelation relation{*pair.from, *pair.to, RelationName(link.fields.kind), true,
+                link.fields.direction == LinkDirection::Directed, link.fields.intensity};
+            if (Includes(map_, query, relation)) next.push_back(relation);
+        }
+    }
+    if (connections_ == next) return;
+
+    for (auto& mesh : connectionMeshes_) mesh.Destroy();
+    connectionMeshes_.clear();
+    connectionDraws_.clear();
+    connections_ = std::move(next);
+    std::map<std::string_view, pixie::Mesh3D> batches;
+    for (const auto& link : connections_) {
+        const auto from = Place(link.from).position;
+        const auto to = Place(link.to).position;
+        auto& mesh = batches[link.authored ? link.type : std::string_view{}];
+        const auto width = link.intensity ? 0.035 + *link.intensity * 0.065 : (link.authored ? 0.055 : 0.026);
+        if (link.from == link.to) {
+            const auto left = from + pxVec3(0.8, 1.2, 0.4);
+            const auto right = to + pxVec3(-0.8, 1.2, 0.4);
+            Beam(mesh, from, left, width);
+            Beam(mesh, left, right, width);
+            Beam(mesh, right, to, width);
+        } else {
+            Beam(mesh, from, to, width);
+        }
+    }
+    for (const auto& [type, mesh] : batches) {
+        if (mesh.triangles.empty()) continue;
+        auto& buffer = connectionMeshes_.emplace_back();
+        if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a graph connection batch");
+        const auto color = type.empty() ? pxVec3f(0.13f, 0.085f, 0.19f) : ToMeshColor(RelationColor(type)) * 0.7f;
+        connectionDraws_.push_back(DrawMesh(buffer, color));
+    }
+}
+
 void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual) {
     for (auto& mesh : neighborMeshes_) mesh.Destroy();
     neighborMeshes_.clear();
@@ -758,8 +806,8 @@ void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual) {
     neighborhood_ = manual ? Explore(graph_, map_, manual->Overlay(), origin, manual->Query(), 768) : Neighborhood{};
     std::map<std::string_view, pixie::Mesh3D> batches;
     for (const auto& relation : neighborhood_.edges) {
-        const auto a = map_.Place(relation.from).position;
-        const auto b = map_.Place(relation.to).position;
+        const auto a = Place(relation.from).position;
+        const auto b = Place(relation.to).position;
         auto apex = (a + b) * 0.5;
         apex.z += relation.from == relation.to ? 4.0 : 1.4;
         apex.y += relation.from == relation.to ? 2.0 : 0.6;
@@ -783,6 +831,15 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto revision = manual ? manual->Revision() : NoItem;
     if (view != previousView_ || panel != previousWidth_ || revision != previousManualRevision_) {
         BuildPanel(view, panel, manual);
+        UpdateSceneLinks(manual);
+        if (!previousView_ || view.node != previousView_->node) {
+            selectionVolume_.Destroy();
+            if (view.node != NoItem && !graph_.At(view.node).children.empty()) {
+                pixie::Mesh3D box;
+                Outline(box, Place(view.node).volume, 0.047);
+                if (!selectionVolume_.Create(box)) throw std::runtime_error("Cannot upload the selected vertex volume");
+            }
+        }
         std::optional<HighlightedLink> highlight;
         if (const auto* link = manual ? manual->Inspected() : nullptr) {
             const auto ends = manual->Overlay().Resolve(link->fields);
@@ -806,18 +863,23 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     }
     hits_.clear();
     glViewport(0, 0, viewport.width, viewport.height);
-    glClearColor(0.038f, 0.058f, 0.084f, 1.0f);
+    glClearColor(0.029f, 0.045f, 0.070f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     const auto drawBatches = [&](std::span<const pixie::MeshDraw3D> batches) {
         while (!batches.empty()) {
             const auto batch = batches.first(std::min<std::size_t>(batches.size(), 128));
             if (!meshRenderer_.Draw(navigation.Camera().MakeView(), batch))
-                throw std::runtime_error("Pixie rejected the semantic mesh pass");
+                throw std::runtime_error("Pixie rejected the graph mesh pass");
             batches = batches.subspan(batch.size());
         }
     };
-    drawBatches(draws_);
+    drawBatches(sceneDraws_);
+    drawBatches(connectionDraws_);
     drawBatches(neighborDraws_);
+    if (selectionVolume_.IsValid()) {
+        const auto draw = DrawMesh(selectionVolume_, {0.86f, 0.58f, 0.22f});
+        drawBatches(std::span(&draw, 1));
+    }
     if (relationMesh_.IsValid()) {
         const auto draw = DrawMesh(relationMesh_, ToMeshColor(RelationColor(highlighted_->type)));
         if (!meshRenderer_.Draw(navigation.Camera().MakeView(), std::span(&draw, 1))) {
@@ -830,8 +892,8 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const pixie::View screen(pxMat4(1.0),
         glm::ortho(0.0, static_cast<double>(size.width), static_cast<double>(size.height), 0.0, -1.0, 1.0), size);
     DrawMapLabels(navigation, view, size);
-    Rect(0, 0, viewport.width, 109, {14, 22, 34});
-    Rect(0, 108, viewport.width, 1, {44, 57, 75});
+    Rect(0, 0, viewport.width, GraphHeaderHeight, {14, 22, 34});
+    Rect(0, GraphHeaderHeight - 1, viewport.width, 1, {44, 57, 75});
     Label("Cat Girl Graph Explorer", 22, 20, 29, Ink);
     Label(std::to_string(graph_.nodes.size()) + " nodes  /  " + std::to_string(graph_.edges.size()) +
            " imported edges  /  " + std::to_string(graph_.dimensions.size()) + " dimensions", 24, 65, 15, Muted);
@@ -843,8 +905,8 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     if (view.node != NoItem || view.macro != NoItem) {
         Button("Focus  F", viewport.width - 107, 31, 87, {ActionKind::Focus});
     }
-    Rect(0, size.height - 47, viewport.width, 47, {14, 22, 34});
-    const auto hints = Wrap(*font_, "Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
+    Rect(0, size.height - GraphFooterHeight, viewport.width, GraphFooterHeight, {14, 22, 34});
+    const auto hints = Wrap(*font_, "Left click  Select   /   Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
                            viewport.width - 42);
     if (hints.size() <= 2) {
         for (std::size_t i = 0; i < hints.size(); ++i) {
