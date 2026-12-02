@@ -23,14 +23,14 @@ add_executable(baseline-sdk-consumer tests/SdkIdentity.cpp)
 target_link_libraries(baseline-sdk-consumer PRIVATE Pixie::Runtime)
 pixie_stage_runtime(baseline-sdk-consumer)
 
-add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/Navigation.cpp src/Semantic.cpp src/ManualLinks.cpp src/ManualEditor.cpp)
+add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/Navigation.cpp src/Semantic.cpp src/Revision.cpp src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp)
 target_include_directories(explorer-model PUBLIC src PRIVATE third_party)
 target_link_libraries(explorer-model PUBLIC Pixie::Render PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
 
 add_executable(CatGirlGraphExplorer
     src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp)
-target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt)
+target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
 target_include_directories(CatGirlGraphExplorer PRIVATE third_party)
 target_compile_options(CatGirlGraphExplorer PRIVATE /utf-8)
 target_compile_definitions(CatGirlGraphExplorer PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}")

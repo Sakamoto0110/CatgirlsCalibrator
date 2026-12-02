@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Layout.hpp"
+#include "Revision.hpp"
 
 #include <limits>
 
@@ -25,15 +25,30 @@ struct SemanticAnchor {
 
 class SemanticMap {
 public:
-    static SemanticMap Load(const Graph& graph, const std::filesystem::path& file, std::string_view datasetHash);
+    static SemanticMap Load(const Graph& graph, const std::filesystem::path& file, std::string_view datasetHash,
+                            RevisionState* revision = nullptr);
     const SemanticAnchor* Anchor(Vertex vertex) const;
     const Placement& Place(Vertex vertex) const { return places_.at(vertex); }
     const std::vector<SemanticMacro>& Macros() const { return macros_; }
+    const Box& Bounds() const { return bounds_; }
+    std::size_t RegionAt(Vertex vertex) const { return regions_.at(vertex); }
+    const std::vector<Vertex>& UnclassifiedRoots() const { return unclassifiedRoots_; }
+    std::size_t UnclassifiedCount() const { return unclassifiedCount_; }
+    std::size_t AnchorCount() const { return anchors_.size(); }
+    const std::vector<std::string>& Tags(Vertex vertex) const { return tags_.at(vertex); }
+    const std::vector<std::string>& ContentClasses() const { return classes_; }
+    std::size_t MissingMappings() const { return missingMappings_; }
 
 private:
     std::vector<SemanticMacro> macros_;
     std::unordered_map<Vertex, SemanticAnchor> anchors_;
     std::vector<Placement> places_;
+    std::vector<std::size_t> regions_;
+    std::vector<Vertex> unclassifiedRoots_;
+    std::vector<std::vector<std::string>> tags_;
+    std::vector<std::string> classes_;
+    Box bounds_{{-1, -1, -1}, {1, 1, 1}};
+    std::size_t unclassifiedCount_ = 0, missingMappings_ = 0;
 };
 
 enum class ActionKind {
@@ -41,6 +56,8 @@ enum class ActionKind {
     ManualLibrary, ManualBoth, ManualImported, ManualAuthored, ManualInspect, ManualFrom, ManualTo,
     ManualNew, ManualEdit, ManualUseFrom, ManualUseTo, ManualDirected, ManualUndirected, ManualTitle,
     ManualNote, ManualSave, ManualCancel, ManualDelete, ManualConfirmDelete, ManualCancelDelete, ManualRetry, ManualDiscard,
+    ManualKind, ManualIntensity, ManualFilters, ManualDiagnostics, ManualUnclassified, ManualTypeFilter,
+    ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualDepth,
 };
 struct Action {
     ActionKind kind;

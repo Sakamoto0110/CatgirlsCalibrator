@@ -109,10 +109,13 @@ class GraphBuilder:
             if isinstance(value, dict):
                 group = value.get("group", value.get("category", ""))
                 group = group if isinstance(group, str) else ""
+            source_id = value.get("id", "") if isinstance(value, dict) else ""
+            if not isinstance(source_id, str):
+                source_id = ""
             node = {
                 "id": stable_id, "kind": node_kind(source, path, value), "label": label_for(key, value),
                 "source": source, "pointer": pointer, "member": key, "type": value_type,
-                "group": group, "sourceId": value.get("id", "") if isinstance(value, dict) else "",
+                "group": group, "sourceId": source_id,
                 "depth": len(path) + 1,
             }
             if value_type not in ("object", "array"):
@@ -250,7 +253,7 @@ class GraphBuilder:
                 self.option_reference(("prefabs", path + ("defaults", name)), axis, value, "prefab-default")
 
         for (source, path), node_id in self.index.items():
-            if not path or path[0] == "notes":
+            if source not in SOURCES or not path or path[0] == "notes":
                 continue
             value = self.documents[source]
             for member in path:
@@ -290,6 +293,67 @@ class GraphBuilder:
             self.reference((source, path), [("catalog", ("vars", "species"))],
                            "template-condition", "trait:cat")
 
+    def add_extensions(self, declarations):
+        # Explicit declarations take precedence over discovery for the same axis.
+        locations = {node_id: location for location, node_id in self.index.items()}
+        occupied = {axis["vertex"] for axis in self.dimensions}
+        names = {axis["name"] for axis in self.dimensions}
+
+        def get(location):
+            source, path = location
+            value = self.documents[source]
+            for member in path:
+                value = value[member]
+            return value
+
+        def add_axis(axis_id, domain_id, name, multiple=False, custom=False):
+            if axis_id in occupied or name in names:
+                raise ValueError(f"Duplicate dimension declaration: {name}")
+            axis_source, axis_path = locations[axis_id]
+            values_source, values_path = locations[domain_id]
+            values = get((values_source, values_path))
+            if not isinstance(values, list) or not all(
+                isinstance(row.get("id") if isinstance(row, dict) else row, str)
+                for row in values
+            ):
+                raise ValueError(f"Dimension options require string IDs: {name}")
+            if type(multiple) is not bool or type(custom) is not bool:
+                raise ValueError(f"Invalid dimension flags: {name}")
+            self.dimension(axis_source, axis_path, values_source, values_path, values, name,
+                           multi=multiple, custom=custom)
+            self.dimensions[-1]["optionDomain"] = domain_id
+            occupied.add(axis_id)
+            names.add(name)
+
+        for axis in declarations.get("dimensions", []):
+            add_axis(axis["vertex"], axis["optionDomain"], axis["name"],
+                     axis.get("multiple", False), axis.get("customEntries", False))
+
+        # Inspect only objects already visited by normalization. A dimension is
+        # declared by a marker and an options array, independent of folder names.
+        stack = [(source, (), doc) for source, doc in self.documents.items()]
+        while stack:
+            source, path, value = stack.pop()
+            if isinstance(value, dict) and value.get("dimension") is True:
+                axis_id = self.index[source, path]
+                if axis_id not in occupied:
+                    add_axis(axis_id, self.index[source, path + ("options",)], axis_id,
+                             value.get("multiple", False), value.get("customEntries", False))
+            for key, child, _ in branch_entries(value):
+                if isinstance(child, (dict, list)):
+                    stack.append((source, path + (key,), child))
+
+        for edge in declarations.get("relations", []):
+            start, end, kind = edge["from"], edge["to"], edge["type"]
+            if (start not in locations and start != "dataset") or (end not in locations and end != "dataset"):
+                raise ValueError("Unknown imported relation endpoint")
+            if not isinstance(kind, str) or not kind or kind == "contains":
+                raise ValueError("Invalid imported relation type")
+            qualifier = edge.get("qualifier", "")
+            if not isinstance(qualifier, str):
+                raise ValueError("Invalid imported relation qualifier")
+            self.connect(start, end, kind, qualifier)
+
     def validate(self, provenance):
         vertices = {node["id"]: node for node in self.nodes}
         if len(vertices) != len(self.nodes):
@@ -319,7 +383,7 @@ class GraphBuilder:
         if seen != set(vertices):
             raise ValueError("Unreachable vertex")
         source_coverage = {}
-        for source in SOURCES:
+        for source in self.documents:
             start = self.index[source, ()]
             pending = [start]
             order = []
@@ -357,18 +421,28 @@ class GraphBuilder:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path("data/source"))
+    parser.add_argument("--extra", type=Path, action="append", default=[], help="Additional source document")
+    parser.add_argument("--declarations", type=Path, help="Explicit extension axes and imported relations")
     parser.add_argument("--output", type=Path, default=Path("data/graph.json"))
     parser.add_argument("--evidence", type=Path, default=Path("evidence/dataset-validation.json"))
     args = parser.parse_args()
     documents, provenance = {}, {}
-    for source in SOURCES:
-        raw = (args.source / (source + ".json")).read_bytes()
+    paths = {name: args.source / (name + ".json") for name in SOURCES}
+    for extra in args.extra:
+        name = extra.stem
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", name) or name in paths:
+            parser.error(f"Additional document must have a unique ASCII identifier: {name}")
+        paths[name] = extra
+    for source, file in paths.items():
+        raw = file.read_bytes()
         documents[source] = json.loads(raw, object_pairs_hook=unique_object)
         provenance[source] = {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}
     graph = GraphBuilder(documents)
     for source, document in documents.items():
         graph.add_document(source, document)
     graph.add_declared_relations()
+    declarations = json.loads(args.declarations.read_bytes(), object_pairs_hook=unique_object) if args.declarations else {}
+    graph.add_extensions(declarations)
     evidence = graph.validate(provenance)
     dataset = {"contract": "catgirl.graph/1", "root": "dataset", "vertices": graph.nodes,
                "edges": graph.edges, "dimensions": graph.dimensions,

@@ -1,0 +1,37 @@
+# Catalog evolution and migration
+
+## Sources and normalization
+
+The authoritative inputs remain catalog.json, outfits.json and prefabs.json under data/source. The normalizer retains every JSON node and the declared relations from those documents. Running it with those three sources alone reproduces the existing snapshot byte for byte.
+
+Use --extra <path> once per additional JSON document. Its unique filename stem becomes the document ID. An object with dimension set to true and an options array declares a discovered dimension. Options can be objects with string IDs or strings. Use --declarations <path> to supply additional dimensions and imported links explicitly. A dimension entry has vertex, optionDomain and name, with optional multiple and customEntries flags. An imported relation entry has from, to, type and optional qualifier. An option domain can be in a different document. Each choice retains the canonical graph ID from its authoritative list. Normalization visits the structural tree iteratively. JSON parsing, the length of stable paths and available resources determine practical depth.
+
+The application takes --catalog <directory> with graph.json and either classification.json or the legacy mapa_macros_grafo.json. Launch with --overlay <file> to choose authored data, and --state <file> to choose the revision and layout ledger. The default ledger sits beside the overlay as catalog-revisions.json. For an isolated comparison, use the same explicit ledger and overlay for each revision in sequence. The original source documents are input only.
+
+## Semantic classification
+
+The catgirl.classification/1 format takes a macros array. Each macro has an id, a label and a subdomains object. A subdomain is either an array of canonical vertex IDs or an object with label and vertices. Configured anchors can identify a dimension, a group, a shared domain, or any other vertex. The viewer resolves each declared identifier in the active graph. Orphaned configuration mappings are counted. Unassigned dimensions appear under Unclassified axes, and the Unclassified command exposes source subtrees with no semantic classification.
+
+A content object maps vertex IDs to arrays of opaque class strings. A descendant inherits the nearest declaration. An explicit empty list clears inheritance. Relation filters match the class on either endpoint. Classification values stay separate from intensities, imported weights and topology. Content strings are data and the application attaches no built-in semantics to any value.
+
+## Identity, changes and placement
+
+Object keys contribute an escaped canonical path segment. Array objects with unique authored string IDs use those IDs within their parent. Reordering them changes JSON Pointer offsets and preserves canonical vertex IDs. The normalizer falls back to positional identifiers for anonymous array members. Duplicate authored IDs use a content digest and an occurrence suffix. Position- and digest-based identities can change after a reorder or edit. Prefer unique authored IDs for revisable arrays and reference their exact canonical IDs. Review modified position-identified entities when migrating.
+
+The ledger compares canonical IDs and semantic fingerprints. The fingerprint covers displayed scalar or authored metadata, direct child identity membership, and declared dimension options and flags. JSON Pointer offsets and ordering of stable option IDs are excluded. Added, removed, modified and reinserted IDs are reported separately. Classified groups and layout use stable region keys and append-only slots. Coordinates are retained for unchanged classifications and reinserted IDs. An explicit reclassification can place the affected vertex or its subtree under a different anchor. Vacated slots remain reserved. Selection, filtering and neighborhood traversal leave vertex coordinates intact. Use Focus or Home to change framing.
+
+The ledger retains missing records and positions for later reinsertion. The authored overlay independently retains the original IDs and creation revision on unresolved links. It never matches by name or replaces an unresolved endpoint automatically. Open Issues to inspect the unresolved records and explicitly edit an endpoint if appropriate. Open retained catalogs with the same overlay to check recovery.
+
+## Measuring growth
+
+Run tools/synthetic_catalog.py to generate three related test revisions and three size samples. The data is synthetic and the growth is linear in authored entities and test relations. Run the Release application with --measure <directory>, --catalog <directory> and explicit test --overlay and --state paths. It records load stages, process memory, frame time, selection-to-frame latency and native framebuffer captures. The reproducible shape is in the evidence bundle. Frame time includes rendering, glFinish and buffer swap with vsync disabled. Selection-to-frame adds inspector reconstruction for the highest-degree imported vertex. Neither measurement represents physical GPU qualification.
+
+The render neighborhood has a 768-edge display budget per selected vertex. The inspector reports truncation. A projection cap leaves the complete graph and authored overlay available in the model, source tree and relation views. No combination products are enumerated.
+
+## Relation semantics
+
+The overlay schema is in schemas/semantic-relations.schema.json. Legacy manual-link records load as association. The first successful edit or other save writes catgirl.manual-links/2 with the original stable IDs, endpoints, provenance and creation timestamps. Intensity remains absent on migrated values. An optional score of zero is meaningful and distinct from an absent score.
+
+Only compatible and incompatible assertions with overlapping directional scope are flagged as contradictions. Directed assertions apply to their ordered pair, and an undirected assertion applies to both orders. The detector displays both records and preserves all assertions. Other types remain declarations. A missing relation leaves the status unknown.
+
+Color identifies relation type. Line thickness carries optional intensity and the inspector displays its value. Confidence would describe reliability and has no field in this schema. Imported graph weights retain their layout contract and remain separate. Neighborhood exploration follows incident links under the active provenance, domain, type, direction, intensity and content filters. Directed arrows indicate assertion direction. Connectivity does not add inferred relations, evaluate predicates or restrict combinations.

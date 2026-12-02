@@ -10,6 +10,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <bcrypt.h>
+#include <psapi.h>
 
 #include <array>
 #include <limits>
@@ -340,7 +341,7 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
     }
     auto overlay = LinkOverlay::Open(fixture, report.at("datasetSha256").get<std::string>(), graph);
     if (!overlay.Writable()) throw std::runtime_error(overlay.Error());
-    ManualEditor editor(overlay);
+    ManualEditor editor(overlay, graph);
     SemanticBrowser browser;
     Navigation camera;
     pixie::Input input;
@@ -540,6 +541,135 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
     WriteJson(directory / ("runtime-" + std::string(stage) + ".json"), report);
 }
 
+Json Memory() {
+    PROCESS_MEMORY_COUNTERS_EX counters{};
+    counters.cb = sizeof(counters);
+    if (!GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters))) {
+        throw std::runtime_error("Cannot measure process memory");
+    }
+    return {{"workingSetBytes", counters.WorkingSetSize}, {"peakWorkingSetBytes", counters.PeakWorkingSetSize},
+            {"privateBytes", counters.PrivateUsage}};
+}
+
+double Milliseconds(Clock::time_point since) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - since).count();
+}
+
+Json Percentiles(std::vector<double> times) {
+    std::ranges::sort(times);
+    return {{"samples", times.size()}, {"median", times.at(times.size() / 2)},
+            {"p95", times.at((times.size() - 1) * 95 / 100)}, {"maximum", times.back()}};
+}
+
+void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::filesystem::path& overlayPath,
+                    const std::filesystem::path& output, const RevisionChanges& revision,
+                    pixie::Window& window, Renderer& renderer, Json metrics) {
+    std::filesystem::create_directories(output);
+    const auto size = window.GetFramebufferSize();
+    const auto hwnd = NativeWindow(window);
+    const auto beforeOverlay = Clock::now();
+    auto overlay = LinkOverlay::Open(overlayPath, metrics.at("datasetSha256"), graph);
+    if (!overlay.Writable()) throw std::runtime_error(overlay.Error());
+    const auto conflicts = overlay.ContradictedCount();
+    const auto unresolved = overlay.UnresolvedCount();
+    metrics["loadMs"]["overlayAndIndexes"] = Milliseconds(beforeOverlay);
+    ManualEditor editor(overlay, graph);
+    SemanticBrowser browser;
+    Navigation navigation;
+    navigation.SetOverview(map.Bounds());
+    navigation.Update({size.width - PanelWidth(size.width), size.height});
+    const auto initialCamera = navigation.Camera().Position();
+    const auto frame = [&] {
+        renderer.Draw(navigation, browser, size, &editor);
+        glFinish();
+    };
+    const auto capture = [&](std::string name) {
+        frame();
+        CaptureFrame(output / (name + ".ppm"), size);
+        window.Present();
+        window.PollEvents();
+    };
+    const auto maxRelations = std::ranges::max_element(graph.nodes, {}, [](const Node& item) { return item.relations.size(); });
+    const auto selected = static_cast<Vertex>(maxRelations - graph.nodes.begin());
+    const auto selectedPosition = map.Place(selected).position;
+    capture("01-catalog-overview");
+    std::vector<double> frames, selection;
+    for (int i = 0; i < 36; ++i) {
+        window.PollEvents();
+        const auto start = Clock::now();
+        frame();
+        window.Present();
+        if (i >= 6) frames.push_back(Milliseconds(start));
+    }
+    for (int i = 0; i < 10; ++i) {
+        browser.Apply(map, graph, {ActionKind::Overview});
+        frame();
+        const auto start = Clock::now();
+        browser.Apply(map, graph, {ActionKind::Select, selected});
+        frame();
+        window.Present();
+        selection.push_back(Milliseconds(start));
+    }
+    capture("02-high-degree-selection");
+    const auto selectionMemory = Memory();
+    const auto selectControl = [&](Action action) {
+        pixie::Input input;
+        frame();
+        auto point = renderer.ControlPoint(action);
+        while (!point) {
+            const auto before = browser.Scroll();
+            browser.ScrollBy(6, renderer.ScrollLimit());
+            if (browser.Scroll() == before) throw std::runtime_error("Expected runtime control is missing");
+            frame();
+            point = renderer.ControlPoint(action);
+        }
+        input.SyncCursor(*point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        ApplyInput(graph, map, renderer, navigation, browser, input, size, 0.0, &editor);
+        frame();
+    };
+    selectControl({ActionKind::ManualFilters});
+    selectControl({ActionKind::ManualDepth, 1});
+    selectControl({ActionKind::ManualDepth, 1});
+    capture("03-two-hop-neighborhood");
+    const auto neighborhood = Explore(graph, map, overlay, selected, editor.Query(), 768);
+    if (editor.Query().depth != 2 || (!graph.At(selected).relations.empty() && neighborhood.edges.empty()) ||
+        glm::distance(initialCamera, navigation.Camera().Position()) > 1e-10 || map.Place(selected).position != selectedPosition) {
+        throw std::runtime_error("Neighborhood navigation affected positions or failed to activate");
+    }
+    const auto neighborhoodMemory = Memory();
+    selectControl({ActionKind::ManualDiagnostics});
+    capture("04-relation-diagnostics");
+    if (conflicts) {
+        const auto first = std::ranges::find_if(overlay.Links(), [&](const ManualLink& link) {
+            return overlay.Contradicted(static_cast<std::size_t>(&link - overlay.Links().data()));
+        });
+        selectControl({ActionKind::ManualInspect, static_cast<std::size_t>(first - overlay.Links().begin())});
+        capture("05-typed-relation");
+    }
+
+    metrics["status"] = "passed";
+    metrics["imported"] = {{"vertices", graph.nodes.size()}, {"edges", graph.edges.size()}, {"dimensions", graph.dimensions.size()},
+        {"maximumHierarchyDepth", std::ranges::max_element(graph.nodes, {}, &Node::depth)->depth}};
+    metrics["classification"] = {{"macrodomains", map.Macros().size()}, {"anchors", map.AnchorCount()},
+        {"unclassifiedVertices", map.UnclassifiedCount()}, {"missingMappings", map.MissingMappings()}, {"contentClasses", map.ContentClasses()}};
+    metrics["authored"] = {{"records", overlay.Links().size()}, {"unresolved", unresolved}, {"contradicted", conflicts}};
+    metrics["revision"] = {{"previousDigest", revision.previousDigest}, {"added", revision.added.size()},
+        {"removed", revision.removed.size()}, {"modified", revision.modified.size()}, {"reinserted", revision.reinserted.size()}};
+    metrics["memory"]["selected"] = selectionMemory;
+    metrics["memory"]["neighborhood"] = neighborhoodMemory;
+    metrics["frameTimeMs"] = Percentiles(std::move(frames));
+    metrics["selectionToFrameMs"] = Percentiles(std::move(selection));
+    metrics["selectedVertex"] = {{"id", graph.At(selected).id}, {"incidentImported", graph.At(selected).relations.size()}};
+    metrics["neighborhood"] = {{"hops", 2}, {"drawnEdges", neighborhood.edges.size()},
+        {"truncated", neighborhood.truncated}, {"stableCameraAndPositions", true}};
+    metrics["graphics"] = GraphicsIdentity();
+    metrics["framebuffer"] = {size.width, size.height};
+    metrics["dpi"] = GetDpiForWindow(hwnd);
+    metrics["maximized"] = IsZoomed(hwnd) != 0;
+    WriteJson(output / "measurement.json", metrics);
+}
+
 int Run(int argc, char** argv) {
     auto identity = RuntimeIdentity();
     if (argc == 2 && std::string_view(argv[1]) == "--identity") {
@@ -550,19 +680,42 @@ int Run(int argc, char** argv) {
     const bool smoke = mode == "--smoke" && argc == 3;
     const bool capture = mode == "--capture-semantic" && argc == 3;
     const bool authored = mode == "--authored-evidence" && argc == 4;
-    const bool customOverlay = mode == "--overlay" && argc == 3;
-    if (argc != 1 && !smoke && !capture && !authored && !customOverlay) {
-        throw std::runtime_error("Use --overlay <file>, --identity, --smoke <dir>, --capture-semantic <dir> "
-                                 "or --authored-evidence <create-edit|reopen-remove|reopen-empty> <dir>");
-    }
     const auto executable = ModulePath(nullptr);
-    const auto data = executable.parent_path() / "data";
+    auto data = executable.parent_path() / "data";
+    std::filesystem::path overlayPath, revisionPath, metricsOutput;
+    const bool legacyEvidence = smoke || capture || authored;
+    if (!legacyEvidence) {
+        for (int index = 1; index < argc; index += 2) {
+            if (index + 1 >= argc) throw std::invalid_argument("Each catalog option needs a path");
+            const auto flag = std::string_view(argv[index]);
+            const std::filesystem::path path(argv[index + 1]);
+            if (flag == "--catalog") data = path;
+            else if (flag == "--overlay") overlayPath = path;
+            else if (flag == "--state") revisionPath = path;
+            else if (flag == "--measure") metricsOutput = path;
+            else throw std::invalid_argument("Unknown catalog option");
+        }
+        if (overlayPath.empty()) overlayPath = metricsOutput.empty() ? DefaultOverlayPath() : metricsOutput / "isolated-links.json";
+        if (revisionPath.empty()) revisionPath = overlayPath.parent_path() / "catalog-revisions.json";
+    }
     const auto dataset = data / "graph.json";
-    const auto overlay = data / "mapa_macros_grafo.json";
+    const auto newMap = data / "classification.json";
+    const auto overlay = std::filesystem::exists(newMap) ? newMap : data / "mapa_macros_grafo.json";
     ConfigureLocalOpenGl(executable.parent_path());
+    const auto start = Clock::now();
+    const auto beforeLoad = metricsOutput.empty() ? Json{} : Memory();
     const auto graph = Graph::Load(dataset);
+    const auto graphMs = Milliseconds(start);
     const auto datasetHash = FileSha256(dataset);
-    const auto map = SemanticMap::Load(graph, overlay, datasetHash);
+    auto revision = RevisionState::Open(revisionPath);
+    const auto beforeMap = Clock::now();
+    const auto map = SemanticMap::Load(graph, overlay, datasetHash, &revision);
+    const auto revisionChanges = revision.Compare(graph, datasetHash);
+    const auto mapMs = Milliseconds(beforeMap);
+    const auto beforeSave = Clock::now();
+    revision.Save();
+    const auto saveMs = Milliseconds(beforeSave);
+    const auto afterModel = metricsOutput.empty() ? Json{} : Memory();
     pixie::Window window;
     const auto windowSize = InitialWindowSize();
     if (!window.Create(windowSize.width, windowSize.height, std::string(Title), !smoke)) {
@@ -570,8 +723,22 @@ int Run(int argc, char** argv) {
     }
     window.MakeCurrent();
     if (!pixie::LoadGl()) throw std::runtime_error("Cannot initialize Pixie OpenGL");
-    window.SetVsync(!smoke);
+    window.SetVsync(!smoke && metricsOutput.empty());
+    const auto beforeRenderer = Clock::now();
     Renderer renderer(graph, map);
+    const auto rendererMs = Milliseconds(beforeRenderer);
+    if (!metricsOutput.empty()) {
+        ShowWindow(NativeWindow(window), SW_MAXIMIZE);
+        window.PollEvents();
+        identity["datasetSha256"] = datasetHash;
+        identity["mapSha256"] = FileSha256(overlay);
+        identity["executableSha256"] = FileSha256(executable);
+        identity["loadMs"] = {{"graph", graphMs}, {"classificationAndRevision", mapMs},
+            {"persistRevision", saveMs}, {"gpuResources", rendererMs}};
+        identity["memory"] = {{"beforeGraph", beforeLoad}, {"loadedModel", afterModel}, {"ready", Memory()}};
+        MeasureCatalog(graph, map, overlayPath, metricsOutput, revisionChanges, window, renderer, std::move(identity));
+        return 0;
+    }
     if (smoke || capture || authored) {
         if (capture || authored) {
             ShowWindow(NativeWindow(window), SW_MAXIMIZE);
@@ -585,11 +752,11 @@ int Run(int argc, char** argv) {
         return 0;
     }
 
-    const auto overlayPath = customOverlay ? std::filesystem::path(argv[2]) : DefaultOverlayPath();
     auto overlayState = LinkOverlay::Open(overlayPath, datasetHash, graph);
-    ManualEditor manual(overlayState);
+    ManualEditor manual(overlayState, graph);
     PlatformInput platformInput(window);
     Navigation navigation;
+    navigation.SetOverview(map.Bounds());
     SemanticBrowser browser;
     auto previous = Clock::now();
     for (;;) {

@@ -49,6 +49,10 @@ Use Source tree to browse the original JSON document structure.
 
 Select a vertex, open **New link from selected vertex**, and browse to a second vertex to capture it as the destination. The inspector supports direction, title, annotation, editing, endpoint navigation and removal. **Links** opens the authored library and the provenance filters distinguish imported and authored rows. See [authored relations](docs/manual-links.md) for the persistent file format and recovery behavior.
 
+## Extensible catalogs and typed relations
+
+The catalog launcher accepts an external dataset, classification and revision ledger. The inspector supports typed authored relations, intensity, conflict and unresolved diagnostics, and a filtered neighborhood. See [catalog evolution](docs/catalog-evolution.md) and the [relation schema](schemas/semantic-relations.schema.json).
+
 ## Data and validation
 
 The three source documents are held under data/source with their verified byte lengths and hashes. Run the normalizer after replacing them with a compatible catalog revision.

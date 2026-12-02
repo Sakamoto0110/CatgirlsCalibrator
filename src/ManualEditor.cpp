@@ -1,5 +1,10 @@
 #include "ManualEditor.hpp"
 
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <stdexcept>
+
 namespace explorer {
 namespace {
 std::string Utf8(char32_t value) {
@@ -14,18 +19,35 @@ std::string Utf8(char32_t value) {
 }
 }
 
+ManualEditor::ManualEditor(LinkOverlay& overlay, const Graph& graph) : overlay_(overlay) {
+    std::unordered_set<std::string> types;
+    for (const auto& edge : graph.edges) if (edge.type != "contains") types.insert(edge.type);
+    for (std::size_t i = 0; i < static_cast<std::size_t>(RelationKind::Count); ++i) {
+        types.insert(std::string(RelationName(static_cast<RelationKind>(i))));
+    }
+    types_.assign(types.begin(), types.end());
+    std::ranges::sort(types_);
+}
+
 const ManualLink* ManualEditor::Inspected() const {
     return inspected_.empty() ? nullptr : overlay_.Find(inspected_);
 }
 
-std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const Graph& graph) {
+std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const Graph& graph, const SemanticMap& map) {
     const auto* link = Inspected();
     ++revision_;
     try {
         switch (action.kind) {
+        case ActionKind::ManualFilters:
+        case ActionKind::ManualDiagnostics:
+        case ActionKind::ManualUnclassified:
         case ActionKind::ManualLibrary:
-            library_ = true;
-            if (filter_ == LinkFilter::Imported) filter_ = LinkFilter::Authored;
+            LeaveDetails();
+            filters_ = action.kind == ActionKind::ManualFilters;
+            diagnostics_ = action.kind == ActionKind::ManualDiagnostics;
+            unclassified_ = action.kind == ActionKind::ManualUnclassified;
+            library_ = action.kind == ActionKind::ManualLibrary;
+            if (library_ && query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Authored;
             inspected_.clear();
             confirmDelete_ = false;
             Blur();
@@ -33,19 +55,20 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
         case ActionKind::ManualBoth:
         case ActionKind::ManualImported:
         case ActionKind::ManualAuthored:
-            filter_ = action.kind == ActionKind::ManualBoth ? LinkFilter::Both :
+            query_.origin = action.kind == ActionKind::ManualBoth ? LinkFilter::Both :
                 action.kind == ActionKind::ManualImported ? LinkFilter::Imported : LinkFilter::Authored;
-            if (filter_ == LinkFilter::Imported) {
+            if (query_.origin == LinkFilter::Imported) {
                 inspected_.clear();
                 confirmDelete_ = false;
                 library_ = false;
             }
             break;
         case ActionKind::ManualInspect:
+            LeaveDetails();
             inspected_ = overlay_.Links().at(action.index).id;
             confirmDelete_ = false;
             library_ = false;
-            if (filter_ == LinkFilter::Imported) filter_ = LinkFilter::Both;
+            if (query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Both;
             Blur();
             break;
         case ActionKind::ManualFrom:
@@ -60,6 +83,7 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
             if (!overlay_.Writable() || selected == NoItem || draft_) break;
             draft_ = LinkFields{};
             draft_->from = graph.At(selected).id;
+            intensityText_.clear();
             editing_.clear();
             LeaveDetails();
             feedback_.clear();
@@ -67,6 +91,12 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
         case ActionKind::ManualEdit:
             if (!link || !overlay_.Writable() || draft_) break;
             draft_ = link->fields;
+            intensityText_.clear();
+            if (draft_->intensity) {
+                std::array<char, 64> text{};
+                const auto result = std::to_chars(text.data(), text.data() + text.size(), *draft_->intensity);
+                intensityText_.assign(text.data(), result.ptr);
+            }
             editing_ = link->id;
             confirmDelete_ = false;
             feedback_.clear();
@@ -85,9 +115,34 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
             if (draft_) draft_->direction = action.kind == ActionKind::ManualDirected ? LinkDirection::Directed : LinkDirection::Undirected;
             Blur();
             break;
+        case ActionKind::ManualKind:
+            if (draft_ && action.index < static_cast<std::size_t>(RelationKind::Count)) draft_->kind = static_cast<RelationKind>(action.index);
+            Blur();
+            break;
         case ActionKind::ManualTitle:
         case ActionKind::ManualNote:
-            if (draft_) field_ = action.kind == ActionKind::ManualTitle ? TextField::Title : TextField::Note;
+        case ActionKind::ManualIntensity:
+            if (draft_) field_ = action.kind == ActionKind::ManualTitle ? TextField::Title :
+                action.kind == ActionKind::ManualNote ? TextField::Note : TextField::Intensity;
+            break;
+        case ActionKind::ManualTypeFilter:
+            query_.type = action.index == NoItem ? "" : types_.at(action.index);
+            break;
+        case ActionKind::ManualDirectionFilter:
+            query_.direction = static_cast<DirectionFilter>(action.index);
+            break;
+        case ActionKind::ManualIntensityFilter:
+            query_.intensity = static_cast<IntensityFilter>(action.index);
+            break;
+        case ActionKind::ManualDomainFilter:
+            query_.region = action.index;
+            break;
+        case ActionKind::ManualClassFilter:
+            query_.contentClass = action.index == NoItem ? "" : map.ContentClasses().at(action.index);
+            break;
+        case ActionKind::ManualDepth:
+            if (action.index == 0 && query_.depth > 0) --query_.depth;
+            if (action.index == 1 && query_.depth < graph.nodes.size()) ++query_.depth;
             break;
         case ActionKind::ManualSave:
             if (draft_) Submit();
@@ -131,6 +186,14 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
 }
 
 void ManualEditor::Submit() {
+    draft_->intensity.reset();
+    if (!intensityText_.empty()) {
+        double score = 0;
+        const auto* last = intensityText_.data() + intensityText_.size();
+        const auto parsed = std::from_chars(intensityText_.data(), last, score);
+        if (parsed.ec != std::errc{} || parsed.ptr != last) throw std::invalid_argument("Enter a number from 0 through 1, or leave intensity blank");
+        draft_->intensity = score;
+    }
     if (editing_.empty()) inspected_ = overlay_.Create(*draft_);
     else {
         overlay_.Edit(editing_, *draft_);
@@ -142,26 +205,27 @@ void ManualEditor::Submit() {
     draft_.reset();
     editing_.clear();
     field_ = TextField::None;
-    if (filter_ == LinkFilter::Imported) filter_ = LinkFilter::Both;
+    if (query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Both;
 }
 
 void ManualEditor::LeaveDetails() {
-    if (library_ || !inspected_.empty() || confirmDelete_ || field_ != TextField::None) ++revision_;
+    if (library_ || filters_ || diagnostics_ || unclassified_ || !inspected_.empty() || confirmDelete_ || field_ != TextField::None) ++revision_;
     inspected_.clear();
-    library_ = false;
+    library_ = filters_ = diagnostics_ = unclassified_ = false;
     confirmDelete_ = false;
     field_ = TextField::None;
 }
 
 std::string* ManualEditor::ActiveText() {
     if (!draft_ || field_ == TextField::None) return nullptr;
+    if (field_ == TextField::Intensity) return &intensityText_;
     return field_ == TextField::Title ? &draft_->title : &draft_->note;
 }
 
 void ManualEditor::Type(std::u32string_view text) {
     auto* field = ActiveText();
     if (!field || text.empty()) return;
-    const std::size_t limit = field_ == TextField::Title ? 160 : 640;
+    const std::size_t limit = field_ == TextField::Title ? 160 : field_ == TextField::Intensity ? 40 : 640;
     for (const auto codepoint : text) {
         const auto bytes = Utf8(codepoint);
         if (field->size() + bytes.size() <= limit) field->append(bytes);

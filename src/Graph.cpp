@@ -48,7 +48,7 @@ Graph Graph::Load(const std::filesystem::path& file) {
         }
         auto& child = graph.nodes[edge.to];
         auto& parent = graph.nodes[edge.from];
-        if (edge.to == graph.root || child.parent || child.depth != parent.depth + 1) {
+        if (edge.to == graph.root || child.parent || child.depth <= parent.depth || child.depth != parent.depth + 1) {
             throw std::runtime_error("Invalid hierarchical edge to " + child.id);
         }
         child.parent = edge.from;
@@ -61,17 +61,19 @@ Graph Graph::Load(const std::filesystem::path& file) {
         }
     }
     std::unordered_set<std::string> dimensionNames;
+    std::unordered_set<Vertex> axisIds;
     for (const auto& row : document.at("dimensions")) {
         Dimension axis{graph.ids.at(row.at("vertex").get<std::string>()), row.at("name"),
                        row.at("enumeratedCardinality"), row.at("declaredChoiceCount"),
-                       row.at("multiple"), row.at("customEntries"), {}};
+                       row.at("multiple"), row.at("customEntries"), {}, {}};
+        if (row.contains("optionDomain")) axis.domain = graph.ids.at(row.at("optionDomain").get<std::string>());
         std::unordered_set<std::string> choices;
         for (const auto& choice : row.at("choices")) {
             axis.choices.push_back(graph.ids.at(choice.at("vertex").get<std::string>()));
             choices.insert(choice.at("sourceId").get<std::string>());
         }
         if (choices.size() != axis.cardinality || row.at("choices").size() != axis.declarations ||
-            !dimensionNames.insert(axis.name).second) {
+            !dimensionNames.insert(axis.name).second || !axisIds.insert(axis.axis).second) {
             throw std::runtime_error("Invalid cardinality or duplicate dimension: " + axis.name);
         }
         graph.dimensions.push_back(std::move(axis));

@@ -2,29 +2,32 @@
 
 ## Create and inspect
 
-Select an origin in the normal semantic explorer and choose **New link from selected vertex**. The composer remains open while you browse to the destination. Select it and click **Use selected vertex as destination**. Enter a title or short description, choose **Directed** or **Undirected**, optionally add an annotation, and click **Save link**.
+Select an origin in the normal semantic explorer and choose **New link from selected vertex**. The composer remains open while you browse to the destination. Select it and click **Use selected vertex as destination**. Enter a title or short description, choose a relation type and direction, optionally add an intensity and annotation, and click **Save link**.
 
 **Links** opens the authored library, including entries with unresolved endpoints. The selected vertex's inspector lists its incident relations. **Both**, **Imported**, and **Authored** control which relation rows and highlights are visible. Selecting a relation exposes its two exact endpoint IDs and the JSON locations of the resolved vertices. Click **From** or **To** to navigate to that endpoint. **Edit link** changes text, direction, or either endpoint while retaining the relation ID. **Remove link** opens an inline confirmation. Selection, editing, following endpoints and filtering retain the camera pose. **Focus** remains an explicit camera action.
 
-An authored link is a neutral user association. The application keeps manual-link relations separate from imported edges, template conditions, configuration validity and the imported uniform weight. Cycles and self-links are supported.
+Authored links record explicit user assertions. The application keeps them separate from imported edges, template conditions, configuration validity and the imported uniform weight. Cycles and self-links are supported.
 
 ## Persistent overlay
 
 The default Windows path is %LOCALAPPDATA%\CatGirlGraphExplorer\manual-links.json. The file is created on the first successful change. Launch the same executable with --overlay <file> to open a separate overlay or review a recovery copy.
 
-The root object has schema set to catgirl.manual-links/1, datasetSha256 set to the lowercase SHA-256 of the dataset that initialized the overlay, and links as an array. Each link has the following fields.
+The root object has schema set to catgirl.manual-links/2, datasetSha256 set to the lowercase SHA-256 of the dataset that initialized the overlay, and links as an array. Each link has the following fields.
 
 | Field | Format |
 | --- | --- |
 | id | Stable lowercase UUID, independent of array order |
 | from, to | Full canonical vertex IDs |
-| type | manual-link |
+| type | association, compatible, incompatible, requires, prefers or similar |
 | direction | directed or undirected. An undirected association occupies one record. |
-| title | Required single-line UTF-8 title or short description, up to 160 bytes |
+| description | Required single-line UTF-8 title or short description, up to 160 bytes |
+| intensity | Optional normalized value from 0 through 1 |
 | note | Optional single-line UTF-8 annotation, up to 640 bytes |
 | origin | manual |
 | datasetSha256 | SHA-256 of the dataset loaded when the link was created |
 | createdAt, updatedAt | UTC timestamps with millisecond precision |
+
+The prior manual-link schema is read as an unscored association overlay. See [catalog evolution](catalog-evolution.md) for the compatibility and identity rules.
 
 An overlay keeps the digest of its original dataset and a digest per record. Loading a different dataset triggers a revision notice and rechecks both endpoint IDs. An unresolved record retains its original ID and fields. You can inspect it, explicitly choose a replacement endpoint or remove it. Shared values resolve to the same graph IDs from any consumer of the list.
 

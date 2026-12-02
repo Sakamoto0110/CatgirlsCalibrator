@@ -11,6 +11,7 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <format>
 #include <fstream>
 #include <limits>
@@ -21,8 +22,10 @@
 namespace explorer {
 namespace {
 using Json = nlohmann::json;
-constexpr std::string_view Schema = "catgirl.manual-links/1";
-constexpr std::size_t FileLimit = 16 * 1024 * 1024;
+constexpr std::string_view Schema = "catgirl.manual-links/2";
+constexpr std::string_view PriorSchema = "catgirl.manual-links/1";
+constexpr std::array<std::string_view, 6> Types{
+    "association", "compatible", "incompatible", "requires", "prefers", "similar"};
 
 [[noreturn]] void WindowsError(const char* action) {
     throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), action);
@@ -103,10 +106,14 @@ void ValidateText(const std::string& value, std::size_t limit, bool required, co
 }
 
 void ValidateFields(const LinkFields& fields) {
-    ValidateText(fields.from, 4096, true, "origin endpoint");
-    ValidateText(fields.to, 4096, true, "destination endpoint");
+    ValidateText(fields.from, std::numeric_limits<int>::max(), true, "origin endpoint");
+    ValidateText(fields.to, std::numeric_limits<int>::max(), true, "destination endpoint");
     ValidateText(fields.title, 160, true, "title. Enter a title or description");
     ValidateText(fields.note, 640, false, "annotation");
+    if (static_cast<std::size_t>(fields.kind) >= Types.size() ||
+        (fields.intensity && (!std::isfinite(*fields.intensity) || *fields.intensity < 0 || *fields.intensity > 1))) {
+        throw std::invalid_argument("Relation type or intensity is invalid");
+    }
     if (fields.direction != LinkDirection::Directed && fields.direction != LinkDirection::Undirected) {
         throw std::invalid_argument("Invalid direction");
     }
@@ -117,7 +124,7 @@ std::optional<std::string> ReadExisting(const std::filesystem::path& path) {
     if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Overlay path must be a regular file");
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     const auto size = file.tellg();
-    if (size < 0 || static_cast<std::uint64_t>(size) > FileLimit) throw std::runtime_error("Cannot read overlay file");
+    if (size < 0 || static_cast<std::uint64_t>(size) > std::string{}.max_size()) throw std::runtime_error("Cannot read overlay file");
     std::string bytes(static_cast<std::size_t>(size), '\0');
     file.seekg(0);
     if (!file.read(bytes.data(), static_cast<std::streamsize>(bytes.size()))) {
@@ -130,31 +137,41 @@ void WriteNew(const std::filesystem::path& path, const std::string& bytes) {
     const FileHandle file(CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                      FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr));
     if (file.Get() == INVALID_HANDLE_VALUE) WindowsError("Create staged overlay");
-    DWORD written = 0;
-    if (!WriteFile(file.Get(), bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr)) {
-        WindowsError("Write staged overlay");
+    for (std::size_t offset = 0; offset < bytes.size();) {
+        const auto chunk = static_cast<DWORD>(std::min<std::size_t>(bytes.size() - offset, 1024 * 1024));
+        DWORD written = 0;
+        if (!WriteFile(file.Get(), bytes.data() + offset, chunk, &written, nullptr)) WindowsError("Write staged overlay");
+        if (written != chunk) throw std::runtime_error("Short write of staged overlay");
+        offset += written;
     }
-    if (written != bytes.size()) throw std::runtime_error("Short write of staged overlay");
     if (!FlushFileBuffers(file.Get())) WindowsError("Flush staged overlay");
 }
 
 std::vector<ManualLink> Decode(const Json& document) {
-    if (!document.is_object() || document.size() != 3 || document.at("schema").get<std::string>() != Schema ||
+    const auto schema = document.at("schema").get<std::string>();
+    const bool legacy = schema == PriorSchema;
+    if (!document.is_object() || document.size() != 3 || (!legacy && schema != Schema) ||
         !document.at("links").is_array()) {
-        throw std::runtime_error("Unsupported manual overlay schema");
+        throw std::runtime_error("Unsupported relation overlay schema");
     }
     std::unordered_set<std::string> ids;
     std::vector<ManualLink> rows;
     for (const auto& row : document.at("links")) {
-        if (!row.is_object() || row.size() != (row.contains("note") ? 11 : 10) ||
-            row.at("type") != "manual-link" || row.at("origin") != "manual") {
-            throw std::runtime_error("Expected manual-link with manual origin");
+        const auto baseSize = 10U + row.contains("note") + (!legacy && row.contains("intensity"));
+        if (!row.is_object() || row.size() != baseSize || row.at("origin") != "manual") {
+            throw std::runtime_error("Invalid authored relation record");
         }
+        const auto type = row.at("type").get<std::string>();
+        const auto kind = legacy && type == "manual-link" ? Types.begin() : std::ranges::find(Types, type);
+        if ((legacy && type != "manual-link") || kind == Types.end()) throw std::runtime_error("Unknown relation type");
         const auto direction = row.at("direction").get<std::string>();
-        if (direction != "directed" && direction != "undirected") throw std::runtime_error("Invalid manual direction");
+        if (direction != "directed" && direction != "undirected") throw std::runtime_error("Invalid relation direction");
+        std::optional<double> intensity;
+        if (!legacy && row.contains("intensity")) intensity = row.at("intensity").get<double>();
         ManualLink link{row.at("id"), row.at("createdAt"), row.at("updatedAt"), row.at("datasetSha256"),
-                        {row.at("from"), row.at("to"), row.at("title"), row.value("note", std::string{}),
-                         direction == "directed" ? LinkDirection::Directed : LinkDirection::Undirected}};
+                        {row.at("from"), row.at("to"), row.at(legacy ? "title" : "description"),
+                         row.value("note", std::string{}), direction == "directed" ? LinkDirection::Directed : LinkDirection::Undirected,
+                         static_cast<RelationKind>(kind - Types.begin()), intensity}};
         ValidateFields(link.fields);
         if (!IsId(link.id) || !ids.insert(link.id).second || !IsDigest(link.datasetSha256) ||
             !DateValid(link.createdAt) || !DateValid(link.updatedAt) || link.updatedAt < link.createdAt) {
@@ -164,6 +181,10 @@ std::vector<ManualLink> Decode(const Json& document) {
     }
     return rows;
 }
+}
+
+std::string_view RelationName(RelationKind kind) {
+    return Types.at(static_cast<std::size_t>(kind));
 }
 
 std::string_view DirectionName(LinkDirection direction) {
@@ -194,6 +215,7 @@ LinkOverlay LinkOverlay::Open(std::filesystem::path path, std::string datasetSha
             if (!IsDigest(overlay.documentDigest_)) throw std::runtime_error("Invalid overlay dataset digest");
             overlay.links_ = Decode(json);
             overlay.saved_ = overlay.links_;
+            for (const auto& link : overlay.links_) overlay.ids_.insert(link.id);
         }
     } catch (const std::exception& err) {
         overlay.error_ = std::string("Overlay is read-only: ") + err.what();
@@ -216,12 +238,57 @@ LinkEndpoints LinkOverlay::Resolve(const LinkFields& fields) const {
     return {resolve(fields.from), resolve(fields.to)};
 }
 
-std::size_t LinkOverlay::UnresolvedCount() const {
-    return std::ranges::count_if(links_, [&](const ManualLink& link) {
-        const auto pair = Resolve(link.fields);
-        return !pair.from || !pair.to;
-    });
+void LinkOverlay::Index() const {
+    if (indexed_) return;
+    adjacency_.clear();
+    conflicts_.assign(links_.size(), false);
+    unresolved_ = 0;
+    using Range = std::array<unsigned, 2>;
+    // For each ordered endpoint pair keep positive and negative assertions. Undirected
+    // assertions participate in both orientations, without becoming a second record.
+    std::unordered_map<Vertex, std::unordered_map<Vertex, Range>> assertions;
+    for (std::size_t i = 0; i < links_.size(); ++i) {
+        const auto& fields = links_[i].fields;
+        const auto pair = Resolve(fields);
+        if (pair.from) adjacency_[*pair.from].push_back(i);
+        if (pair.to && pair.to != pair.from) adjacency_[*pair.to].push_back(i);
+        if (!pair.from || !pair.to) {
+            ++unresolved_;
+            continue;
+        }
+        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Incompatible) continue;
+        const auto side = fields.kind == RelationKind::Compatible ? 0 : 1;
+        assertions[*pair.from][*pair.to][side] = 1;
+        if (fields.direction == LinkDirection::Undirected) assertions[*pair.to][*pair.from][side] = 1;
+    }
+    const auto opposite = [&](Vertex start, Vertex end, std::size_t side) {
+        const auto source = assertions.find(start);
+        if (source == assertions.end()) return false;
+        const auto target = source->second.find(end);
+        return target != source->second.end() && target->second[side] != 0;
+    };
+    for (std::size_t i = 0; i < links_.size(); ++i) {
+        const auto& fields = links_[i].fields;
+        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Incompatible) continue;
+        const auto pair = Resolve(fields);
+        if (!pair.from || !pair.to) continue;
+        const auto side = fields.kind == RelationKind::Compatible ? 1 : 0;
+        conflicts_[i] = opposite(*pair.from, *pair.to, side) ||
+            (fields.direction == LinkDirection::Undirected && opposite(*pair.to, *pair.from, side));
+    }
+    indexed_ = true;
 }
+
+std::size_t LinkOverlay::UnresolvedCount() const { Index(); return unresolved_; }
+
+std::span<const std::size_t> LinkOverlay::Incident(Vertex vertex) const {
+    Index();
+    const auto found = adjacency_.find(vertex);
+    return found == adjacency_.end() ? std::span<const std::size_t>{} : std::span<const std::size_t>(found->second);
+}
+
+bool LinkOverlay::Contradicted(std::size_t index) const { Index(); return conflicts_.at(index); }
+std::size_t LinkOverlay::ContradictedCount() const { Index(); return std::ranges::count(conflicts_, true); }
 
 const ManualLink* LinkOverlay::Find(std::string_view id) const {
     const auto position = std::ranges::find(links_, id, &ManualLink::id);
@@ -241,9 +308,11 @@ void LinkOverlay::ValidateChange(const LinkFields& fields, const LinkFields* pre
 std::string LinkOverlay::Create(LinkFields fields) {
     ValidateChange(fields, nullptr);
     auto id = NewId();
-    while (Find(id)) id = NewId();
+    while (ids_.contains(id)) id = NewId();
+    ids_.insert(id);
     const auto time = Now();
     links_.push_back({id, time, time, currentDigest_, std::move(fields)});
+    indexed_ = false;
     pending_ = true;
     return id;
 }
@@ -254,6 +323,7 @@ void LinkOverlay::Edit(std::string_view id, LinkFields fields) {
     ValidateChange(fields, &match->fields);
     match->fields = std::move(fields);
     match->updatedAt = std::max(match->updatedAt, Now());
+    indexed_ = false;
     pending_ = true;
 }
 
@@ -261,7 +331,9 @@ void LinkOverlay::Remove(std::string_view id) {
     if (!writable_) throw std::runtime_error(error_);
     const auto link = std::ranges::find(links_, id, &ManualLink::id);
     if (link == links_.end()) throw std::out_of_range("Relation no longer exists");
+    ids_.erase(link->id);
     links_.erase(link);
+    indexed_ = false;
     pending_ = true;
     RefreshRevision();
 }
@@ -271,9 +343,10 @@ std::string LinkOverlay::Serialize() const {
     for (const auto& link : links_) {
         const auto& fields = link.fields;
         Json row{{"id", link.id}, {"createdAt", link.createdAt}, {"updatedAt", link.updatedAt},
-                 {"datasetSha256", link.datasetSha256}, {"origin", "manual"}, {"type", "manual-link"},
+                 {"datasetSha256", link.datasetSha256}, {"origin", "manual"}, {"type", RelationName(fields.kind)},
                  {"direction", DirectionName(fields.direction)}, {"from", fields.from}, {"to", fields.to},
-                 {"title", fields.title}};
+                 {"description", fields.title}};
+        if (fields.intensity) row["intensity"] = *fields.intensity;
         if (!fields.note.empty()) row["note"] = fields.note;
         rows.push_back(std::move(row));
     }
@@ -289,7 +362,6 @@ bool LinkOverlay::Save() {
     bool stageComplete = false;
     try {
         bytes = Serialize();
-        if (bytes.size() > FileLimit) throw std::runtime_error("Overlay exceeds the 16 MiB storage limit");
         // Allocate the post-commit memory before replacing the file.
         auto saved = links_;
         std::optional<std::string> disk(bytes);
@@ -322,7 +394,7 @@ bool LinkOverlay::Save() {
             std::error_code ignored;
             if (!staged.empty()) std::filesystem::remove(staged, ignored);
             try {
-                if (!bytes.empty() && bytes.size() <= FileLimit) {
+                if (!bytes.empty()) {
                     auto fallback = std::filesystem::temp_directory_path() /
                         ("CatGirlGraphExplorer-recovery-" + NewId() + ".json");
                     WriteNew(fallback, bytes);
@@ -347,6 +419,9 @@ void LinkOverlay::ClearRecovery() {
 void LinkOverlay::DiscardPending() {
     if (!pending_) return;
     links_ = saved_;
+    ids_.clear();
+    for (const auto& link : links_) ids_.insert(link.id);
+    indexed_ = false;
     pending_ = false;
     error_.clear();
     ClearRecovery();

@@ -19,8 +19,13 @@ pxVec3 Navigation::Direction() const {
     return {std::sin(yaw_) * std::cos(pitch_), std::sin(pitch_), std::cos(yaw_) * std::cos(pitch_)};
 }
 
+void Navigation::SetOverview(const Box& bounds) {
+    overviewBounds_ = bounds;
+    Reset();
+}
+
 void Navigation::Reset() {
-    target_ = pxVec3(0.0);
+    target_ = overviewBounds_ ? overviewBounds_->Center() : pxVec3(0.0);
     yaw_ = 0.10;
     pitch_ = 0.11;
     distance_ = 141.0;
@@ -37,7 +42,7 @@ void Navigation::Orbit(double horizontal, double vertical) {
 void Navigation::Zoom(double amount) {
     if (amount == 0.0) return;
     overview_ = false;
-    const auto limit = std::max(680.0, 4.0 * OverviewDistance(camera_.Viewport()));
+    const auto limit = std::max({680.0, distance_, 4.0 * OverviewDistance(camera_.Viewport())});
     distance_ = std::clamp(distance_ * std::exp(-amount * 0.16), 0.45, limit);
 }
 
@@ -66,7 +71,15 @@ void Navigation::Focus(const Placement& placement) {
 }
 
 void Navigation::Update(pixie::FramebufferSize viewport) {
-    if (overview_) distance_ = OverviewDistance(viewport);
+    if (overview_) {
+        distance_ = OverviewDistance(viewport);
+        if (overviewBounds_ && viewport.width > 0 && viewport.height > 0) {
+            const auto extent = overviewBounds_->Extent();
+            const auto aspect = static_cast<double>(viewport.width) / viewport.height;
+            const auto scale = 0.59 / std::tan(VerticalFov * std::numbers::pi / 360.0);
+            distance_ = std::max(distance_, scale * std::max(extent.y, extent.x / aspect) + extent.z);
+        }
+    }
     camera_.SetViewport(viewport);
     camera_.SetPerspective(VerticalFov, std::max(0.015, distance_ * 0.001),
                            std::max(1600.0, distance_ + 360.0));

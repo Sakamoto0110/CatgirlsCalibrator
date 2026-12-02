@@ -12,130 +12,189 @@ namespace {
 using Json = nlohmann::ordered_json;
 
 std::string GroupLabel(std::string key) {
-    static const std::unordered_map<std::string, std::string> labels{
-        {"species", "Species"}, {"face", "Face"}, {"feline_traits", "Feline traits"}, {"body", "Body"},
-        {"color", "Color"}, {"shape", "Shape"}, {"finish", "Finish"},
-        {"pose_variation", "Pose variation"}, {"expression", "Expression"}, {"pose_preset", "Pose presets"},
-        {"scene", "Scene"}, {"camera", "Camera"}, {"rendering", "Rendering"},
-        {"theme", "Theme"}, {"theme_detail", "Theme details"}, {"accent", "Accents"}, {"accessories", "Accessories"},
-        {"outfit_preset", "Outfit presets"}, {"dress", "Dress"}, {"underlayer", "Underlayers"}, {"upper", "Upper body"},
-        {"outer", "Outerwear"}, {"lower", "Lower body"}, {"legwear", "Legwear"}, {"footwear", "Footwear"}, {"layout", "Layout"},
-        {"color_pattern", "Color and pattern"}, {"wear_position", "Wear position"}, {"details", "Details"},
-        {"length", "Length"}, {"construction", "Construction"}, {"colors", "Colors"}, {"patterns", "Patterns"}};
-    return labels.at(key);
+    bool capitalize = true;
+    for (auto& character : key) {
+        if (character == '_' || character == '-') { character = ' '; capitalize = true; }
+        else if (capitalize) {
+            if (character >= 'a' && character <= 'z') character = static_cast<char>(character - 'a' + 'A');
+            capitalize = false;
+        }
+    }
+    return key;
 }
 
 Placement PointPlacement(pxVec3 point, double radius) {
     return {point, {point - pxVec3(radius), point + pxVec3(radius)}, radius, 0};
 }
 
-std::size_t StableHash(std::string_view text) {
-    std::size_t hash = 2166136261U;
-    for (const auto byte : text) hash = (hash ^ static_cast<unsigned char>(byte)) * 16777619U;
+std::uint64_t StableHash(std::string_view text) {
+    std::uint64_t hash = 14695981039346656037ULL;
+    for (const auto byte : text) hash = (hash ^ static_cast<unsigned char>(byte)) * 1099511628211ULL;
     return hash;
 }
+
+std::optional<Vertex> Find(const Graph& graph, const std::string& id) {
+    const auto found = graph.ids.find(id);
+    return found == graph.ids.end() ? std::nullopt : std::optional(found->second);
 }
 
-SemanticMap SemanticMap::Load(const Graph& graph, const std::filesystem::path& file, std::string_view datasetHash) {
+Vertex DomainOf(const Graph& graph, const Dimension& axis) {
+    if (axis.domain) return *axis.domain;
+    if (axis.choices.empty()) return axis.axis;
+    return graph.At(axis.choices.front()).parent.value_or(axis.axis);
+}
+}
+
+SemanticMap SemanticMap::Load(const Graph& graph, const std::filesystem::path& file, std::string_view datasetHash,
+                              RevisionState* revision) {
     std::ifstream stream(file, std::ios::binary);
-    if (!stream) throw std::runtime_error("Cannot open the semantic map: " + file.string());
+    if (!stream) throw std::runtime_error("Cannot open the semantic classification: " + file.string());
     const auto document = Json::parse(stream);
-    if (document.at("schema") != "catgirl.proposed-macro-overlay/1" ||
-        document.at("generated_revision").at("dataset_sha256").get<std::string>() != datasetHash ||
-        document.at("generated_revision").at("edges") != graph.edges.size()) {
-        throw std::runtime_error("The semantic map does not bind the loaded dataset");
+    const bool legacy = document.at("schema") == "catgirl.proposed-macro-overlay/1";
+    if (!legacy && document.at("schema") != "catgirl.classification/1") {
+        throw std::runtime_error("Unsupported semantic classification schema");
     }
+    RevisionState session;
+    auto& state = revision ? *revision : session;
+    state.Compare(graph, datasetHash);
+
+    struct Metadata { std::string label; std::optional<Vertex> domain; };
+    std::unordered_map<Vertex, Metadata> metadata;
+    if (legacy) {
+        for (const auto& item : document.at("anchors")) {
+            const auto vertex = Find(graph, item.at("vertex"));
+            if (!vertex) continue;
+            metadata.emplace(*vertex, Metadata{item.at("label"), Find(graph, item.at("option_domain_vertex"))});
+        }
+    }
+    std::unordered_map<Vertex, const Dimension*> axes;
+    for (const auto& axis : graph.dimensions) axes.emplace(axis.axis, &axis);
 
     SemanticMap result;
-    std::unordered_map<Vertex, std::pair<std::size_t, std::size_t>> memberships;
     std::unordered_set<std::string> macroKeys;
-    for (const auto& macro : document.at("macros")) {
-        const auto index = result.macros_.size();
-        if (index >= 8 || !macroKeys.insert(macro.at("id")).second) throw std::runtime_error("Invalid macro region");
-        const pxVec3 center{(static_cast<double>(index % 4) - 1.5) * 30.5, index < 4 ? 15.0 : -15.0, 0.0};
-        const pxVec3 half{13.6, 10.9, 3.7};
-        SemanticMacro region{macro.at("id"), macro.at("label"), {}, {center, {center - half, center + half}, 2, 0}};
-        std::size_t count = 0;
-        for (const auto& entry : macro.at("subdomains").items()) {
-            auto& group = region.groups.emplace_back(SemanticGroup{entry.key(), GroupLabel(entry.key()), {}});
-            for (const auto& id : entry.value()) {
-                const auto vertex = graph.ids.at(id.get<std::string>());
-                if (!memberships.emplace(vertex, std::pair(index, region.groups.size() - 1)).second) {
-                    throw std::runtime_error("A macro anchor is classified more than once");
-                }
-                group.anchors.push_back(vertex);
-                ++count;
-            }
+    const auto makeMacro = [&](std::string key, std::string label) {
+        if (key.empty() || key == "__unclassified" || !macroKeys.insert(key).second) {
+            throw std::runtime_error("Invalid or duplicate classification region");
         }
-        if (count != macro.at("definition_anchor_count") || region.groups.empty()) {
-            throw std::runtime_error("Invalid macro member count");
-        }
-        result.macros_.push_back(std::move(region));
-    }
-
-    std::unordered_set<Vertex> axes;
-    for (const auto& item : document.at("anchors")) {
-        const auto vertex = graph.ids.at(item.at("vertex").get<std::string>());
-        const auto domain = graph.ids.at(item.at("option_domain_vertex").get<std::string>());
-        const auto [macro, group] = memberships.at(vertex);
+        return SemanticMacro{std::move(key), std::move(label), {}, {}};
+    };
+    const auto attach = [&](std::size_t macro, std::size_t group, std::vector<Vertex>& members, Vertex vertex) {
         const auto& node = graph.At(vertex);
-        if (item.at("source") != node.source + ".json" || item.at("pointer") != node.pointer ||
-            item.at("macro") != result.macros_[macro].key ||
-            item.at("subdomain") != result.macros_[macro].groups[group].key) {
-            throw std::runtime_error("Semantic anchor disagrees with its graph identity");
+        const auto meta = metadata.find(vertex);
+        const auto axis = axes.find(vertex);
+        const auto domain = axis != axes.end() ? DomainOf(graph, *axis->second) :
+            meta != metadata.end() ? meta->second.domain.value_or(vertex) : vertex;
+        auto options = axis != axes.end() ? axis->second->choices : graph.At(domain).children;
+        const auto label = meta != metadata.end() ? meta->second.label : node.label;
+        if (!result.anchors_.emplace(vertex, SemanticAnchor{macro, group, vertex, domain, label, std::move(options)}).second) {
+            throw std::runtime_error("Duplicate semantic classification for " + node.id);
         }
-        SemanticAnchor anchor{macro, group, vertex, domain, item.at("label"), {}};
-        if (item.at("is_registered_axis").get<bool>()) {
-            const auto& axis = graph.dimensions.at(item.at("normalizer_axis_index").get<std::size_t>());
-            if (axis.axis != vertex || item.at("normalizer_axis_name") != axis.name || !axes.insert(vertex).second) {
-                throw std::runtime_error("Semantic anchor disagrees with its registered axis");
+        members.push_back(vertex);
+    };
+    for (const auto& entry : document.at("macros")) {
+        auto macro = makeMacro(entry.at("id"), entry.at("label"));
+        for (const auto& group : entry.at("subdomains").items()) {
+            const auto& definition = group.value();
+            auto& row = macro.groups.emplace_back(SemanticGroup{
+                group.key(), definition.is_array() ? GroupLabel(group.key()) : definition.at("label").get<std::string>(), {}});
+            const auto& vertices = definition.is_array() ? definition : definition.at("vertices");
+            for (const auto& id : vertices) {
+                if (const auto vertex = Find(graph, id)) attach(result.macros_.size(), macro.groups.size() - 1, row.anchors, *vertex);
+                else ++result.missingMappings_;
             }
-            anchor.options = axis.choices;
-        } else {
-            if (vertex != domain ||
-                (node.id != "catalog#/k:lists/k:colors" && node.id != "catalog#/k:lists/k:patterns")) {
-                throw std::runtime_error("Unexpected canonical shared domain");
-            }
-            anchor.options = node.children;
         }
-        const auto& domainChildren = graph.At(domain).children;
-        if (anchor.options.size() != item.at("declared_option_count") ||
-            std::ranges::any_of(anchor.options, [&](Vertex option) {
-                return std::ranges::find(domainChildren, option) == domainChildren.end();
-            }) || !result.anchors_.emplace(vertex, std::move(anchor)).second) {
-            throw std::runtime_error("Invalid semantic choice domain");
+        result.macros_.push_back(std::move(macro));
+    }
+    SemanticMacro fallback{"__unclassified", "Unclassified axes", {{"axes", "Discovered dimensions", {}}}, {}};
+    for (const auto& axis : graph.dimensions) {
+        if (!result.anchors_.contains(axis.axis)) {
+            attach(result.macros_.size(), 0, fallback.groups.front().anchors, axis.axis);
         }
     }
-    if (result.macros_.size() != 8 || memberships.size() != 72 ||
-        result.anchors_.size() != memberships.size() || axes.size() != graph.dimensions.size()) {
-        throw std::runtime_error("Incomplete semantic map");
-    }
+    if (!fallback.groups.front().anchors.empty()) result.macros_.push_back(std::move(fallback));
 
     result.places_.resize(graph.nodes.size());
-    for (const auto& region : result.macros_) {
-        std::size_t ordinal = 0;
+    result.regions_.resize(graph.nodes.size(), NoItem);
+    result.tags_.resize(graph.nodes.size());
+    std::unordered_map<Vertex, std::vector<std::string>> localTags;
+    if (document.contains("content")) {
+        for (const auto& row : document.at("content").items()) {
+            auto tags = row.value().get<std::vector<std::string>>();
+            if (std::ranges::any_of(tags, [](const auto& tag) { return tag.empty(); })) throw std::runtime_error("An empty content class is invalid");
+            if (const auto vertex = Find(graph, row.key())) localTags.emplace(*vertex, std::move(tags));
+            else ++result.missingMappings_;
+        }
+    }
+
+    bool first = true;
+    for (auto& region : result.macros_) {
+        const auto slot = state.RegionSlot(region.key);
+        const pxVec3 center{(static_cast<double>(slot % 4) - 1.5) * 30.5,
+                            15.0 - 30.0 * static_cast<double>(slot / 4), 0.0};
+        const pxVec3 half{13.6, 10.9, 3.7};
+        region.placement = {center, {center - half, center + half}, 2, 0};
+        if (first) result.bounds_ = region.placement.volume;
+        else {
+            result.bounds_.low = glm::min(result.bounds_.low, center - half);
+            result.bounds_.high = glm::max(result.bounds_.high, center + half);
+        }
+        first = false;
         for (const auto& group : region.groups) {
             for (const auto vertex : group.anchors) {
-                const auto col = static_cast<double>(ordinal % 5);
-                const auto row = static_cast<double>(ordinal / 5);
-                const auto point = region.placement.position + pxVec3{-9.2 + 4.6 * col, 4.0 - 3.0 * row, 1.5 + 0.6 * (ordinal % 3)};
-                result.places_[vertex] = PointPlacement(point, 0.69);
-                ++ordinal;
+                const auto& id = graph.At(vertex).id;
+                const auto ordinal = state.AnchorSlot(region.key, id);
+                const auto slotInFace = ordinal % 20;
+                const pxVec3 offset{-9.2 + 4.6 * (slotInFace % 5), 4.0 - 3.0 * (slotInFace / 5),
+                                    1.5 + 0.6 * (ordinal % 3) - 0.72 * (ordinal / 20)};
+                result.places_[vertex] = PointPlacement(state.Preserve(id, region.key, center + offset), 0.69);
             }
         }
     }
-    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
-        if (result.Anchor(vertex)) continue;
-        auto parent = graph.At(vertex).parent;
-        while (parent && !result.Anchor(*parent)) parent = graph.At(*parent).parent;
-        const auto hash = StableHash(graph.At(vertex).id);
-        const auto center = parent ? result.Place(*parent).position : pxVec3{0.0, -30.0, 1.5};
-        result.places_[vertex] = PointPlacement(center + pxVec3{
-            (static_cast<double>(hash % 13) - 6.0) * 0.18,
-            -1.4 - static_cast<double>((hash / 13) % 5) * 0.15, 1.8 + 0.22 * (hash % 7)}, 0.51);
+
+    // Work from the structural root in parent-first order. The nearest semantic
+    // anchor and inherited tags carry through every hierarchy level without recursion.
+    std::vector<std::pair<Vertex, Vertex>> pending{{graph.root, NoItem}};
+    std::unordered_set<std::string> classes;
+    for (std::size_t cursor = 0; cursor < pending.size(); ++cursor) {
+        const auto [vertex, inherited] = pending[cursor];
+        const auto& node = graph.At(vertex);
+        const auto* anchor = result.Anchor(vertex);
+        const auto owner = anchor ? vertex : inherited;
+        if (const auto own = localTags.find(vertex); own != localTags.end()) result.tags_[vertex] = own->second;
+        else if (node.parent) result.tags_[vertex] = result.tags_[*node.parent];
+        for (const auto& tag : result.tags_[vertex]) classes.insert(tag);
+        if (owner != NoItem) result.regions_[vertex] = result.Anchor(owner)->macro;
+        if (owner == NoItem && vertex != graph.root) ++result.unclassifiedCount_;
+        if (!anchor) {
+            const auto hash = StableHash(node.id);
+            const auto center = owner != NoItem ? result.Place(owner).position :
+                pxVec3{0.0, result.bounds_.low.y - 12.0, 1.5};
+            const auto bucket = owner == NoItem ? std::string{} : graph.At(owner).id;
+            const pxVec3 shift{(static_cast<double>(hash % 31) - 15.0) * 0.11,
+                               -1.4 - static_cast<double>((hash / 31) % 13) * 0.13,
+                               1.8 + 0.16 * ((hash / 403) % 13)};
+            result.places_[vertex] = PointPlacement(state.Preserve(node.id, bucket, center + shift), 0.51);
+        }
+        for (const auto child : node.children) pending.emplace_back(child, owner);
     }
+
+    std::vector<bool> classifiedSubtree(graph.nodes.size());
+    for (auto it = pending.rbegin(); it != pending.rend(); ++it) {
+        const auto vertex = it->first;
+        const auto& node = graph.At(vertex);
+        classifiedSubtree[vertex] = classifiedSubtree[vertex] || result.RegionAt(vertex) != NoItem;
+        if (node.parent) classifiedSubtree[*node.parent] = classifiedSubtree[*node.parent] || classifiedSubtree[vertex];
+    }
+    for (const auto& [vertex, owner] : pending) {
+        const auto& parent = graph.At(vertex).parent;
+        if (parent && !classifiedSubtree[vertex] && classifiedSubtree[*parent]) result.unclassifiedRoots_.push_back(vertex);
+    }
+    if (result.anchors_.empty()) result.unclassifiedRoots_ = graph.At(graph.root).children;
+    result.classes_.assign(classes.begin(), classes.end());
+    std::ranges::sort(result.classes_);
     return result;
 }
+
 
 const SemanticAnchor* SemanticMap::Anchor(Vertex vertex) const {
     const auto position = anchors_.find(vertex);

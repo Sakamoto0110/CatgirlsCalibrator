@@ -29,6 +29,7 @@ struct Dimension {
     std::size_t cardinality, declarations;
     bool multiple, customEntries;
     std::vector<Vertex> choices;
+    std::optional<Vertex> domain;
 };
 
 class Graph {

@@ -8,6 +8,7 @@
 #include <charconv>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <ranges>
 #include <stdexcept>
 
@@ -23,6 +24,10 @@ const std::array<pxColorRgba, 8> RegionColors{{
     {119, 217, 211}, {188, 163, 252}, {135, 199, 255}, {137, 223, 179},
     {252, 190, 121}, {250, 155, 166}, {248, 170, 228}, {180, 205, 148}
 }};
+
+pxColorRgba MacroColor(std::size_t index) {
+    return RegionColors[index % RegionColors.size()];
+}
 
 pxVec3f ToMeshColor(pxColorRgba color) {
     return {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
@@ -160,7 +165,12 @@ int PanelWidth(int width) {
 }
 
 pxColorRgba RelationColor(std::string_view type) {
-    if (type == "manual-link") return Authored;
+    if (type == "association") return Authored;
+    if (type == "compatible") return {121, 226, 150};
+    if (type == "incompatible") return {248, 103, 117};
+    if (type == "requires") return {250, 204, 94};
+    if (type == "prefers") return {186, 147, 255};
+    if (type == "similar") return {119, 222, 238};
     if (type == "template-condition") return {252, 186, 93};
     if (type == "default" || type == "prefab-default" || type == "fixed") return {111, 223, 179};
     if (type == "requires-theme" || type == "allows-value") return {212, 157, 239};
@@ -180,9 +190,10 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map) : graph_(graph), 
         throw std::runtime_error("Cannot create the Pixie rendering passes");
     }
 
+    regionMeshes_.resize(map_.Macros().size() * 2);
     for (std::size_t index = 0; index < map_.Macros().size(); ++index) {
         const auto& region = map_.Macros()[index];
-        const auto baseColor = ToMeshColor(RegionColors[index]);
+        const auto baseColor = ToMeshColor(MacroColor(index));
         const auto box = region.placement.volume;
         const auto lower = box.low, upper = box.high;
         pixie::Mesh3D panel;
@@ -209,6 +220,7 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map) : graph_(graph), 
 
 Renderer::~Renderer() {
     relationMesh_.Destroy();
+    for (auto& mesh : neighborMeshes_) mesh.Destroy();
     for (auto& mesh : regionMeshes_) mesh.Destroy();
     text_.Destroy();
     sprites_.Destroy();
@@ -254,6 +266,9 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         add(text, color, Action{ActionKind::Select, target});
     };
     const auto filter = manual ? manual->Filter() : LinkFilter::Both;
+    const auto includeImported = [&](std::size_t index) {
+        return !manual || Includes(map_, manual->Query(), Imported(graph_.edges[index]));
+    };
     const bool showImported = filter != LinkFilter::Authored;
     const bool showAuthored = manual && filter != LinkFilter::Imported;
 
@@ -262,17 +277,67 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         const auto command = [&](std::string label, ActionKind action, pxColorRgba color = Authored) {
             add(label, color, Action{action});
         };
-        const auto rowsFor = [&](std::optional<Vertex> endpoint) {
-            for (std::size_t i = 0; i < overlay.Links().size(); ++i) {
-                const auto& link = overlay.Links()[i];
-                const auto pair = overlay.Resolve(link.fields);
-                if (endpoint && pair.from != endpoint && pair.to != endpoint) continue;
-                const auto from = pair.from ? FieldContext(graph_, *pair.from) : std::string("unresolved origin");
-                const auto to = pair.to ? FieldContext(graph_, *pair.to) : std::string("unresolved destination");
-                const auto arrow = link.fields.direction == LinkDirection::Directed ? " > " : " - ";
-                add(link.fields.title + "  /  " + from + arrow + to, Authored, Action{ActionKind::ManualInspect, i});
-            }
+        const auto authoredRow = [&](std::size_t i, bool diagnostic = false) {
+            const auto& link = overlay.Links()[i];
+            const auto pair = overlay.Resolve(link.fields);
+            const auto type = RelationName(link.fields.kind);
+            const auto resolved = pair.from && pair.to;
+            const auto contradicted = overlay.Contradicted(i);
+            if (diagnostic ? resolved && !contradicted :
+                !resolved ? manual->Query().region != NoItem || !manual->Query().contentClass.empty() ||
+                            !manual->Query().type.empty() || manual->Query().direction != DirectionFilter::Any ||
+                            manual->Query().intensity != IntensityFilter::Any :
+                !Includes(map_, manual->Query(), {*pair.from, *pair.to, type, true,
+                   link.fields.direction == LinkDirection::Directed, link.fields.intensity})) return;
+            const auto from = pair.from ? FieldContext(graph_, *pair.from) : std::string("unresolved origin");
+            const auto to = pair.to ? FieldContext(graph_, *pair.to) : std::string("unresolved destination");
+            const auto arrow = link.fields.direction == LinkDirection::Directed ? " > " : " - ";
+            const auto issue = !resolved ? "Unresolved  /  " : contradicted ? "Conflict  /  " : "";
+            add(issue + std::string(type) + "  /  " + link.fields.title + "  /  " + from + arrow + to,
+                diagnostic ? Alert : RelationColor(type), Action{ActionKind::ManualInspect, i});
         };
+        if (manual->Filters()) {
+            const auto& query = manual->Query();
+            const auto select = [&](std::string label, ActionKind kind, std::size_t index, bool active) {
+                add((active ? "[x] " : "     ") + label, active ? Highlight : Accent, Action{kind, index});
+            };
+            section("NEIGHBORHOOD DEPTH  /  " + std::to_string(query.depth));
+            select("Fewer hops", ActionKind::ManualDepth, 0, false);
+            select("More hops", ActionKind::ManualDepth, 1, false);
+            section("DIRECTION");
+            const std::array directions{"Any direction", "Directed", "Undirected"};
+            for (std::size_t i = 0; i < directions.size(); ++i)
+                select(directions[i], ActionKind::ManualDirectionFilter, i, i == static_cast<std::size_t>(query.direction));
+            section("INTENSITY");
+            const std::array intensities{"Any intensity", "Unscored", "Below 0.5", "0.5 through 1"};
+            for (std::size_t i = 0; i < intensities.size(); ++i)
+                select(intensities[i], ActionKind::ManualIntensityFilter, i, i == static_cast<std::size_t>(query.intensity));
+            section("DOMAIN OF EITHER ENDPOINT");
+            select("All domains", ActionKind::ManualDomainFilter, NoItem, query.region == NoItem);
+            for (std::size_t i = 0; i < map_.Macros().size(); ++i)
+                select(map_.Macros()[i].label, ActionKind::ManualDomainFilter, i, query.region == i);
+            section("CONTENT CLASS OF EITHER ENDPOINT");
+            select("All content", ActionKind::ManualClassFilter, NoItem, query.contentClass.empty());
+            for (std::size_t i = 0; i < map_.ContentClasses().size(); ++i)
+                select(map_.ContentClasses()[i], ActionKind::ManualClassFilter, i, query.contentClass == map_.ContentClasses()[i]);
+            section("RELATION TYPE");
+            select("All types", ActionKind::ManualTypeFilter, NoItem, query.type.empty());
+            for (std::size_t i = 0; i < manual->Types().size(); ++i)
+                select(manual->Types()[i], ActionKind::ManualTypeFilter, i, query.type == manual->Types()[i]);
+            return;
+        }
+        if (manual->Unclassified()) {
+            section("UNCLASSIFIED SOURCE STRUCTURE  /  " + std::to_string(map_.UnclassifiedCount()) + " vertices");
+            if (map_.MissingMappings()) add(std::to_string(map_.MissingMappings()) + " configuration IDs are absent", Alert);
+            for (const auto vertexId : map_.UnclassifiedRoots()) vertex(FieldContext(graph_, vertexId), vertexId);
+            return;
+        }
+        if (manual->Diagnostics()) {
+            section("CONTRADICTED  /  " + std::to_string(overlay.ContradictedCount()));
+            section("UNRESOLVED  /  " + std::to_string(overlay.UnresolvedCount()));
+            for (std::size_t i = 0; i < overlay.Links().size(); ++i) authoredRow(i, true);
+            return;
+        }
         if (!overlay.Error().empty()) {
             add(overlay.Error(), Alert);
             if (!overlay.Writable()) add(PathLabel(overlay.Path()), Muted);
@@ -291,6 +356,15 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             section(manual->Editing() ? "EDIT AUTHORED LINK" : "NEW AUTHORED LINK");
             command("Title or description: " + (draft->title.empty() ? "(type here)" : draft->title),
                     ActionKind::ManualTitle, manual->Field() == TextField::Title ? Highlight : Authored);
+            add("Intensity (0 through 1, blank = unscored): " + manual->IntensityText(),
+                manual->Field() == TextField::Intensity ? Highlight : Authored, Action{ActionKind::ManualIntensity});
+            section("RELATION TYPE");
+            for (std::size_t i = 0; i < static_cast<std::size_t>(RelationKind::Count); ++i) {
+                const auto kind = static_cast<RelationKind>(i);
+                const auto type = RelationName(kind);
+                add(std::string(type) + (draft->kind == kind ? "  [selected]" : ""), RelationColor(type),
+                    Action{ActionKind::ManualKind, i});
+            }
             command("Annotation: " + (draft->note.empty() ? "(optional)" : draft->note),
                     ActionKind::ManualNote, manual->Field() == TextField::Note ? Highlight : Authored);
             const auto endpoints = overlay.Resolve(*draft);
@@ -305,8 +379,12 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             command("Save link", ActionKind::ManualSave, Highlight);
             command("Cancel edit", ActionKind::ManualCancel, Muted);
         } else if (const auto* link = manual->Inspected()) {
-            section("AUTHORED / MANUAL-LINK");
-            add(link->fields.title, Authored, {}, true);
+            const auto type = RelationName(link->fields.kind);
+            section("AUTHORED / " + std::string(type));
+            add(link->fields.title, RelationColor(type), {}, true);
+            add("Intensity: " + (link->fields.intensity ? Weight(*link->fields.intensity) : std::string("unscored")), Ink);
+            const auto index = static_cast<std::size_t>(link - overlay.Links().data());
+            if (overlay.Contradicted(index)) add("A contradictory assertion exists on these endpoints", Alert);
             add("Direction: " + std::string(DirectionName(link->fields.direction)), Ink);
             const auto endpoints = overlay.Resolve(link->fields);
             const auto endpoint = [&](const std::string& id, std::optional<Vertex> index, bool from) {
@@ -341,7 +419,7 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             section("AUTHORED LINKS  /  " + std::to_string(overlay.Links().size()));
             if (overlay.UnresolvedCount()) add(std::to_string(overlay.UnresolvedCount()) + " links have unresolved endpoints", Alert);
             if (overlay.Links().empty() && overlay.Writable()) add("No authored links", Muted);
-            rowsFor(std::nullopt);
+            for (std::size_t i = 0; i < overlay.Links().size(); ++i) authoredRow(i);
             section("OVERLAY FILE");
             add(PathLabel(overlay.Path()), Muted);
             return;
@@ -349,13 +427,13 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             command("New link from selected vertex", ActionKind::ManualNew);
         }
         if (showAuthored && view.node != NoItem) {
-            const auto authored = std::ranges::count_if(overlay.Links(), [&](const ManualLink& link) {
-                const auto endpoints = overlay.Resolve(link.fields);
-                return endpoints.from == view.node || endpoints.to == view.node;
-            });
-            if (authored) {
-                section("AUTHORED RELATIONS  /  " + std::to_string(authored));
-                rowsFor(view.node);
+            const auto authored = overlay.Incident(view.node);
+            if (!authored.empty()) {
+                const auto heading = rows_.size();
+                section("AUTHORED RELATIONS");
+                const auto before = rows_.size();
+                for (const auto index : authored) authoredRow(index);
+                if (rows_.size() == before) rows_.resize(heading);
             }
         }
     }
@@ -366,9 +444,10 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             section("MACRODOMAINS");
             for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
                 const auto& region = map_.Macros()[i];
-                add(region.label, RegionColors[i], Action{ActionKind::Macro, i});
+                add(region.label, MacroColor(i), Action{ActionKind::Macro, i});
             }
             section("SOURCE STRUCTURE");
+            if (manual) add("Unclassified source branches", Accent, Action{ActionKind::ManualUnclassified});
             add("Browse the original JSON hierarchy", Accent, Action{ActionKind::Raw});
             section("RELATION TYPES");
             for (auto type : {"template-condition", "default", "requires-theme", "template-input", "uses-list", "removes-property"}) {
@@ -405,7 +484,7 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         section("JSON ORIGIN");
         add(SourceLocation(selected), Ink);
     }
-    if (showImported && view.relation != NoItem) {
+    if (showImported && view.relation != NoItem && includeImported(view.relation)) {
         const auto& edge = graph_.edges.at(view.relation);
         const auto& from = graph_.At(edge.from);
         const auto& to = graph_.At(edge.to);
@@ -434,10 +513,13 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         section("OPTIONS  /  " + std::to_string(anchor->options.size()));
         for (const auto option : anchor->options) vertex(Title(graph_.At(option)), option);
     }
-    if (showImported && view.relation == NoItem && !selected.relations.empty()) {
-        section("IMPORTED RELATIONS  /  " + std::to_string(selected.relations.size()));
-        for (const auto index : selected.relations) relationRow(index);
+    if (showImported && view.relation == NoItem) {
+        const auto count = std::ranges::count_if(selected.relations, includeImported);
+        if (count) section("IMPORTED RELATIONS  /  " + std::to_string(count));
+        for (const auto index : selected.relations) if (includeImported(index)) relationRow(index);
     }
+    if (map_.RegionAt(view.node) == NoItem) add("Unclassified source vertex", Muted);
+    for (const auto& tag : map_.Tags(view.node)) add("Content class  /  " + tag, Muted);
     if (selected.type != "array" && selected.type != "object" && selected.type != "root") {
         section("SOURCE VALUE  /  " + selected.type);
         add(selected.value.empty() ? "\"\"" : selected.value, Ink);
@@ -449,7 +531,7 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
     bool childHeading = false;
     for (const auto child : selected.children) {
         for (const auto index : graph_.At(child).relations) {
-            if (graph_.edges[index].from != child) continue;
+            if (graph_.edges[index].from != child || !includeImported(index)) continue;
             if (!childHeading) {
                 section("IMPORTED RELATIONS DECLARED BY SOURCE FIELDS");
                 childHeading = true;
@@ -476,7 +558,7 @@ std::optional<pxPoint> Renderer::ControlPoint(Action action) const {
 }
 
 void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size, const ManualEditor* manual) {
-    const int panelTop = manual ? 192 : 151;
+    const int panelTop = manual ? 230 : 151;
     constexpr int rowHeight = 22;
     const auto panel = PanelWidth(size.width);
     const auto left = size.width - panel;
@@ -491,7 +573,7 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     const auto title = manual && manual->Inspected() ? std::string("Authored relation") :
         manual && manual->Library() ? std::string("Authored links") :
         nodeValid ? Title(graph_.At(view.node)) : macro ? macro->label : "Semantic explorer";
-    const auto accent = macro ? RegionColors[view.macro] : Accent;
+    const auto accent = macro ? MacroColor(view.macro) : Accent;
     // Large source strings belong to the value section rather than the panel heading.
     Label(nodeValid && title.size() > 38 ? graph_.At(view.node).kind + " inspector" : title, left + 22, 67, 24, Ink);
     if (nodeValid && view.axis != NoItem && view.axis != view.node) {
@@ -512,6 +594,9 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
         Button(filter == LinkFilter::Imported ? "[Imported]" : "Imported", left + 83, 143, 83, {ActionKind::ManualImported});
         Button(filter == LinkFilter::Authored ? "[Authored]" : "Authored", left + 171, 143, 87, {ActionKind::ManualAuthored});
         Button("Links", left + panel - 61, 143, 55, {ActionKind::ManualLibrary});
+        Button("Filters", left + 20, 181, 69, {ActionKind::ManualFilters});
+        Button("Issues", left + 95, 181, 63, {ActionKind::ManualDiagnostics});
+        Button("Unclassified", left + 164, 181, 109, {ActionKind::ManualUnclassified});
     }
     Rect(left + 21, panelTop - 14, panel - 42, 1, {48, 63, 82});
     const auto visible = std::max(1, (size.height - panelTop - 13) / rowHeight);
@@ -552,7 +637,7 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
         const auto x = std::clamp(pixel->x - width / 2, 5.0, std::max(5.0, viewport.width - width - 5));
         const auto y = pixel->y - 9;
         Rect(x, y, width, 23, i == view.macro ? pxColorRgba{38, 53, 73} : pxColorRgba{15, 24, 37});
-        Label(region.label, x + 9, y + 2, 15, RegionColors[i]);
+        Label(region.label, x + 9, y + 2, 15, MacroColor(i));
         hits_.push_back({x, y, width, 23, {ActionKind::Macro, i}});
     }
 
@@ -562,7 +647,7 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
             if (view.group != NoItem && view.group != group) continue;
             for (const auto vertex : region.groups[group].anchors) {
                 if (const auto pixel = project(map_.Place(vertex).position)) {
-                    Ring(*pixel, 6, RegionColors[view.macro]);
+                    Ring(*pixel, 6, MacroColor(view.macro));
                     hits_.push_back({pixel->x - 10, pixel->y - 10, 20, 20, {ActionKind::Select, vertex}});
                 }
             }
@@ -570,6 +655,9 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
     }
     if (view.node != NoItem) {
         if (const auto pixel = project(map_.Place(view.node).position)) Ring(*pixel, 11, Highlight);
+    }
+    for (const auto vertex : neighborhood_.vertices) {
+        if (const auto pixel = project(map_.Place(vertex).position)) Ring(*pixel, 6, Accent);
     }
     if (highlighted_) {
         const auto& edge = *highlighted_;
@@ -580,7 +668,8 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
                 hits_.push_back({point->x - 10, point->y - 10, 20, 20, {ActionKind::Select, endpoint}});
             }
         }
-        const auto label = edge.authored ? "Authored  /  " + std::string(edge.directed ? "directed" : "undirected") : edge.type;
+        const auto label = edge.authored ? "Authored  /  " + edge.type + "  /  " +
+            (edge.directed ? "directed" : "undirected") : edge.type;
         Rect(19, size.height - 96, font_->Measure(label, 16).x + 28, 31, {30, 38, 51});
         Label(label, 33, size.height - 92, 16, color);
     }
@@ -599,8 +688,9 @@ void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight) {
     apex.z += 8.5;
     if (link.from == link.to) apex.x += 3;
     pixie::Mesh3D mesh;
-    Beam(mesh, from, apex, 0.17);
-    Beam(mesh, apex, to, 0.17);
+    const auto width = link.intensity ? 0.10 + *link.intensity * 0.18 : 0.14;
+    Beam(mesh, from, apex, width);
+    Beam(mesh, apex, to, width);
     if (link.authored && link.directed) {
         const auto backward = glm::normalize(apex - to);
         const auto side = glm::normalize(glm::cross(backward, pxVec3(0, 0, 1)));
@@ -609,6 +699,30 @@ void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight) {
         Beam(mesh, to, base - side * 0.9, 0.18);
     }
     if (!relationMesh_.Create(mesh)) throw std::runtime_error("Cannot upload a selected relation");
+}
+
+void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual) {
+    for (auto& mesh : neighborMeshes_) mesh.Destroy();
+    neighborMeshes_.clear();
+    neighborDraws_.clear();
+    neighborhood_ = manual ? Explore(graph_, map_, manual->Overlay(), origin, manual->Query(), 768) : Neighborhood{};
+    std::map<std::string_view, pixie::Mesh3D> batches;
+    for (const auto& relation : neighborhood_.edges) {
+        const auto a = map_.Place(relation.from).position;
+        const auto b = map_.Place(relation.to).position;
+        auto apex = (a + b) * 0.5;
+        apex.z += relation.from == relation.to ? 4.0 : 1.4;
+        apex.y += relation.from == relation.to ? 2.0 : 0.6;
+        const auto width = relation.intensity ? 0.07 + 0.14 * *relation.intensity : 0.10;
+        auto& bucket = batches[relation.type];
+        Beam(bucket, a, apex, width);
+        Beam(bucket, apex, b, width);
+    }
+    for (const auto& [type, mesh] : batches) {
+        auto& buffer = neighborMeshes_.emplace_back();
+        if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload relation neighborhood");
+        neighborDraws_.push_back(DrawMesh(buffer, ToMeshColor(RelationColor(type)) * 0.55f));
+    }
 }
 
 void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
@@ -622,15 +736,20 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         std::optional<HighlightedLink> highlight;
         if (const auto* link = manual ? manual->Inspected() : nullptr) {
             const auto ends = manual->Overlay().Resolve(link->fields);
-            if (ends.from && ends.to && manual->Filter() != LinkFilter::Imported) {
-                highlight = HighlightedLink{*ends.from, *ends.to, "manual-link", true,
-                                           link->fields.direction == LinkDirection::Directed};
+            if (ends.from && ends.to) {
+                const auto type = RelationName(link->fields.kind);
+                const auto directed = link->fields.direction == LinkDirection::Directed;
+                if (Includes(map_, manual->Query(), {*ends.from, *ends.to, type, true, directed, link->fields.intensity})) {
+                    highlight = HighlightedLink{*ends.from, *ends.to, std::string(type), true, directed, link->fields.intensity};
+                }
             }
         } else if (view.relation != NoItem && (!manual || manual->Filter() != LinkFilter::Authored)) {
             const auto& edge = graph_.edges.at(view.relation);
-            highlight = HighlightedLink{edge.from, edge.to, edge.type, false, true};
+            if (!manual || Includes(map_, manual->Query(), Imported(edge)))
+                highlight = HighlightedLink{edge.from, edge.to, edge.type, false, true, {}};
         }
         UpdateOverlay(std::move(highlight));
+        UpdateNeighborhood(view.node, manual);
         previousView_ = view;
         previousWidth_ = panel;
         previousManualRevision_ = revision;
@@ -639,9 +758,16 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     glViewport(0, 0, viewport.width, viewport.height);
     glClearColor(0.038f, 0.058f, 0.084f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    if (!meshRenderer_.Draw(navigation.Camera().MakeView(), draws_)) {
-        throw std::runtime_error("Pixie rejected the semantic region pass");
-    }
+    const auto drawBatches = [&](std::span<const pixie::MeshDraw3D> batches) {
+        while (!batches.empty()) {
+            const auto batch = batches.first(std::min<std::size_t>(batches.size(), 128));
+            if (!meshRenderer_.Draw(navigation.Camera().MakeView(), batch))
+                throw std::runtime_error("Pixie rejected the semantic mesh pass");
+            batches = batches.subspan(batch.size());
+        }
+    };
+    drawBatches(draws_);
+    drawBatches(neighborDraws_);
     if (relationMesh_.IsValid()) {
         const auto draw = DrawMesh(relationMesh_, ToMeshColor(RelationColor(highlighted_->type)));
         if (!meshRenderer_.Draw(navigation.Camera().MakeView(), std::span(&draw, 1))) {
@@ -670,6 +796,11 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     Rect(0, size.height - 47, viewport.width, 47, {14, 22, 34});
     Label("Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
           21, size.height - 33, 14, Muted);
+    if (manual && manual->Query().depth && view.node != NoItem) {
+        const auto text = std::to_string(manual->Query().depth) + " hops  /  " +
+            std::to_string(neighborhood_.edges.size()) + " visible relations" + (neighborhood_.truncated ? "  /  display budget" : "");
+        Label(text, 21, size.height - 72, 14, Accent);
+    }
     DrawPanel(browser, size, manual);
     shapes_.Flush(screen);
     sprites_.Flush(screen);

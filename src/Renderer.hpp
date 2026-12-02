@@ -8,6 +8,7 @@
 #include <pixie/render/3d/MeshRenderer3D.hpp>
 
 #include <array>
+#include <deque>
 #include <string_view>
 
 namespace explorer {
@@ -43,10 +44,12 @@ private:
         Vertex from, to;
         std::string type;
         bool authored, directed;
+        std::optional<double> intensity;
         bool operator==(const HighlightedLink&) const = default;
     };
 
     void UpdateOverlay(std::optional<HighlightedLink> highlight);
+    void UpdateNeighborhood(Vertex origin, const ManualEditor* manual);
     void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
     void Rect(double x, double y, double width, double height, pxColorRgba color);
     void Button(std::string_view label, double x, double y, double width, Action action, bool enabled = true);
@@ -55,7 +58,9 @@ private:
     const Graph& graph_;
     const SemanticMap& map_;
     pixie::MeshRenderer3D meshRenderer_;
-    std::array<pixie::MeshBuffer3D, 16> regionMeshes_;
+    std::deque<pixie::MeshBuffer3D> regionMeshes_, neighborMeshes_;
+    std::vector<pixie::MeshDraw3D> neighborDraws_;
+    Neighborhood neighborhood_;
     std::vector<pixie::MeshDraw3D> draws_;
     pixie::MeshBuffer3D relationMesh_;
     pixie::ShapeRenderer shapes_;

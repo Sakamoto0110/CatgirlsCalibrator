@@ -8,6 +8,7 @@ namespace explorer {
 class Navigation {
 public:
     void Reset();
+    void SetOverview(const Box& bounds);
     void Orbit(double horizontal, double vertical);
     void Zoom(double amount);
     void Pan(double horizontal, double vertical);
@@ -23,6 +24,7 @@ private:
     pxVec3 target_{0.0};
     double yaw_ = 0.10, pitch_ = 0.11, distance_ = 141.0;
     bool overview_ = true;
+    std::optional<Box> overviewBounds_;
 };
 
 class Selection {

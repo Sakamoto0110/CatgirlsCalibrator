@@ -28,7 +28,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
 
     const auto apply = [&](Action action) {
         if (manual && action.kind >= ActionKind::ManualLibrary) {
-            const auto target = manual->Apply(action, browser.View().node, graph);
+            const auto target = manual->Apply(action, browser.View().node, graph, map);
             if (target) browser.Apply(map, graph, {ActionKind::Select, *target});
             browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
             return;

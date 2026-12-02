@@ -1,17 +1,15 @@
 #pragma once
 
-#include "ManualLinks.hpp"
-#include "Semantic.hpp"
+#include "RelationView.hpp"
 
 namespace explorer {
-enum class LinkFilter { Both, Imported, Authored };
-enum class TextField { None, Title, Note };
+enum class TextField { None, Title, Note, Intensity };
 
 class ManualEditor {
 public:
-    explicit ManualEditor(LinkOverlay& overlay) : overlay_(overlay) {}
+    ManualEditor(LinkOverlay& overlay, const Graph& graph);
 
-    std::optional<Vertex> Apply(Action action, Vertex selected, const Graph& graph);
+    std::optional<Vertex> Apply(Action action, Vertex selected, const Graph& graph, const SemanticMap& map);
     void LeaveDetails();
     void Type(std::u32string_view text);
     void Backspace();
@@ -22,7 +20,13 @@ public:
     const ManualLink* Inspected() const;
     const std::string& Feedback() const { return feedback_; }
     const std::string& Id() const { return inspected_; }
-    LinkFilter Filter() const { return filter_; }
+    LinkFilter Filter() const { return query_.origin; }
+    const RelationQuery& Query() const { return query_; }
+    const std::vector<std::string>& Types() const { return types_; }
+    const std::string& IntensityText() const { return intensityText_; }
+    bool Filters() const { return filters_; }
+    bool Diagnostics() const { return diagnostics_; }
+    bool Unclassified() const { return unclassified_; }
     TextField Field() const { return field_; }
     bool Library() const { return library_; }
     bool ConfirmDelete() const { return confirmDelete_; }
@@ -36,7 +40,10 @@ private:
     LinkOverlay& overlay_;
     std::optional<LinkFields> draft_;
     std::string inspected_, editing_, feedback_;
-    LinkFilter filter_ = LinkFilter::Both;
+    RelationQuery query_;
+    std::vector<std::string> types_;
+    std::string intensityText_;
+    bool filters_ = false, diagnostics_ = false, unclassified_ = false;
     TextField field_ = TextField::None;
     bool library_ = false, confirmDelete_ = false;
     std::size_t revision_ = 0;
