@@ -189,7 +189,7 @@ def audit(export_dir, original_dir):
     check("Every edge endpoint exists", not missing_endpoints, missing_endpoints)
     core_fields = {"from", "to", "type", "qualifier", "weight"}
     check("Stored edge field schema", all(set(edge) in (core_fields, core_fields | {"provenance"}) for edge in edges))
-    derived = [edge for edge in edges if "provenance" in edge]
+    derived_edges = [edge for edge in edges if "provenance" in edge]
     def valid_proof(edge):
         proof = edge["provenance"]
         return (edge["type"] != "contains" and isinstance(proof, dict) and
@@ -199,7 +199,7 @@ def audit(export_dir, original_dir):
                 all(isinstance(item, str) and item in by_id for item in proof["declarations"]) and
                 len(set(proof["declarations"])) == len(proof["declarations"]) and
                 ("scope" not in proof or isinstance(proof["scope"], str) and proof["scope"] in by_id))
-    check("Derived declaration and scope IDs resolve", all(map(valid_proof, derived)))
+    check("Derived declaration and scope IDs resolve", all(map(valid_proof, derived_edges)))
     check("All edge weights equal literal 1.0", all(type(edge["weight"]) is float and edge["weight"] == 1.0 for edge in edges))
 
     hierarchy = [edge for edge in edges if edge["type"] == "contains"]
@@ -350,8 +350,12 @@ def audit(export_dir, original_dir):
         "enumeratedCardinalitySum": sum(row["enumeratedCardinality"] for row in dimensions),
         "maximumEnumeratedAxisCardinality": max(row["enumeratedCardinality"] for row in dimensions),
         "maximumHierarchyDepth": max(node["depth"] for node in nodes)}
+    if derived_edges or "derivedEdges" in m["counts"] or "explicitSemanticEdges" in m["counts"]:
+        counts["derivedEdges"] = len(derived_edges)
+        counts["explicitSemanticEdges"] = len(edges) - len(hierarchy) - len(derived_edges)
     check("Every manifest count independently reproduced", counts == m["counts"],
-          {"differing_fields": [key for key in counts if counts[key] != m["counts"].get(key)]})
+          {"differing_fields": [key for key in sorted(counts.keys() | m["counts"].keys())
+                                if counts.get(key) != m["counts"].get(key)]})
     additional_by_type = {key: count for key, count in counts["edgesByType"].items() if key != "contains"}
     check("Additional edge type counts sum to total", sum(additional_by_type.values()) == counts["additionalEdges"])
 

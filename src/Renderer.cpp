@@ -343,7 +343,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
                 !resolved ? manual->Query().region != NoItem || !manual->Query().contentClass.empty() ||
                             !manual->Query().type.empty() || manual->Query().direction != DirectionFilter::Any ||
                             manual->Query().intensity != IntensityFilter::Any :
-                !Includes(map_, manual->Query(), {*pair.from, *pair.to, type, true,
+                !Includes(map_, manual->Query(), {*pair.from, *pair.to, type, RelationOrigin::Authored,
                    link.fields.direction == LinkDirection::Directed, link.fields.intensity})) return;
             const auto from = pair.from ? FieldContext(graph_, *pair.from) : std::string("unresolved origin");
             const auto to = pair.to ? FieldContext(graph_, *pair.to) : std::string("unresolved destination");
