@@ -47,16 +47,8 @@ private:
     void BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual);
     void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size, const ManualEditor* manual);
     void DrawMapLabels(const Navigation& camera, const SemanticBrowser& browser, pixie::FramebufferSize size);
-    struct HighlightedLink {
-        Vertex from, to;
-        std::string type;
-        bool authored, directed;
-        std::optional<double> intensity;
-        bool operator==(const HighlightedLink&) const = default;
-    };
-
     void UpdateScene(const SceneHierarchy& hierarchy);
-    void UpdateOverlay(std::optional<HighlightedLink> highlight, const SceneHierarchy& hierarchy, bool sceneChanged);
+    void UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy, bool sceneChanged);
     void UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy& hierarchy, bool sceneChanged);
     void UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy);
     void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
@@ -67,6 +59,7 @@ private:
     const Graph& graph_;
     const SemanticMap& map_;
     const std::vector<Placement> layout_;
+    const std::size_t derivedCount_;
     pixie::MeshRenderer3D meshRenderer_;
     std::deque<pixie::MeshBuffer3D> sceneMeshes_, connectionMeshes_, neighborMeshes_;
     std::vector<pixie::MeshDraw3D> sceneDraws_, connectionDraws_, neighborDraws_;
@@ -82,7 +75,7 @@ private:
     std::optional<BrowseView> previousView_;
     std::size_t previousHierarchyRevision_ = NoItem;
     std::size_t previousManualRevision_ = NoItem;
-    std::optional<HighlightedLink> highlighted_;
+    std::optional<VisibleRelation> highlighted_;
     int previousWidth_ = 0;
     int scrollLimit_ = 0;
 };

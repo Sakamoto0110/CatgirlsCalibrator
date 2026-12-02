@@ -8,6 +8,18 @@ A graph vertex ID is a document name followed by a path of typed segments. Key s
 
 An edge carries directed endpoints, a type, a finite real weight and an optional qualifier. Neutral structural and declared-reference edges all have weight 1. The model accepts other types and finite weights for any endpoints. The normalizer emits references for explicit category membership, defaults, named lists, outfit slots and property rules, and template inputs. Field selectors and original declarations remain visible on the source vertices. A string in any of the three documents with a literal `[cat:` marker outside top-level notes points to `catalog#/k:vars/k:species` as `template-condition` with qualifier `trait:cat`. Duplicate `(from, to, type, qualifier)` records collapse to one edge. The marker associates a source scalar with an axis. Evaluating its branches is a later stage. Runtime selections, combinations and aesthetic constraints stay in the authored declarations.
 
+## Semantic connectivity
+
+The normalizer appends derived relations after the original structural and explicit semantic records. A derived edge carries a `provenance` object with `rule` set to `source-owner` and `declarations` containing canonical IDs of the explicit source fields. A `scope` ID identifies the registered axis when a rule names an axis independently of the target. The nearest registered choice or axis owns each projected declaration. The endpoint and relation type come from the resolved explicit edge. Ambiguous declarations stay in the explicit layer, and repeated contributions to one derived edge share its evidence list.
+
+- Prefab defaults connect the prefab to its declared default choice. The qualifier names the default field, and the scope distinguishes consumers of a shared list.
+- Slot and piece property rules connect their declaring slot or piece to the global property or specified value. For default, fixed and allowed values the qualifier names the property. A slot-level declaration remains scoped to the slot. The graph does not compute which slot defaults survive piece overrides.
+- Mode membership, covering, exposure, modesty and theme rules retain their declared type and direction. Theme edges connect a piece to its named theme choice.
+- Template inputs, local property tokens, and lexical condition markers connect the owner to the referenced provider, property, or axis. Branch evaluation and effective local property availability remain outside this projection.
+- Shared-list declarations connect the consuming axis to the existing canonical domain. Defaults referencing another variable with `@name` retain their variable target.
+
+Derived relations have the neutral layout weight `1.0` and carry no intensity score. The authored overlay keeps its own identity, provenance and optional intensity. Prefab defaults describe preset values. Compatibility and affinity have no automatic emission rules.
+
 A dimension is a declared choice axis. The dataset includes catalog variables, outfit mode, outfit slots, outfit property definitions and prefab selection. Each axis lists the enumerated value vertices, selected source IDs, distinct cardinality and declaration count. Shared lists contribute to each consuming axis. For multi-select axes the count is the number of distinct IDs available for selection. Picker axes may also accept custom values. The sum of enumerated cardinalities describes available options across axes and makes no claim about the number of configurations.
 
 ## Integration with batch tools
@@ -16,7 +28,7 @@ Batch Sequencer can refer to the dataset by contract and SHA-256, and identify c
 
 ## Spatial representation
 
-The semantic view loads `data/mapa_macros_grafo.json` and checks its dataset digest, graph IDs, axis memberships, and option domains. It projects 72 anchors into eight fixed 3D regions. Macro and subdomain expansion changes the visible controls and inspector, while selection and relation highlighting leave the presentation coordinates and camera unchanged. Colors and patterns retain a canonical domain and canonical options. A relation displays the stored type, qualifier, endpoints, and JSON source pointer where available. Uniform weights retain the existing meaning.
+The semantic view loads `data/mapa_macros_grafo.json` and checks its dataset digest, graph IDs, axis memberships, and option domains. The map classifies the dense structural scene for the inspector and filters. Selection and relation highlighting leave the presentation coordinates and camera unchanged. Colors and patterns retain a canonical domain and canonical options. The inspector shows the type, qualifier, endpoints and declaration pointers. Use the provenance filter to separate explicit, derived and authored links, and the existing neighborhood depth controls to highlight reachable semantic links over the scene. The `T` command follows the inspected link and deliberately focuses its endpoint.
 
 The original containment tree is accessible from the inspector. Its structural layout begins with a fixed world box around the synthetic root. Each compound reserves room for its own marker, then partitions the remaining region along the longest axis. Sorted child IDs and their authored group labels determine order. Square roots of subtree leaf counts apportion the remaining volume. An inset gives each sibling an exclusive volume and child boxes are contained in their parent box.
 

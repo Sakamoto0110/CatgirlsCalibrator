@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
+from topology import project_relations
+
 
 SOURCES = ("catalog", "outfits", "prefabs")
 TEMPLATE = re.compile(r"\{\{(?:list:)?([A-Za-z0-9_.]+(?:,[A-Za-z0-9_.]+)*)\}\}")
@@ -92,11 +94,13 @@ class GraphBuilder:
         self.unresolved = []
         self.ambiguous = []
 
-    def connect(self, start, end, kind, qualifier=""):
+    def connect(self, start, end, kind, qualifier="", provenance=None):
         relation = (start, end, kind, qualifier)
         if relation not in self.edge_keys:
-            self.edges.append({"from": start, "to": end, "type": kind,
-                               "weight": 1.0, "qualifier": qualifier})
+            edge = {"from": start, "to": end, "type": kind, "weight": 1.0, "qualifier": qualifier}
+            if provenance is not None:
+                edge["provenance"] = provenance
+            self.edges.append(edge)
             self.edge_keys.add(relation)
 
     def add_document(self, source, document):
@@ -404,11 +408,13 @@ class GraphBuilder:
                 raise ValueError(f"Normalized graph does not round-trip {source}")
             source_coverage[source] = {"vertices": len(order), "roundTrip": True, **provenance[source]}
         edge_types = Counter(edge["type"] for edge in self.edges)
+        derived = sum("provenance" in edge for edge in self.edges)
         dimensions = [d["enumeratedCardinality"] for d in self.dimensions]
         return {
             "status": "passed",
             "vertices": len(vertices), "edges": len(self.edges), "structuralEdges": edge_types["contains"],
-            "declaredReferenceEdges": len(self.edges) - edge_types["contains"],
+            "declaredReferenceEdges": len(self.edges) - edge_types["contains"] - derived,
+            "derivedReferenceEdges": derived,
             "edgeTypes": dict(sorted(edge_types.items())),
             "vertexKinds": dict(sorted(Counter(node["kind"] for node in vertices.values()).items())),
             "dimensions": len(dimensions), "enumeratedCardinalitySum": sum(dimensions),
@@ -440,9 +446,13 @@ def main():
     graph = GraphBuilder(documents)
     for source, document in documents.items():
         graph.add_document(source, document)
+    declaration_start = len(graph.edges)
     graph.add_declared_relations()
+    declarations_to_project = graph.edges[declaration_start:]
     declarations = json.loads(args.declarations.read_bytes(), object_pairs_hook=unique_object) if args.declarations else {}
     graph.add_extensions(declarations)
+    for projection in project_relations(graph.index, graph.dimensions, declarations_to_project, graph.edge_keys):
+        graph.connect(*projection)
     evidence = graph.validate(provenance)
     dataset = {"contract": "catgirl.graph/1", "root": "dataset", "vertices": graph.nodes,
                "edges": graph.edges, "dimensions": graph.dimensions,

@@ -3,9 +3,28 @@
 #include <algorithm>
 
 namespace explorer {
+bool AllowsOrigin(LinkFilter filter, RelationOrigin origin) {
+    switch (filter) {
+    case LinkFilter::Both: return true;
+    case LinkFilter::Imported: return origin != RelationOrigin::Authored;
+    case LinkFilter::Authored: return origin == RelationOrigin::Authored;
+    case LinkFilter::Explicit: return origin == RelationOrigin::Explicit;
+    case LinkFilter::Derived: return origin == RelationOrigin::Derived;
+    default: return false;
+    }
+}
+
+std::string_view OriginName(RelationOrigin origin) {
+    switch (origin) {
+    case RelationOrigin::Explicit: return "Explicit";
+    case RelationOrigin::Derived: return "Derived";
+    case RelationOrigin::Authored: return "Authored";
+    }
+    return {};
+}
+
 bool Includes(const SemanticMap& map, const RelationQuery& query, const VisibleRelation& edge) {
-    if ((query.origin == LinkFilter::Imported && edge.authored) ||
-        (query.origin == LinkFilter::Authored && !edge.authored) ||
+    if (!AllowsOrigin(query.origin, edge.origin) ||
         (!query.type.empty() && query.type != edge.type) ||
         (query.direction == DirectionFilter::Directed && !edge.directed) ||
         (query.direction == DirectionFilter::Undirected && edge.directed)) return false;
@@ -26,7 +45,8 @@ bool Includes(const SemanticMap& map, const RelationQuery& query, const VisibleR
 }
 
 VisibleRelation Imported(const Edge& edge) {
-    return {edge.from, edge.to, edge.type, false, true, std::nullopt};
+    return {edge.from, edge.to, edge.type, edge.derivation ? RelationOrigin::Derived : RelationOrigin::Explicit,
+        true, std::nullopt};
 }
 
 Neighborhood Explore(const Graph& graph, const SemanticMap& map, const LinkOverlay& overlay,
@@ -58,13 +78,13 @@ Neighborhood Explore(const Graph& graph, const SemanticMap& map, const LinkOverl
                 if (!append(Imported(graph.edges[index]))) return result;
             }
         }
-        if (query.origin != LinkFilter::Imported) {
+        if (AllowsOrigin(query.origin, RelationOrigin::Authored)) {
             for (const auto index : overlay.Incident(vertex)) {
                 if (authored[index]) continue;
                 authored[index] = true;
                 const auto& fields = overlay.Links()[index].fields;
                 const auto pair = overlay.Resolve(fields);
-                if (pair.from && pair.to && !append({*pair.from, *pair.to, RelationName(fields.kind), true,
+                if (pair.from && pair.to && !append({*pair.from, *pair.to, RelationName(fields.kind), RelationOrigin::Authored,
                     fields.direction == LinkDirection::Directed, fields.intensity})) return result;
             }
         }

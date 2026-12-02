@@ -207,7 +207,8 @@ pxColorRgba RelationColor(std::string_view type) {
 }
 
 Renderer::Renderer(const Graph& graph, const SemanticMap& map)
-    : graph_(graph), map_(map), layout_(Arrange(graph)) {
+    : graph_(graph), map_(map), layout_(Arrange(graph)),
+      derivedCount_(std::ranges::count_if(graph.edges, [](const Edge& edge) { return edge.derivation.has_value(); })) {
     std::string error;
     const auto* windowsRoot = std::getenv("WINDIR");
     if (!windowsRoot) throw std::runtime_error("Cannot locate the Windows font directory");
@@ -325,7 +326,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         return !manual || Includes(map_, manual->Query(), Imported(graph_.edges[index]));
     };
     const bool showImported = filter != LinkFilter::Authored;
-    const bool showAuthored = manual && filter != LinkFilter::Imported;
+    const bool showAuthored = manual && AllowsOrigin(filter, RelationOrigin::Authored);
 
     if (manual) {
         const auto& overlay = manual->Overlay();
@@ -359,6 +360,10 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
             section("NEIGHBORHOOD DEPTH  /  " + std::to_string(query.depth));
             select("Fewer hops", ActionKind::ManualDepth, 0, false);
             select("More hops", ActionKind::ManualDepth, 1, false);
+            section("RELATION PROVENANCE");
+            const std::array origins{"All relations", "Imported (explicit and derived)", "Authored", "Explicit", "Derived"};
+            for (std::size_t i = 0; i < origins.size(); ++i)
+                select(origins[i], ActionKind::ManualOriginFilter, i, i == static_cast<std::size_t>(query.origin));
             section("DIRECTION");
             const std::array directions{"Any direction", "Directed", "Undirected"};
             for (std::size_t i = 0; i < directions.size(); ++i)
@@ -558,11 +563,14 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
 
     const auto& selected = graph_.At(view.node);
     const auto* anchor = map_.Anchor(view.node);
+    const auto relationLabel = [](const Edge& edge) {
+        return std::string(OriginName(Imported(edge).origin)) + "  /  " + edge.type;
+    };
     const auto relationRow = [&](std::size_t index) {
         const auto& edge = graph_.edges[index];
         const bool incoming = edge.to == view.node && edge.from != view.node;
         const auto other = incoming ? edge.from : edge.to;
-        add(edge.type + (incoming ? "  <  " : "  >  ") + FieldContext(graph_, incoming ? edge.from : other), RelationColor(edge.type),
+        add(relationLabel(edge) + (incoming ? "  <  " : "  >  ") + FieldContext(graph_, other), RelationColor(edge.type),
             Action{ActionKind::Relation, index});
     };
 
@@ -579,7 +587,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         const auto& edge = graph_.edges.at(view.relation);
         const auto& from = graph_.At(edge.from);
         const auto& to = graph_.At(edge.to);
-        section("IMPORTED RELATION");
+        section(edge.derivation ? "DERIVED RELATION" : "EXPLICIT RELATION");
         add(edge.type, RelationColor(edge.type), {}, true);
         add("From  /  " + FieldContext(graph_, edge.from) + (hierarchy.Visible(edge.from) ? "" : " [folded]"),
             Accent, Action{ActionKind::FollowFrom, view.relation});
@@ -591,7 +599,18 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         add("Qualifier  " + (edge.qualifier.empty() ? std::string("(empty)") : edge.qualifier), Highlight);
         add("Layout weight  " + Weight(edge.weight), Muted);
         section("PROVENANCE");
-        add(SourceLocation(from), Ink);
+        if (edge.derivation) {
+            add("Rule  /  " + edge.derivation->rule, Muted);
+            if (edge.derivation->scope) {
+                const auto scope = *edge.derivation->scope;
+                vertex("Scope  /  " + Title(graph_.At(scope)), scope);
+                add(graph_.At(scope).id, Ink);
+            }
+            for (const auto declaration : edge.derivation->declarations) {
+                vertex("Declaration  /  " + SourceLocation(graph_.At(declaration)), declaration);
+            }
+        } else add(SourceLocation(from), Ink);
+        if (edge.type == "prefab-default") add("Declared prefab default", Muted);
         if (edge.type == "template-condition") add("Lexical marker [cat:  /  branch truth unevaluated", Muted);
     }
 
@@ -616,7 +635,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
                 const auto& edge = graph_.edges[i];
                 if (edge.type == "contains" || edge.from == view.node || edge.to == view.node) continue;
                 if ((representedBySelection(edge.from) || representedBySelection(edge.to)) && includeImported(i)) {
-                    add(edge.type + "  /  " + FieldContext(graph_, edge.from) + "  >  " + FieldContext(graph_, edge.to),
+                    add(relationLabel(edge) + "  /  " + FieldContext(graph_, edge.from) + "  >  " + FieldContext(graph_, edge.to),
                         RelationColor(edge.type), Action{ActionKind::Relation, i});
                 }
             }
@@ -699,7 +718,7 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
         Button(filter == LinkFilter::Imported ? "[Imported]" : "Imported", left + 83, 143, 83, {ActionKind::ManualImported});
         Button(filter == LinkFilter::Authored ? "[Authored]" : "Authored", left + 171, 143, 87, {ActionKind::ManualAuthored});
         Button("Links", left + panel - 61, 143, 55, {ActionKind::ManualLibrary});
-        Button("Filters", left + 20, 181, 69, {ActionKind::ManualFilters});
+        Button(manual->Filters() ? "Done" : "Filters", left + 20, 181, 69, {ActionKind::ManualFilters});
         Button("Issues", left + 95, 181, 63, {ActionKind::ManualDiagnostics});
         Button("Unclassified", left + 164, 181, 109, {ActionKind::ManualUnclassified});
     }
@@ -781,14 +800,14 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser
                 Ring(*point, 10, color);
             }
         }
-        const auto label = edge.authored ? "Authored  /  " + edge.type + "  /  " +
-            (edge.directed ? "directed" : "undirected") : edge.type;
+        const auto label = std::string(OriginName(edge.origin)) + "  /  " + std::string(edge.type) +
+            (edge.origin == RelationOrigin::Authored ? (edge.directed ? "  /  directed" : "  /  undirected") : "");
         Rect(19, size.height - 96, font_->Measure(label, 16).x + 28, 31, {30, 38, 51});
         Label(label, 33, size.height - 92, 16, color);
     }
 }
 
-void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight, const SceneHierarchy& hierarchy, bool sceneChanged) {
+void Renderer::UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy, bool sceneChanged) {
     if (!sceneChanged && highlight == highlighted_) return;
     highlighted_ = std::move(highlight);
     relationMesh_.Destroy();
@@ -804,7 +823,7 @@ void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight, const Sce
     const auto width = link.intensity ? 0.10 + *link.intensity * 0.18 : 0.14;
     Beam(mesh, from, apex, width);
     Beam(mesh, apex, to, width);
-    if (link.authored && link.directed) {
+    if (link.origin == RelationOrigin::Authored && link.directed) {
         const auto backward = glm::normalize(apex - to);
         const auto side = glm::normalize(glm::cross(backward, pxVec3(0, 0, 1)));
         const auto base = to + backward * 2.5;
@@ -824,11 +843,11 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
             if (Includes(map_, query, relation)) next.push_back(relation);
         }
     }
-    if (manual && query.origin != LinkFilter::Imported) {
+    if (manual && AllowsOrigin(query.origin, RelationOrigin::Authored)) {
         for (const auto& link : manual->Overlay().Links()) {
             const auto pair = manual->Overlay().Resolve(link.fields);
             if (!pair.from || !pair.to) continue;
-            const VisibleRelation relation{*pair.from, *pair.to, RelationName(link.fields.kind), true,
+            const VisibleRelation relation{*pair.from, *pair.to, RelationName(link.fields.kind), RelationOrigin::Authored,
                 link.fields.direction == LinkDirection::Directed, link.fields.intensity};
             if (Includes(map_, query, relation)) next.push_back(relation);
         }
@@ -839,15 +858,16 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
     connectionMeshes_.clear();
     connectionDraws_.clear();
     connections_ = std::move(next);
-    std::map<std::string_view, pixie::Mesh3D> batches;
+    std::map<std::pair<RelationOrigin, std::string_view>, pixie::Mesh3D> batches;
     for (const auto& link : connections_) {
         const auto visibleFrom = hierarchy.Representative(link.from);
         const auto visibleTo = hierarchy.Representative(link.to);
         if (visibleFrom == visibleTo && (link.from != link.to || link.from != visibleFrom)) continue;
         const auto from = Place(visibleFrom).position;
         const auto to = Place(visibleTo).position;
-        auto& mesh = batches[link.authored ? link.type : std::string_view{}];
-        const auto width = link.intensity ? 0.035 + *link.intensity * 0.065 : (link.authored ? 0.055 : 0.026);
+        const auto authored = link.origin == RelationOrigin::Authored;
+        auto& mesh = batches[{link.origin, authored ? link.type : std::string_view{}}];
+        const auto width = link.intensity ? 0.035 + *link.intensity * 0.065 : (authored ? 0.055 : 0.026);
         if (link.from == link.to) {
             const auto left = from + pxVec3(0.8, 1.2, 0.4);
             const auto right = to + pxVec3(-0.8, 1.2, 0.4);
@@ -858,11 +878,14 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
             Beam(mesh, from, to, width);
         }
     }
-    for (const auto& [type, mesh] : batches) {
+    for (const auto& [source, mesh] : batches) {
         if (mesh.triangles.empty()) continue;
         auto& buffer = connectionMeshes_.emplace_back();
         if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a graph connection batch");
-        const auto color = type.empty() ? pxVec3f(0.13f, 0.085f, 0.19f) : ToMeshColor(RelationColor(type)) * 0.7f;
+        const auto [origin, type] = source;
+        auto color = pxVec3f(0.13f, 0.085f, 0.19f);
+        if (origin == RelationOrigin::Derived) color = {0.13f, 0.33f, 0.36f};
+        if (origin == RelationOrigin::Authored) color = ToMeshColor(RelationColor(type)) * 0.7f;
         connectionDraws_.push_back(DrawMesh(buffer, color));
     }
 }
@@ -921,20 +944,19 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
                 if (!selectionVolume_.Create(box)) throw std::runtime_error("Cannot upload the selected vertex volume");
             }
         }
-        std::optional<HighlightedLink> highlight;
+        std::optional<VisibleRelation> highlight;
         if (const auto* link = manual ? manual->Inspected() : nullptr) {
             const auto ends = manual->Overlay().Resolve(link->fields);
             if (ends.from && ends.to) {
                 const auto type = RelationName(link->fields.kind);
                 const auto directed = link->fields.direction == LinkDirection::Directed;
-                if (Includes(map_, manual->Query(), {*ends.from, *ends.to, type, true, directed, link->fields.intensity})) {
-                    highlight = HighlightedLink{*ends.from, *ends.to, std::string(type), true, directed, link->fields.intensity};
-                }
+                const VisibleRelation relation{*ends.from, *ends.to, type, RelationOrigin::Authored, directed, link->fields.intensity};
+                if (Includes(map_, manual->Query(), relation)) highlight = relation;
             }
         } else if (view.relation != NoItem && (!manual || manual->Filter() != LinkFilter::Authored)) {
             const auto& edge = graph_.edges.at(view.relation);
             if (!manual || Includes(map_, manual->Query(), Imported(edge)))
-                highlight = HighlightedLink{edge.from, edge.to, edge.type, false, true, {}};
+                highlight = Imported(edge);
         }
         UpdateOverlay(std::move(highlight), hierarchy, sceneChanged);
         UpdateNeighborhood(view.node, manual, hierarchy);
@@ -977,10 +999,10 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     Rect(0, GraphHeaderHeight - 1, viewport.width, 1, {44, 57, 75});
     Label("Cat Girl Graph Explorer", 22, 20, 29, Ink);
     Label(std::to_string(graph_.nodes.size()) + " nodes  /  " + std::to_string(graph_.edges.size()) +
-           " imported edges  /  " + std::to_string(graph_.dimensions.size()) + " dimensions", 24, 65, 15, Muted);
+           " graph edges  /  " + std::to_string(graph_.dimensions.size()) + " dimensions", 24, 65, 15, Muted);
     if (manual) {
         const auto count = manual->Overlay().Writable() ? std::to_string(manual->Overlay().Links().size()) : "?";
-        Label(count + (count == "1" ? " authored link" : " authored links") +
+        Label(std::to_string(derivedCount_) + " derived  /  " + count + " authored" +
               (manual->Overlay().Pending() ? "  /  pending save" : ""), 24, 85, 14, Authored);
     }
     if (view.node != NoItem || view.macro != NoItem) {

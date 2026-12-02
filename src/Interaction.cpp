@@ -59,7 +59,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         if (action.kind != ActionKind::Focus) {
             if (manual) manual->LeaveDetails();
             const auto restored = browser.Apply(map, graph, action, &navigation);
-            if (manual && !restored.empty() && manual->Filter() != LinkFilter::Imported) {
+            if (manual && !restored.empty() && AllowsOrigin(manual->Filter(), RelationOrigin::Authored)) {
                 const auto& links = manual->Overlay().Links();
                 const auto found = std::ranges::find(links, restored, &ManualLink::id);
                 if (found != links.end()) manual->Apply({ActionKind::ManualInspect, static_cast<std::size_t>(found - links.begin())},

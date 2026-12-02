@@ -65,6 +65,7 @@ enum class ActionKind {
     ManualNote, ManualSave, ManualCancel, ManualDelete, ManualConfirmDelete, ManualCancelDelete, ManualRetry, ManualDiscard,
     ManualKind, ManualIntensity, ManualFilters, ManualDiagnostics, ManualUnclassified, ManualTypeFilter,
     ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualDepth, ManualRevision,
+    ManualOriginFilter,
 };
 struct Action {
     ActionKind kind;

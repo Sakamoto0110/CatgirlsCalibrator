@@ -150,13 +150,14 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     Navigation camera;
     SemanticBrowser browser;
     pixie::Input input;
+    ManualEditor* activeEditor = nullptr;
     Json states = Json::array();
     const auto frame = [&] {
         camera.Update({size.width - PanelWidth(size.width), size.height});
-        renderer.Draw(camera, browser, size);
+        renderer.Draw(camera, browser, size, activeEditor);
     };
     const auto apply = [&] {
-        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0);
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor);
     };
     const auto mouse = [&](pxPoint point) {
         input.SyncCursor(point);
@@ -433,6 +434,51 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
                                                  {"followedNewBackground", newBackground},
                                                  {"followedExistingOutfit", existingOutfit},
                                                  {"returnedToSource", true}};
+        const auto destination = id("outfits#/k:slots/k:full/k:pieces/id:office");
+        const auto& outgoing = graph.At(added->second).relations;
+        const auto derived = std::ranges::find_if(outgoing, [&](std::size_t index) {
+            const auto& edge = graph.edges[index];
+            return edge.derivation && edge.from == added->second && edge.to == destination &&
+                edge.type == "prefab-default" && edge.qualifier == "outfit";
+        });
+        if (derived == outgoing.end()) throw std::runtime_error("Missing canonical prefab-to-outfit default");
+        auto overlay = LinkOverlay::Open(directory / "topology-smoke-overlay.json",
+            identity.at("datasetSha256").get<std::string>(), graph);
+        ManualEditor editor(overlay, graph);
+        activeEditor = &editor;
+        click({ActionKind::Back}); // Return from the explicit default inspector to its declaring object.
+        click({ActionKind::Back}); // Return to the prefab vertex.
+        if (browser.View().node != added->second) throw std::runtime_error("Expected the canonical prefab for traversal");
+        const auto stationaryCamera = camera.Pose();
+        const auto stationaryPosition = renderer.Place(destination).position;
+        click({ActionKind::ManualFilters});
+        click({ActionKind::ManualOriginFilter, static_cast<std::size_t>(LinkFilter::Derived)});
+        click({ActionKind::ManualDepth, 1});
+        const auto one = Explore(graph, map, overlay, added->second, editor.Query(), 768);
+        click({ActionKind::ManualDepth, 1});
+        const auto two = Explore(graph, map, overlay, added->second, editor.Query(), 768);
+        if (one.edges.empty() || two.edges.size() <= one.edges.size() || editor.Query().depth != 2 ||
+            !std::ranges::all_of(two.edges, [](const VisibleRelation& edge) { return edge.origin == RelationOrigin::Derived; }) ||
+            camera.Pose() != stationaryCamera || renderer.Place(destination).position != stationaryPosition) {
+            throw std::runtime_error("Derived neighborhoods did not expand while preserving spatial context");
+        }
+        click({ActionKind::ManualFilters});
+        click({ActionKind::Relation, *derived});
+        const auto relationView = browser.View();
+        if (relationView.relation != *derived || renderer.FollowTarget(browser) != destination)
+            throw std::runtime_error("Derived relation did not highlight the canonical endpoint in the scene");
+        click({ActionKind::FollowScene, destination});
+        if (browser.View().node != destination || camera.Pose() == stationaryCamera)
+            throw std::runtime_error("Could not follow the derived connection across source regions");
+        click({ActionKind::Back});
+        if (browser.View() != relationView || camera.Pose() != stationaryCamera ||
+            renderer.Place(destination).position != stationaryPosition)
+            throw std::runtime_error("Derived traversal did not restore the source view");
+        const auto& edge = graph.edges[*derived];
+        identity["topologyTraversal"] = {{"source", graph.At(edge.from).id}, {"destination", graph.At(edge.to).id},
+            {"type", edge.type}, {"qualifier", edge.qualifier}, {"rule", edge.derivation->rule},
+            {"oneHopEdges", one.edges.size()}, {"twoHopEdges", two.edges.size()}, {"returnedToSource", true}};
+        activeEditor = nullptr;
     }
     identity["status"] = "passed";
     identity["graphics"] = GraphicsIdentity();

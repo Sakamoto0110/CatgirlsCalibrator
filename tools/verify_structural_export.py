@@ -187,7 +187,19 @@ def audit(export_dir, original_dir):
                          if edge["from"] not in by_id or edge["to"] not in by_id]
     check("Edge deduplication keys unique", not duplicates, duplicates)
     check("Every edge endpoint exists", not missing_endpoints, missing_endpoints)
-    check("Stored edge field schema", all(set(edge) == {"from", "to", "type", "qualifier", "weight"} for edge in edges))
+    core_fields = {"from", "to", "type", "qualifier", "weight"}
+    check("Stored edge field schema", all(set(edge) in (core_fields, core_fields | {"provenance"}) for edge in edges))
+    derived = [edge for edge in edges if "provenance" in edge]
+    def valid_proof(edge):
+        proof = edge["provenance"]
+        return (edge["type"] != "contains" and isinstance(proof, dict) and
+                set(proof) in ({"rule", "declarations"}, {"rule", "declarations", "scope"}) and
+                isinstance(proof["rule"], str) and bool(proof["rule"]) and
+                isinstance(proof["declarations"], list) and bool(proof["declarations"]) and
+                all(isinstance(item, str) and item in by_id for item in proof["declarations"]) and
+                len(set(proof["declarations"])) == len(proof["declarations"]) and
+                ("scope" not in proof or isinstance(proof["scope"], str) and proof["scope"] in by_id))
+    check("Derived declaration and scope IDs resolve", all(map(valid_proof, derived)))
     check("All edge weights equal literal 1.0", all(type(edge["weight"]) is float and edge["weight"] == 1.0 for edge in edges))
 
     hierarchy = [edge for edge in edges if edge["type"] == "contains"]

@@ -17,10 +17,17 @@ struct Node {
     std::vector<std::size_t> relations;
 };
 
+struct Derivation {
+    std::string rule;
+    std::vector<Vertex> declarations;
+    std::optional<Vertex> scope;
+};
+
 struct Edge {
     Vertex from, to;
     std::string type, qualifier;
     double weight;
+    std::optional<Derivation> derivation;
 };
 
 struct Dimension {

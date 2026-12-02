@@ -4,7 +4,8 @@
 #include "Semantic.hpp"
 
 namespace explorer {
-enum class LinkFilter { Both, Imported, Authored };
+enum class RelationOrigin { Explicit, Derived, Authored };
+enum class LinkFilter { Both, Imported, Authored, Explicit, Derived, Count };
 enum class DirectionFilter { Any, Directed, Undirected };
 enum class IntensityFilter { Any, Unscored, Low, High };
 
@@ -19,7 +20,8 @@ struct RelationQuery {
 struct VisibleRelation {
     Vertex from, to;
     std::string_view type;
-    bool authored, directed;
+    RelationOrigin origin;
+    bool directed;
     std::optional<double> intensity;
     bool operator==(const VisibleRelation&) const = default;
 };
@@ -30,6 +32,8 @@ struct Neighborhood {
 };
 
 bool Includes(const SemanticMap& map, const RelationQuery& query, const VisibleRelation& edge);
+bool AllowsOrigin(LinkFilter filter, RelationOrigin origin);
+std::string_view OriginName(RelationOrigin origin);
 VisibleRelation Imported(const Edge& edge);
 Neighborhood Explore(const Graph& graph, const SemanticMap& map, const LinkOverlay& overlay,
                      Vertex origin, const RelationQuery& query, std::size_t budget);

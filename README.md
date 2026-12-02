@@ -63,6 +63,8 @@ Select a vertex, open **New link from selected vertex**, and browse to a second 
 
 The catalog launcher accepts an external dataset, classification and revision ledger. The inspector supports typed authored relations, intensity, conflict and unresolved diagnostics, and a filtered neighborhood. See [catalog evolution](docs/catalog-evolution.md) and the [relation schema](schemas/semantic-relations.schema.json).
 
+Use **Filters** to distinguish explicit, derived and authored relations and set the semantic neighborhood depth. Select a relation to inspect its evidence and press **T** to follow it in 3D. See the [semantic connectivity rules](docs/data-contract.md#semantic-connectivity).
+
 ## Data and validation
 
 The three source documents are held under data/source with their verified byte lengths and hashes. Run the normalizer after replacing them with a compatible catalog revision.

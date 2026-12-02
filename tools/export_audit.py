@@ -156,6 +156,11 @@ def axis_details(dimension, by_id, by_pointer, edges, documents):
     for index, edge in enumerate(edges):
         if edge["type"] == "contains":
             continue
+        proof = edge.get("provenance")
+        if proof:
+            if edge["from"] == axis["id"] or edge["to"] == axis["id"] or proof.get("scope") == axis["id"]:
+                related.append(index)
+            continue
         declaration = by_id[edge["from"]]
         declaration_path = pointer_parts(declaration["pointer"])
         override = property_name is not None and declaration["source"] == "outfits" and (
@@ -275,7 +280,7 @@ def main():
     scratch = ROOT / "build" / "audit-regeneration"
     scratch.mkdir(parents=True, exist_ok=True)
     repository = repository_state()
-    files_to_preserve = ("data/graph.json", "data/mapa_macros_grafo.json", "tools/normalize.py")
+    files_to_preserve = ("data/graph.json", "data/mapa_macros_grafo.json", "tools/normalize.py", "tools/topology.py")
     before = {path: (ROOT / path).read_bytes() for path in files_to_preserve}
     snapshot = json.loads(before["data/graph.json"])
     raw = {source: (ROOT / "data" / "source" / (source + ".json")).read_bytes() for source in SOURCE_NAMES}
@@ -367,6 +372,7 @@ def main():
         "project": {"name": "Cat Girl Graph Explorer", **repository},
         "normalizer": {
             "path": "tools/normalize.py", "sha256": hash_bytes(before["tools/normalize.py"]),
+            "projection": {"path": "tools/topology.py", "sha256": hash_bytes(before["tools/topology.py"])},
             "lastCommitAffectingPath": git("log", "-1", "--format=%H", "--", "tools/normalize.py"),
             "implementation": "Python standard library", "reproductionPythonVersion": platform.python_version(),
             "graphSchema": snapshot["contract"],
@@ -388,6 +394,8 @@ def main():
         },
         "counts": {
             **counts, "hierarchyEdges": edge_types.get("contains", 0),
+            "derivedEdges": sum("provenance" in edge for edge in edges),
+            "explicitSemanticEdges": sum(edge["type"] != "contains" and "provenance" not in edge for edge in edges),
             "nodesByKind": kinds, "nodesByJsonType": json_types,
             "nodesBySource": dict(sorted(Counter(n["source"] or "(synthetic)" for n in nodes).items())),
             "edgesByType": edge_types, "dimensionsByCategory": per_category,
@@ -405,7 +413,7 @@ def main():
             "hierarchyCriterion": "type == 'contains'", "additionalCriterion": "type != 'contains'",
             "direction": "directed from the stored 'from' endpoint to the stored 'to' endpoint",
             "weight": "the normalizer emits literal 1.0 for every edge",
-            "declarationLocation": "join a non-hierarchy edge's from ID to nodes.json source and pointer",
+            "declarationLocation": "join provenance.declarations for derived edges or from for explicit edges to nodes.json",
             "predicateField": None, "edgeIdField": None,
             "auditEdgeIndex": "Zero-based position in the exported edges array, derived for this snapshot only.",
         },

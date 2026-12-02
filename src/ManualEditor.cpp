@@ -42,24 +42,29 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
         case ActionKind::ManualDiagnostics:
         case ActionKind::ManualUnclassified:
         case ActionKind::ManualRevision:
-        case ActionKind::ManualLibrary:
+        case ActionKind::ManualLibrary: {
+            const bool wasFiltering = filters_;
             LeaveDetails();
-            filters_ = action.kind == ActionKind::ManualFilters;
+            filters_ = action.kind == ActionKind::ManualFilters && !wasFiltering;
             diagnostics_ = action.kind == ActionKind::ManualDiagnostics;
             unclassified_ = action.kind == ActionKind::ManualUnclassified;
             revisionView_ = action.kind == ActionKind::ManualRevision;
             library_ = action.kind == ActionKind::ManualLibrary;
-            if (library_ && query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Authored;
+            if (library_ && !AllowsOrigin(query_.origin, RelationOrigin::Authored)) query_.origin = LinkFilter::Authored;
             inspected_.clear();
             confirmDelete_ = false;
             Blur();
             break;
+        }
         case ActionKind::ManualBoth:
         case ActionKind::ManualImported:
         case ActionKind::ManualAuthored:
-            query_.origin = action.kind == ActionKind::ManualBoth ? LinkFilter::Both :
+        case ActionKind::ManualOriginFilter:
+            if (action.kind == ActionKind::ManualOriginFilter && action.index >= static_cast<std::size_t>(LinkFilter::Count)) break;
+            query_.origin = action.kind == ActionKind::ManualOriginFilter ? static_cast<LinkFilter>(action.index) :
+                action.kind == ActionKind::ManualBoth ? LinkFilter::Both :
                 action.kind == ActionKind::ManualImported ? LinkFilter::Imported : LinkFilter::Authored;
-            if (query_.origin == LinkFilter::Imported) {
+            if (!AllowsOrigin(query_.origin, RelationOrigin::Authored)) {
                 inspected_.clear();
                 confirmDelete_ = false;
                 library_ = false;
@@ -70,7 +75,7 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
             inspected_ = overlay_.Links().at(action.index).id;
             confirmDelete_ = false;
             library_ = false;
-            if (query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Both;
+            if (!AllowsOrigin(query_.origin, RelationOrigin::Authored)) query_.origin = LinkFilter::Both;
             Blur();
             break;
         case ActionKind::ManualFrom:
@@ -207,7 +212,7 @@ void ManualEditor::Submit() {
     draft_.reset();
     editing_.clear();
     field_ = TextField::None;
-    if (query_.origin == LinkFilter::Imported) query_.origin = LinkFilter::Both;
+    if (!AllowsOrigin(query_.origin, RelationOrigin::Authored)) query_.origin = LinkFilter::Both;
 }
 
 void ManualEditor::LeaveDetails() {

@@ -41,7 +41,20 @@ Graph Graph::Load(const std::filesystem::path& file) {
         Edge edge{
             graph.ids.at(row.at("from").get<std::string>()),
             graph.ids.at(row.at("to").get<std::string>()),
-            row.at("type"), row.at("qualifier"), row.at("weight")};
+            row.at("type"), row.at("qualifier"), row.at("weight"), {}};
+        if (const auto proof = row.find("provenance"); proof != row.end()) {
+            Derivation derivation{proof->at("rule"), {}, {}};
+            std::unordered_set<Vertex> declarations;
+            for (const auto& id : proof->at("declarations")) {
+                const auto declaration = graph.ids.at(id.get<std::string>());
+                if (!declarations.insert(declaration).second) throw std::runtime_error("Duplicate derivation declaration");
+                derivation.declarations.push_back(declaration);
+            }
+            if (edge.type == "contains" || derivation.rule.empty() || !proof->at("declarations").is_array() ||
+                derivation.declarations.empty()) throw std::runtime_error("Invalid relation derivation");
+            if (proof->contains("scope")) derivation.scope = graph.ids.at(proof->at("scope").get<std::string>());
+            edge.derivation = std::move(derivation);
+        }
         if (edge.type != "contains") {
             graph.AddRelation(std::move(edge));
             continue;
