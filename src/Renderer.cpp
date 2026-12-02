@@ -137,6 +137,19 @@ std::size_t Utf8Length(unsigned char lead) {
     return 4;
 }
 
+std::string FitLabel(pixie::Font& font, std::string_view text, double width, int size) {
+    if (font.Measure(text, size).x <= width) return std::string(text);
+    constexpr std::string_view suffix = "...";
+    const auto prefixWidth = width - font.Measure(suffix, size).x;
+    std::size_t end = 0;
+    while (end < text.size()) {
+        const auto next = std::min(text.size(), end + Utf8Length(static_cast<unsigned char>(text[end])));
+        if (font.Measure(text.substr(0, next), size).x > prefixWidth) break;
+        end = next;
+    }
+    return std::string(text.substr(0, end)).append(suffix);
+}
+
 std::vector<std::string_view> Wrap(pixie::Font& font, std::string_view text, int width) {
     std::vector<std::string_view> lines;
     std::size_t start = 0;
@@ -649,17 +662,34 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
             position->pixel.y > 118 && position->pixel.y < size.height - 61) return position->pixel;
         return std::nullopt;
     };
-    for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
+    const auto drawRegionLabel = [&](std::size_t i) {
         const auto& region = map_.Macros()[i];
         const auto& volume = region.placement.volume;
-        const auto pixel = project({region.placement.position.x, volume.high.y - 2.1, volume.high.z});
-        if (!pixel) continue;
-        const auto width = font_->Measure(region.label, 15).x + 19;
-        const auto x = std::clamp(pixel->x - width / 2, 5.0, std::max(5.0, viewport.width - width - 5));
+        const auto labelY = volume.high.y - 2.1;
+        const auto pixel = project({region.placement.position.x, labelY, volume.high.z});
+        if (!pixel) return;
+        const auto left = navigation.Camera().WorldToScreen({volume.low.x, labelY, volume.high.z});
+        const auto right = navigation.Camera().WorldToScreen({volume.high.x, labelY, volume.high.z});
+        if (!left || !right) return;
+        const auto maxWidth = std::min(std::abs(right->pixel.x - left->pixel.x) - 4,
+                                       2 * std::min(pixel->x - 5, viewport.width - 5 - pixel->x));
+        if (maxWidth < 38) return;
+        const int labelSize = 14;
+        const auto label = FitLabel(*font_, region.label, maxWidth - 12, labelSize);
+        const auto width = font_->Measure(label, labelSize).x + 12;
+        const auto x = pixel->x - width / 2;
         const auto y = pixel->y - 9;
+        if (std::ranges::any_of(hits_, [&](const Hit& hit) {
+                return x < hit.x + hit.width + 2 && x + width + 2 > hit.x &&
+                       y < hit.y + hit.height + 2 && y + 25 > hit.y;
+            })) return;
         Rect(x, y, width, 23, i == view.macro ? pxColorRgba{38, 53, 73} : pxColorRgba{15, 24, 37});
-        Label(region.label, x + 9, y + 2, 15, MacroColor(i));
+        Label(label, x + 6, y + 3, labelSize, MacroColor(i));
         hits_.push_back({x, y, width, 23, {ActionKind::Macro, i}});
+    };
+    if (view.macro != NoItem) drawRegionLabel(view.macro);
+    for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
+        if (i != view.macro) drawRegionLabel(i);
     }
 
     if (view.macro != NoItem) {
@@ -815,8 +845,13 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         Button("Focus  F", viewport.width - 107, 31, 87, {ActionKind::Focus});
     }
     Rect(0, size.height - 47, viewport.width, 47, {14, 22, 34});
-    Label("Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
-          21, size.height - 33, 14, Muted);
+    const auto hints = Wrap(*font_, "Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
+                           viewport.width - 42);
+    if (hints.size() <= 2) {
+        for (std::size_t i = 0; i < hints.size(); ++i) {
+            Label(hints[i], 21, size.height - (hints.size() == 1 ? 33 : 44) + i * 17, 14, Muted);
+        }
+    }
     if (manual && manual->Query().depth && view.node != NoItem) {
         const auto text = std::to_string(manual->Query().depth) + " hops  /  " +
             std::to_string(neighborhood_.edges.size()) + " visible relations" + (neighborhood_.truncated ? "  /  display budget" : "");
