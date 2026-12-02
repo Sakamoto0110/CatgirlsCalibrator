@@ -399,6 +399,41 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     identity["spatialTraversal"] = {{"pickedDescendants", {graph.At(hoodOptions).id, graph.At(hoodOption).id, graph.At(hoodText).id}},
                                     {"source", graph.At(hoodText).id}, {"destination", graph.At(species).id},
                                     {"restoredSelectionCameraAndFolds", true}, {"unrelatedRegionPreserved", true}};
+    if (const auto added = graph.ids.find("prefabs#/k:prefabs/id:ed-lapel"); added != graph.ids.end()) {
+        press(pixie::Key::Home);
+        expose(prefabs);
+        select(added->second);
+        click({ActionKind::Focus});
+        click({ActionKind::Overview});
+        pick(added->second);
+        const auto defaults = id("prefabs#/k:prefabs/id:ed-lapel/k:defaults");
+        select(defaults);
+        const auto followDefault = [&](std::string field, Vertex destination) {
+            const auto from = id("prefabs#/k:prefabs/id:ed-lapel/k:defaults/k:" + field);
+            const auto& rows = graph.At(from).relations;
+            const auto found = std::ranges::find_if(rows, [&](std::size_t index) {
+                const auto& edge = graph.edges[index];
+                return edge.from == from && edge.to == destination && edge.type == "prefab-default";
+            });
+            if (found == rows.end()) throw std::runtime_error("Missing imported preset default: " + field);
+            click({ActionKind::Relation, *found});
+            const auto sourceView = browser.View();
+            const auto sourcePose = camera.Pose();
+            click({ActionKind::FollowScene, destination});
+            if (browser.View().node != destination) throw std::runtime_error("Could not follow expanded preset default");
+            click({ActionKind::Back});
+            if (browser.View() != sourceView || camera.Pose() != sourcePose) {
+                throw std::runtime_error("Expanded preset traversal did not restore its source view");
+            }
+            return graph.At(destination).id;
+        };
+        const auto newBackground = followDefault("background", id("catalog#/k:vars/k:background/k:options/id:studio-noir"));
+        const auto existingOutfit = followDefault("outfit", id("outfits#/k:slots/k:full/k:pieces/id:office"));
+        identity["catalogExpansionTraversal"] = {{"pickedNewVertex", graph.At(added->second).id},
+                                                 {"followedNewBackground", newBackground},
+                                                 {"followedExistingOutfit", existingOutfit},
+                                                 {"returnedToSource", true}};
+    }
     identity["status"] = "passed";
     identity["graphics"] = GraphicsIdentity();
     identity["window"] = {{"framebuffer", {size.width, size.height}}, {"dpi", GetDpiForWindow(hwnd)},

@@ -449,6 +449,16 @@ def main():
                "sources": provenance, "statistics": {
                    name: evidence[name] for name in ("vertices", "edges", "dimensions", "maximumDepth",
                                                     "enumeratedCardinalitySum")}}
+    layout_path = args.source.parent / "layout-continuity.json"
+    if layout_path.is_file():
+        layout = json.loads(layout_path.read_bytes(), object_pairs_hook=unique_object)
+        counts = layout.get("leafCounts")
+        vertices = set(graph.index.values())
+        if (not isinstance(counts, dict) or not re.fullmatch(r"[0-9a-f]{64}", layout.get("referenceDatasetSha256", ""))
+                or any(vertex not in vertices or type(count) is not int or count < 1
+                       for vertex, count in counts.items())):
+            raise ValueError("Invalid canonical layout continuity hints")
+        dataset["layout"] = layout
     encoded = json_bytes(dataset) + b"\n"
     evidence["datasetSha256"] = sha256(encoded).hexdigest()
     args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

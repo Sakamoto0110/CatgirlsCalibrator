@@ -44,6 +44,7 @@ public:
     std::vector<Edge> edges;
     std::vector<Dimension> dimensions;
     std::unordered_map<std::string, Vertex> ids;
+    std::unordered_map<Vertex, std::size_t> layoutLeafCounts;
     Vertex root = 0;
 };
 }  // namespace explorer

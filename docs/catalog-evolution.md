@@ -22,6 +22,14 @@ The ledger compares canonical IDs and semantic fingerprints. The fingerprint cov
 
 The default scene uses the original deterministic volumetric layout of the active source hierarchy. Structural changes between catalog revisions can change the volume allocation. Semantic reclassification, selection, filtering and traversal leave the scene coordinates intact. Focus and Home change the camera.
 
+A revision can carry optional layout continuity hints. The normalizer reads
+`layout-continuity.json` beside the source directory and embeds it in the graph's
+`layout` member. Each hint maps a canonical vertex ID to the previous leaf count
+used to allocate its share of its parent volume. Retain those proportions where
+the parent's child membership is unchanged. Subdivide the edited child lists
+within their own volumes, using current subtree sizes for the children. The
+reference dataset hash identifies the revision used to derive the hints.
+
 The ledger retains missing records and positions for later reinsertion. The authored overlay independently retains the original IDs and creation revision on unresolved links. It never matches by name or replaces an unresolved endpoint automatically. Open Issues to inspect the unresolved records and explicitly edit an endpoint if appropriate. Open retained catalogs with the same overlay to check recovery.
 
 ## Measuring growth

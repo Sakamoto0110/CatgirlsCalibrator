@@ -60,6 +60,17 @@ Graph Graph::Load(const std::filesystem::path& file) {
             throw std::runtime_error("Missing hierarchical parent for " + graph.nodes[index].id);
         }
     }
+    if (const auto layout = document.find("layout"); layout != document.end()) {
+        const auto& counts = layout->at("leafCounts");
+        if (!counts.is_object()) throw std::runtime_error("Expected layout leaf counts by canonical ID");
+        for (const auto& row : counts.items()) {
+            const auto vertex = graph.ids.at(row.key());
+            if (vertex == graph.root || !row.value().is_number_unsigned() || row.value() == 0) {
+                throw std::runtime_error("Invalid layout leaf count for " + row.key());
+            }
+            graph.layoutLeafCounts.emplace(vertex, row.value().get<std::size_t>());
+        }
+    }
     std::unordered_set<std::string> dimensionNames;
     std::unordered_set<Vertex> axisIds;
     for (const auto& row : document.at("dimensions")) {

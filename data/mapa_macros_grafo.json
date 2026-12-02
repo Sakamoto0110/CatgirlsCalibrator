@@ -245,7 +245,7 @@
       "normalizer_axis_name": "catalog.idlePose",
       "is_registered_axis": true,
       "option_domain_vertex": "catalog#/k:vars/k:idlePose/k:options",
-      "declared_option_count": 10,
+      "declared_option_count": 26,
       "selection_type": "single",
       "identity_flag": false,
       "original_group": "Pose"
@@ -299,7 +299,7 @@
       "normalizer_axis_name": "catalog.background",
       "is_registered_axis": true,
       "option_domain_vertex": "catalog#/k:vars/k:background/k:options",
-      "declared_option_count": 32,
+      "declared_option_count": 68,
       "selection_type": "single",
       "identity_flag": false,
       "original_group": "Imagem"
@@ -875,7 +875,7 @@
       "normalizer_axis_name": "catalog.vibe",
       "is_registered_axis": true,
       "option_domain_vertex": "catalog#/k:vars/k:vibe/k:options",
-      "declared_option_count": 7,
+      "declared_option_count": 13,
       "selection_type": "single",
       "identity_flag": false,
       "original_group": "Clima e expressão"
@@ -911,7 +911,7 @@
       "normalizer_axis_name": "catalog.expression",
       "is_registered_axis": true,
       "option_domain_vertex": "catalog#/k:vars/k:expression/k:options",
-      "declared_option_count": 17,
+      "declared_option_count": 33,
       "selection_type": "single",
       "identity_flag": false,
       "original_group": "Clima e expressão"
@@ -929,7 +929,7 @@
       "normalizer_axis_name": "catalog.gaze",
       "is_registered_axis": true,
       "option_domain_vertex": "catalog#/k:vars/k:gaze/k:options",
-      "declared_option_count": 6,
+      "declared_option_count": 12,
       "selection_type": "single",
       "identity_flag": false,
       "original_group": "Clima e expressão"
@@ -1523,7 +1523,7 @@
       "normalizer_axis_name": "prefabs.selection",
       "is_registered_axis": true,
       "option_domain_vertex": "prefabs#/k:prefabs",
-      "declared_option_count": 44,
+      "declared_option_count": 68,
       "selection_type": "single",
       "identity_flag": false,
       "original_group": null
@@ -1538,8 +1538,8 @@
     "The meaning and truth of constraints is not implemented by this classification file."
   ],
   "generated_revision": {
-    "dataset_sha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+    "dataset_sha256": "31a762af21e64af081a913b7e65703f6effd2e30d59a09c6e834b78fbfe15d54",
     "normalization_policy": "catgirl.graph.template-condition/2",
-    "edges": 5722
+    "edges": 6643
   }
 }

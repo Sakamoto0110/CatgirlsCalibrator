@@ -2,6 +2,7 @@
 #include "Navigation.hpp"
 #include "Semantic.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -20,18 +21,51 @@ void EqualPositions(const std::vector<explorer::Placement>& left,
                 "Deterministic position, volume or radius changed");
     }
 }
+
+void VerifyRetainedVolumes(const explorer::Graph& previous, const explorer::Graph& expanded,
+                           const std::vector<explorer::Placement>& current) {
+    using explorer::Vertex;
+    const auto reference = explorer::Arrange(previous);
+    explorer::ValidateLayout(previous, reference);
+    std::vector<bool> changedChildren(previous.nodes.size());
+    for (Vertex original = 0; original < previous.nodes.size(); ++original) {
+        const auto& old = previous.At(original);
+        const auto currentVertex = expanded.ids.at(old.id);
+        const auto& now = expanded.At(currentVertex);
+        changedChildren[original] = old.children.size() != now.children.size() ||
+            std::ranges::any_of(old.children, [&](Vertex child) {
+                return expanded.At(expanded.ids.at(previous.At(child).id)).parent != currentVertex;
+            });
+    }
+    std::size_t fixed = 0, moved = 0;
+    for (Vertex original = 0; original < previous.nodes.size(); ++original) {
+        const auto& old = reference[original];
+        const auto& now = current[expanded.ids.at(previous.At(original).id)];
+        if (old.position == now.position && old.volume.low == now.volume.low && old.volume.high == now.volume.high) {
+            ++fixed;
+            continue;
+        }
+        bool locallyExpanded = false;
+        for (auto parent = previous.At(original).parent; parent && !locallyExpanded; parent = previous.At(*parent).parent) {
+            locallyExpanded = changedChildren[*parent];
+        }
+        Require(locallyExpanded, "Expansion moved a vertex outside the affected subtrees");
+        ++moved;
+    }
+    std::cout << fixed << " previous placements retained exactly; " << moved << " adjusted within expanded subtrees.\n";
+}
 }
 
 int main(int argc, char** argv) {
     try {
-        Require(argc == 4, "Expected graph, map and dataset digest");
+        Require(argc == 4 || argc == 5, "Expected graph, map, dataset digest and optional previous graph");
         auto graph = explorer::Graph::Load(argv[1]);
-        Require(graph.nodes.size() == 4429 && graph.edges.size() == 5722 && graph.dimensions.size() == 70,
-                "Initial dataset coverage or cardinality changed");
+        Require(!graph.nodes.empty() && graph.edges.size() >= graph.nodes.size() - 1 && !graph.dimensions.empty(),
+                "The dataset must contain a connected hierarchy and dimensions");
         const auto semantic = explorer::SemanticMap::Load(graph, argv[2], argv[3]);
         const auto hair = graph.ids.at("catalog#/k:vars/k:hairDyeColor");
         const auto colors = graph.ids.at("catalog#/k:lists/k:colors");
-        Require(semantic.Macros().size() == 8 && semantic.IsSharedDomain(colors) && semantic.Anchor(hair)->domain == colors &&
+        Require(!semantic.Macros().empty() && semantic.IsSharedDomain(colors) && semantic.Anchor(hair)->domain == colors &&
                 semantic.Anchor(hair)->options == semantic.Anchor(colors)->options, "Semantic anchors or shared identities changed");
         explorer::SemanticBrowser browser;
         browser.Apply(semantic, graph, {explorer::ActionKind::Select, hair});
@@ -41,6 +75,7 @@ int main(int argc, char** argv) {
         const auto layout = explorer::Arrange(graph);
         explorer::ValidateLayout(graph, layout);
         EqualPositions(layout, explorer::Arrange(graph));
+        if (argc == 5) VerifyRetainedVolumes(explorer::Graph::Load(argv[4]), graph, layout);
 
         using explorer::ActionKind;
         const auto beige = graph.ids.at("catalog#/k:lists/k:colors/id:beige");

@@ -1,0 +1,20 @@
+{
+  "referenceDatasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+  "leafCounts": {
+    "catalog#": 1539,
+    "catalog#/k:vars": 1347,
+    "catalog#/k:vars/k:background": 132,
+    "catalog#/k:vars/k:background/k:options": 128,
+    "catalog#/k:vars/k:expression": 55,
+    "catalog#/k:vars/k:expression/k:options": 51,
+    "catalog#/k:vars/k:gaze": 22,
+    "catalog#/k:vars/k:gaze/k:options": 18,
+    "catalog#/k:vars/k:idlePose": 34,
+    "catalog#/k:vars/k:idlePose/k:options": 30,
+    "catalog#/k:vars/k:vibe": 25,
+    "catalog#/k:vars/k:vibe/k:options": 21,
+    "prefabs#": 481,
+    "prefabs#/k:categories": 7,
+    "prefabs#/k:prefabs": 472
+  }
+}

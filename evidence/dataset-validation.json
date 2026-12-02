@@ -1,47 +1,47 @@
 {
   "status": "passed",
-  "vertices": 4429,
-  "edges": 5722,
-  "structuralEdges": 4428,
-  "declaredReferenceEdges": 1294,
+  "vertices": 5122,
+  "edges": 6643,
+  "structuralEdges": 5121,
+  "declaredReferenceEdges": 1522,
   "edgeTypes": {
     "allows-value": 88,
-    "contains": 4428,
+    "contains": 5121,
     "covers-slot": 21,
     "default": 87,
     "exposes-slot": 64,
     "includes-slot": 14,
     "main-slot": 3,
-    "member-of": 86,
+    "member-of": 110,
     "piece-template-property": 383,
-    "prefab-default": 252,
+    "prefab-default": 420,
     "removes-property": 18,
     "requires-theme": 7,
     "selects-modesty": 34,
     "template-condition": 35,
-    "template-input": 122,
+    "template-input": 158,
     "uses-list": 6,
     "uses-property": 74
   },
   "vertexKinds": {
-    "category": 14,
+    "category": 15,
     "domain": 3,
     "parameter": 68,
-    "property": 3463,
+    "property": 4051,
     "root": 1,
     "subdomain": 14,
-    "value": 866
+    "value": 970
   },
   "dimensions": 70,
-  "enumeratedCardinalitySum": 825,
-  "maxDimensionCardinality": 44,
+  "enumeratedCardinalitySum": 929,
+  "maxDimensionCardinality": 68,
   "maximumDepth": 9,
   "sources": {
     "catalog": {
-      "vertices": 2009,
+      "vertices": 2365,
       "roundTrip": true,
-      "sha256": "41676313a670c93c76983eac9bfd42ecf606262a4dd73f3c1ae8fde61a775c42",
-      "bytes": 54572
+      "sha256": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+      "bytes": 68440
     },
     "outfits": {
       "vertices": 1846,
@@ -50,13 +50,13 @@
       "bytes": 46122
     },
     "prefabs": {
-      "vertices": 573,
+      "vertices": 910,
       "roundTrip": true,
-      "sha256": "be192ea98adfdead82378a1971fa7bc277434b50dab49bba855546fdfb72455b",
-      "bytes": 18130
+      "sha256": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03",
+      "bytes": 28830
     }
   },
   "ambiguousReferences": [],
   "unresolvedReferences": [],
-  "datasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66"
+  "datasetSha256": "31a762af21e64af081a913b7e65703f6effd2e30d59a09c6e834b78fbfe15d54"
 }

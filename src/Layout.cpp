@@ -76,7 +76,11 @@ std::vector<Placement> Arrange(const Graph& graph) {
             leaves += leafCount[child];
             place.aggregation = std::max(place.aggregation, placements[child].aggregation + 1);
         }
-        weight[vertex] = std::sqrt(static_cast<double>(leaves));
+        // A retained subdivision uses its previous proportions. New children
+        // still subdivide their own parent using their actual subtree sizes.
+        const auto retained = graph.layoutLeafCounts.find(vertex);
+        const auto allocationLeaves = retained == graph.layoutLeafCounts.end() ? leaves : retained->second;
+        weight[vertex] = std::sqrt(static_cast<double>(allocationLeaves));
         place.radius = 0.19 * (static_cast<double>(place.aggregation) + 1.0);
     }
 
