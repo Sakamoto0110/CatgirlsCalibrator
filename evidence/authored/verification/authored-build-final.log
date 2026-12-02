@@ -1,0 +1,27 @@
+{
+  "status": "registered",
+  "workspaceId": "cat-girl-graph-explorer",
+  "path": "C:\\Users\\Nekovih\\dev\\VAW\\projects\\Pixie\\.local\\vaw\\baseline\\store\\workspaces\\cat-girl-graph-explorer\\registration.json"
+}
+MSBuild version 18.11.1-1.26513.3+940033be3 for .NET Framework
+
+  Checking File Globs
+  ManualEditor.cpp
+  ManualLinks.cpp
+  Generating Code...
+  explorer-model.vcxproj -> C:\Users\Nekovih\dev\Cat Girl Graph Explorer\build\build\Release\explorer-model.lib
+  Main.cpp
+  Renderer.cpp
+  Generating Code...
+  CatGirlGraphExplorer.vcxproj -> C:\Users\Nekovih\dev\Cat Girl Graph Explorer\build\build\explorer\CatGirlGraphExplorer.exe
+MSBuild version 18.11.1-1.26513.3+940033be3 for .NET Framework
+
+  Checking File Globs
+  explorer-model.vcxproj -> C:\Users\Nekovih\dev\Cat Girl Graph Explorer\build\build\Release\explorer-model.lib
+  explorer-model-tests.vcxproj -> C:\Users\Nekovih\dev\Cat Girl Graph Explorer\build\build\Release\explorer-model-tests.exe
+MSBuild version 18.11.1-1.26513.3+940033be3 for .NET Framework
+
+  Checking File Globs
+  explorer-model.vcxproj -> C:\Users\Nekovih\dev\Cat Girl Graph Explorer\build\build\Release\explorer-model.lib
+  ManualLinksTests.cpp
+  authored-overlay-tests.vcxproj -> C:\Users\Nekovih\dev\Cat Girl Graph Explorer\build\build\Release\authored-overlay-tests.exe

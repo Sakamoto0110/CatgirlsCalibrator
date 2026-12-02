@@ -1,0 +1,9 @@
+Test project C:/Users/Nekovih/dev/Cat Girl Graph Explorer/build/build
+    Start 1: graph-model-layout
+1/2 Test #1: graph-model-layout ...............   Passed    0.11 sec
+    Start 2: authored-overlay-persistence
+2/2 Test #2: authored-overlay-persistence .....   Passed    0.18 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.33 sec

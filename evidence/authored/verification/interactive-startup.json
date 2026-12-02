@@ -1,0 +1,8 @@
+{
+  "mode": "ordinary interactive entrypoint with an explicit isolated test overlay",
+  "overlayBytesUnchanged": true,
+  "status": "passed",
+  "processId": 28160,
+  "windowHandleObserved": true,
+  "gracefulClose": true
+}

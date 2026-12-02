@@ -1,0 +1,19 @@
+{
+  "datasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+  "links": [
+    {
+      "createdAt": "2026-12-02T17:58:26.676Z",
+      "datasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+      "direction": "undirected",
+      "from": "catalog#/k:lists/k:colors/id:beige",
+      "id": "271ea98e-36c0-45a4-9c2c-d68c25e0d519",
+      "note": "Test data only. Anotação de ensaio.",
+      "origin": "manual",
+      "title": "TEST FIXTURE: shared beige and species",
+      "to": "catalog#/k:vars/k:species",
+      "type": "manual-link",
+      "updatedAt": "2026-12-02T17:58:26.776Z"
+    }
+  ],
+  "schema": "catgirl.manual-links/1"
+}
