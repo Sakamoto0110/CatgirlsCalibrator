@@ -191,6 +191,7 @@ int PanelWidth(int width) {
 }
 
 pxColorRgba RelationColor(std::string_view type) {
+    if (type == "co-occurrence") return {248, 210, 133};
     if (type == "association") return Authored;
     if (type == "compatible") return {121, 226, 150};
     if (type == "incompatible") return {248, 103, 117};
@@ -570,7 +571,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         const auto& edge = graph_.edges[index];
         const bool incoming = edge.to == view.node && edge.from != view.node;
         const auto other = incoming ? edge.from : edge.to;
-        add(relationLabel(edge) + (incoming ? "  <  " : "  >  ") + FieldContext(graph_, other), RelationColor(edge.type),
+        add(relationLabel(edge) + (edge.directed ? (incoming ? "  <  " : "  >  ") : "  -  ") + FieldContext(graph_, other), RelationColor(edge.type),
             Action{ActionKind::Relation, index});
     };
 
@@ -589,10 +590,12 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         const auto& to = graph_.At(edge.to);
         section(edge.derivation ? "DERIVED RELATION" : "EXPLICIT RELATION");
         add(edge.type, RelationColor(edge.type), {}, true);
-        add("From  /  " + FieldContext(graph_, edge.from) + (hierarchy.Visible(edge.from) ? "" : " [folded]"),
+        add(std::string(edge.directed ? "From  /  " : "Endpoint A  /  ") + FieldContext(graph_, edge.from) +
+            (hierarchy.Visible(edge.from) ? "" : " [folded]"),
             Accent, Action{ActionKind::FollowFrom, view.relation});
         add(from.id, Ink);
-        add("To  /  " + Title(to) + (hierarchy.Visible(edge.to) ? "" : " [folded]"),
+        add(std::string(edge.directed ? "To  /  " : "Endpoint B  /  ") + Title(to) +
+            (hierarchy.Visible(edge.to) ? "" : " [folded]"),
             RelationColor(edge.type), Action{ActionKind::FollowTo, view.relation});
         add(to.id, Ink);
         add(SourceLocation(to), Muted);
@@ -601,6 +604,21 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         section("PROVENANCE");
         if (edge.derivation) {
             add("Rule  /  " + edge.derivation->rule, Muted);
+            if (const auto& observation = edge.derivation->coOccurrence) {
+                add("Distinct prefabs  /  " + std::to_string(observation->frequency), Highlight);
+                add("Recorded together when the prefab is selected and both fields are unlocked.", Muted);
+                for (const auto& context : observation->contexts) {
+                    vertex("Endpoint A axis  /  " + Title(graph_.At(context.fromAxis)), context.fromAxis);
+                    vertex("Endpoint B axis  /  " + Title(graph_.At(context.toAxis)), context.toAxis);
+                    if (context.requiredTheme) {
+                        vertex("Required theme  /  " + Title(graph_.At(*context.requiredTheme)), *context.requiredTheme);
+                    }
+                    for (const auto prefab : context.prefabs) {
+                        const auto& node = graph_.At(prefab);
+                        vertex("Prefab  /  " + Title(node) + "  /  " + node.sourceId, prefab);
+                    }
+                }
+            }
             if (edge.derivation->scope) {
                 const auto scope = *edge.derivation->scope;
                 vertex("Scope  /  " + Title(graph_.At(scope)), scope);
@@ -635,7 +653,8 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
                 const auto& edge = graph_.edges[i];
                 if (edge.type == "contains" || edge.from == view.node || edge.to == view.node) continue;
                 if ((representedBySelection(edge.from) || representedBySelection(edge.to)) && includeImported(i)) {
-                    add(relationLabel(edge) + "  /  " + FieldContext(graph_, edge.from) + "  >  " + FieldContext(graph_, edge.to),
+                    add(relationLabel(edge) + "  /  " + FieldContext(graph_, edge.from) +
+                        (edge.directed ? "  >  " : "  -  ") + FieldContext(graph_, edge.to),
                         RelationColor(edge.type), Action{ActionKind::Relation, i});
                 }
             }
@@ -801,7 +820,7 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser
             }
         }
         const auto label = std::string(OriginName(edge.origin)) + "  /  " + std::string(edge.type) +
-            (edge.origin == RelationOrigin::Authored ? (edge.directed ? "  /  directed" : "  /  undirected") : "");
+            (!edge.directed ? "  /  undirected" : edge.origin == RelationOrigin::Authored ? "  /  directed" : "");
         Rect(19, size.height - 96, font_->Measure(label, 16).x + 28, 31, {30, 38, 51});
         Label(label, 33, size.height - 92, 16, color);
     }
@@ -866,7 +885,7 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
         const auto from = Place(visibleFrom).position;
         const auto to = Place(visibleTo).position;
         const auto authored = link.origin == RelationOrigin::Authored;
-        auto& mesh = batches[{link.origin, authored ? link.type : std::string_view{}}];
+        auto& mesh = batches[{link.origin, authored || link.type == "co-occurrence" ? link.type : std::string_view{}}];
         const auto width = link.intensity ? 0.035 + *link.intensity * 0.065 : (authored ? 0.055 : 0.026);
         if (link.from == link.to) {
             const auto left = from + pxVec3(0.8, 1.2, 0.4);
@@ -885,6 +904,7 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
         const auto [origin, type] = source;
         auto color = pxVec3f(0.13f, 0.085f, 0.19f);
         if (origin == RelationOrigin::Derived) color = {0.13f, 0.33f, 0.36f};
+        if (type == "co-occurrence") color = {0.47f, 0.34f, 0.16f};
         if (origin == RelationOrigin::Authored) color = ToMeshColor(RelationColor(type)) * 0.7f;
         connectionDraws_.push_back(DrawMesh(buffer, color));
     }

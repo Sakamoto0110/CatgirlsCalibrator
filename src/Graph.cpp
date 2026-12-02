@@ -17,6 +17,32 @@ std::string DisplayValue(const Json& node) {
     const auto& value = node.at("value");
     return value.is_string() ? value.get<std::string>() : value.dump();
 }
+
+CoOccurrence ReadCoOccurrence(const Graph& graph, const Json& row) {
+    CoOccurrence observation{row.at("frequency"), row.at("applicability"), {}};
+    std::unordered_set<Vertex> prefabs;
+    const auto resolve = [&](const Json& id) { return graph.ids.at(id.get<std::string>()); };
+    if (!row.at("frequency").is_number_unsigned() || observation.applicability != "prefab-selected-unlocked" ||
+        !row.at("contexts").is_array()) throw std::runtime_error("Invalid co-occurrence scope");
+    for (const auto& fields : row.at("contexts")) {
+        CoOccurrenceContext context{resolve(fields.at("fromAxis")), resolve(fields.at("toAxis")), {}, {}};
+        if (context.fromAxis == context.toAxis || !fields.at("prefabs").is_array() || fields.at("prefabs").empty())
+            throw std::runtime_error("A co-occurrence needs distinct axes and a prefab context");
+        std::unordered_set<Vertex> contextPrefabs;
+        for (const auto& id : fields.at("prefabs")) {
+            const auto prefab = resolve(id);
+            if (graph.At(prefab).source != "prefabs" || !contextPrefabs.insert(prefab).second)
+                throw std::runtime_error("Invalid co-occurrence prefab evidence");
+            prefabs.insert(prefab);
+            context.prefabs.push_back(prefab);
+        }
+        if (fields.contains("requiredTheme")) context.requiredTheme = resolve(fields.at("requiredTheme"));
+        observation.contexts.push_back(std::move(context));
+    }
+    if (prefabs.empty() || observation.frequency != prefabs.size())
+        throw std::runtime_error("Co-occurrence frequency differs from its distinct prefabs");
+    return observation;
+}
 }
 
 Graph Graph::Load(const std::filesystem::path& file) {
@@ -42,8 +68,11 @@ Graph Graph::Load(const std::filesystem::path& file) {
             graph.ids.at(row.at("from").get<std::string>()),
             graph.ids.at(row.at("to").get<std::string>()),
             row.at("type"), row.at("qualifier"), row.at("weight"), {}};
+        const auto direction = row.value("direction", std::string("directed"));
+        if (direction != "directed" && direction != "undirected") throw std::runtime_error("Invalid edge direction");
+        edge.directed = direction == "directed";
         if (const auto proof = row.find("provenance"); proof != row.end()) {
-            Derivation derivation{proof->at("rule"), {}, {}};
+            Derivation derivation{proof->at("rule"), {}, {}, {}};
             std::unordered_set<Vertex> declarations;
             for (const auto& id : proof->at("declarations")) {
                 const auto declaration = graph.ids.at(id.get<std::string>());
@@ -53,15 +82,21 @@ Graph Graph::Load(const std::filesystem::path& file) {
             if (edge.type == "contains" || derivation.rule.empty() || !proof->at("declarations").is_array() ||
                 derivation.declarations.empty()) throw std::runtime_error("Invalid relation derivation");
             if (proof->contains("scope")) derivation.scope = graph.ids.at(proof->at("scope").get<std::string>());
+            if (proof->contains("coOccurrence")) derivation.coOccurrence = ReadCoOccurrence(graph, proof->at("coOccurrence"));
             edge.derivation = std::move(derivation);
         }
+        const bool observed = edge.derivation && edge.derivation->coOccurrence.has_value();
+        if (observed != (edge.type == "co-occurrence") ||
+            (observed && (edge.directed || graph.At(edge.from).id >= graph.At(edge.to).id ||
+                          edge.derivation->rule != "prefab-default-co-occurrence")))
+            throw std::runtime_error("Co-occurrence must have undirected canonical endpoints and prefab evidence");
         if (edge.type != "contains") {
             graph.AddRelation(std::move(edge));
             continue;
         }
         auto& child = graph.nodes[edge.to];
         auto& parent = graph.nodes[edge.from];
-        if (edge.to == graph.root || child.parent || child.depth <= parent.depth || child.depth != parent.depth + 1) {
+        if (!edge.directed || edge.to == graph.root || child.parent || child.depth <= parent.depth || child.depth != parent.depth + 1) {
             throw std::runtime_error("Invalid hierarchical edge to " + child.id);
         }
         child.parent = edge.from;

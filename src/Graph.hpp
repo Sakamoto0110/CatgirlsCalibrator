@@ -17,10 +17,23 @@ struct Node {
     std::vector<std::size_t> relations;
 };
 
+struct CoOccurrenceContext {
+    Vertex fromAxis, toAxis;
+    std::vector<Vertex> prefabs;
+    std::optional<Vertex> requiredTheme;
+};
+
+struct CoOccurrence {
+    std::size_t frequency;
+    std::string applicability;
+    std::vector<CoOccurrenceContext> contexts;
+};
+
 struct Derivation {
     std::string rule;
     std::vector<Vertex> declarations;
     std::optional<Vertex> scope;
+    std::optional<CoOccurrence> coOccurrence;
 };
 
 struct Edge {
@@ -28,6 +41,7 @@ struct Edge {
     std::string type, qualifier;
     double weight;
     std::optional<Derivation> derivation;
+    bool directed = true;
 };
 
 struct Dimension {

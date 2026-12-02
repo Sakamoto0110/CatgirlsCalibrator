@@ -20,6 +20,14 @@ The normalizer appends derived relations after the original structural and expli
 
 Derived relations have the neutral layout weight `1.0` and carry no intensity score. The authored overlay keeps its own identity, provenance and optional intensity. Prefab defaults describe preset values. Compatibility and affinity have no automatic emission rules.
 
+### Observed prefab co-occurrence
+
+An undirected `co-occurrence` relation connects two distinct canonical options recorded as defaults on different axes of the **same prefab**. It uses sorted endpoint IDs and the qualifier `prefab-defaults`. Evidence from other prefabs joins that same record. Its absolute frequency counts distinct supporting prefabs and does not depend on category or ordering.
+
+The `prefab-default-co-occurrence` provenance lists the original field declarations and the `coOccurrence` object. Each context records the axis for each endpoint and the supporting canonical prefab IDs. The applicability is `prefab-selected-unlocked`, reflecting the source rule for applying defaults. A theme-restricted full outfit contributes only when its exact required theme is recorded in the same prefab. The evidence carries that theme in `requiredTheme`. Missing, unresolved, ambiguous and indirect values add no observations. The producer compares resolved fields within each prefab and skips conflicting values on the same axis. Recorded associations express neither compatibility nor causality.
+
+The inspector displays the frequency, conditions and prefab references. The 3D scene, direction filter and traversal handle these links as undirected. Layout weight and intensity retain the same policy as other derived edges.
+
 A dimension is a declared choice axis. The dataset includes catalog variables, outfit mode, outfit slots, outfit property definitions and prefab selection. Each axis lists the enumerated value vertices, selected source IDs, distinct cardinality and declaration count. Shared lists contribute to each consuming axis. For multi-select axes the count is the number of distinct IDs available for selection. Picker axes may also accept custom values. The sum of enumerated cardinalities describes available options across axes and makes no claim about the number of configurations.
 
 ## Integration with batch tools

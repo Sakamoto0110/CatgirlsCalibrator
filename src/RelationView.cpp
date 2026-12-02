@@ -46,7 +46,7 @@ bool Includes(const SemanticMap& map, const RelationQuery& query, const VisibleR
 
 VisibleRelation Imported(const Edge& edge) {
     return {edge.from, edge.to, edge.type, edge.derivation ? RelationOrigin::Derived : RelationOrigin::Explicit,
-        true, std::nullopt};
+        edge.directed, std::nullopt};
 }
 
 Neighborhood Explore(const Graph& graph, const SemanticMap& map, const LinkOverlay& overlay,

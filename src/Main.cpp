@@ -477,6 +477,38 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
         identity["topologyTraversal"] = {{"source", graph.At(edge.from).id}, {"destination", graph.At(edge.to).id},
             {"type", edge.type}, {"qualifier", edge.qualifier}, {"rule", edge.derivation->rule},
             {"oneHopEdges", one.edges.size()}, {"twoHopEdges", two.edges.size()}, {"returnedToSource", true}};
+        if (std::ranges::find(editor.Types(), "co-occurrence") != editor.Types().end()) {
+            const auto cameraOption = id("catalog#/k:vars/k:camera/k:options/id:knees");
+            const auto& incident = graph.At(destination).relations;
+            const auto observation = std::ranges::find_if(incident, [&](std::size_t index) {
+                const auto& candidate = graph.edges[index];
+                return candidate.from == cameraOption && candidate.to == destination && candidate.type == "co-occurrence";
+            });
+            if (observation == incident.end()) throw std::runtime_error("Missing observed camera and outfit defaults");
+            const auto& observedEdge = graph.edges[*observation];
+            const auto& proof = observedEdge.derivation->coOccurrence.value();
+            if (observedEdge.directed || proof.frequency != 2 || proof.contexts.size() != 1 ||
+                proof.contexts.front().prefabs.size() != 2) throw std::runtime_error("Invalid observed prefab support");
+            click({ActionKind::FollowScene, destination});
+            const auto previousPose = camera.Pose();
+            click({ActionKind::ManualFilters});
+            click({ActionKind::ManualDirectionFilter, static_cast<std::size_t>(DirectionFilter::Undirected)});
+            click({ActionKind::ManualFilters});
+            click({ActionKind::Relation, *observation});
+            if (renderer.FollowTarget(browser) != cameraOption || camera.Pose() != previousPose)
+                throw std::runtime_error("Undirected co-occurrence did not highlight from its outfit endpoint");
+            const auto coOccurrenceView = browser.View();
+            click({ActionKind::FollowScene, cameraOption});
+            if (browser.View().node != cameraOption) throw std::runtime_error("Co-occurrence did not cross into Catalog");
+            click({ActionKind::Back});
+            if (browser.View() != coOccurrenceView || camera.Pose() != previousPose)
+                throw std::runtime_error("Co-occurrence traversal did not restore the outfit and camera");
+            Json witnesses = Json::array();
+            for (const auto prefab : proof.contexts.front().prefabs) witnesses.push_back(graph.At(prefab).id);
+            identity["coOccurrenceTraversal"] = {{"source", graph.At(destination).id}, {"destination", graph.At(cameraOption).id},
+                {"direction", "undirected"}, {"frequency", proof.frequency}, {"prefabs", std::move(witnesses)},
+                {"returnedToSource", true}};
+        }
         activeEditor = nullptr;
     }
     identity["status"] = "passed";

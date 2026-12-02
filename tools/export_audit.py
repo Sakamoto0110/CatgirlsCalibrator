@@ -158,7 +158,9 @@ def axis_details(dimension, by_id, by_pointer, edges, documents):
             continue
         proof = edge.get("provenance")
         if proof:
-            if edge["from"] == axis["id"] or edge["to"] == axis["id"] or proof.get("scope") == axis["id"]:
+            contexts = proof.get("coOccurrence", {}).get("contexts", ())
+            if (edge["from"] == axis["id"] or edge["to"] == axis["id"] or proof.get("scope") == axis["id"] or
+                    any(axis["id"] in (row["fromAxis"], row["toAxis"]) for row in contexts)):
                 related.append(index)
             continue
         declaration = by_id[edge["from"]]
@@ -396,6 +398,7 @@ def main():
             **counts, "hierarchyEdges": edge_types.get("contains", 0),
             "derivedEdges": sum("provenance" in edge for edge in edges),
             "explicitSemanticEdges": sum(edge["type"] != "contains" and "provenance" not in edge for edge in edges),
+            "coOccurrenceEdges": edge_types.get("co-occurrence", 0),
             "nodesByKind": kinds, "nodesByJsonType": json_types,
             "nodesBySource": dict(sorted(Counter(n["source"] or "(synthetic)" for n in nodes).items())),
             "edgesByType": edge_types, "dimensionsByCategory": per_category,
@@ -411,7 +414,7 @@ def main():
         },
         "edgeEncoding": {
             "hierarchyCriterion": "type == 'contains'", "additionalCriterion": "type != 'contains'",
-            "direction": "directed from the stored 'from' endpoint to the stored 'to' endpoint",
+            "direction": "ordered endpoints default to directed; co-occurrence is undirected and sorted by canonical ID",
             "weight": "the normalizer emits literal 1.0 for every edge",
             "declarationLocation": "join provenance.declarations for derived edges or from for explicit edges to nodes.json",
             "predicateField": None, "edgeIdField": None,
@@ -434,7 +437,7 @@ def main():
             },
         },
         "limitations": [
-            "No stored edge UUID, separate direction field, executable predicate, source span, token occurrence number, or weight provenance.",
+            "No stored edge UUID, executable predicate, source span, token occurrence number, or weight provenance.",
             "Templates are inspected lexically. The graph does not represent effective outfit state or evaluate runtime template branches or inheritance.",
             "An audit-derived dimension category, pointer join or edge index is evidence navigation, not a newly normalized relation.",
             "The manifest excludes its own SHA-256 because an embedded digest of the same bytes would be self-referential.",

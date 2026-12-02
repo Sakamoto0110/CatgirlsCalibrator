@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
-from topology import project_relations
+from topology import prefab_co_occurrences, project_relations
 
 
 SOURCES = ("catalog", "outfits", "prefabs")
@@ -94,12 +94,14 @@ class GraphBuilder:
         self.unresolved = []
         self.ambiguous = []
 
-    def connect(self, start, end, kind, qualifier="", provenance=None):
+    def connect(self, start, end, kind, qualifier="", provenance=None, direction=None):
         relation = (start, end, kind, qualifier)
         if relation not in self.edge_keys:
             edge = {"from": start, "to": end, "type": kind, "weight": 1.0, "qualifier": qualifier}
             if provenance is not None:
                 edge["provenance"] = provenance
+            if direction is not None:
+                edge["direction"] = direction
             self.edges.append(edge)
             self.edge_keys.add(relation)
 
@@ -415,6 +417,7 @@ class GraphBuilder:
             "vertices": len(vertices), "edges": len(self.edges), "structuralEdges": edge_types["contains"],
             "declaredReferenceEdges": len(self.edges) - edge_types["contains"] - derived,
             "derivedReferenceEdges": derived,
+            "coOccurrenceEdges": edge_types["co-occurrence"],
             "edgeTypes": dict(sorted(edge_types.items())),
             "vertexKinds": dict(sorted(Counter(node["kind"] for node in vertices.values()).items())),
             "dimensions": len(dimensions), "enumeratedCardinalitySum": sum(dimensions),
@@ -451,8 +454,11 @@ def main():
     declarations_to_project = graph.edges[declaration_start:]
     declarations = json.loads(args.declarations.read_bytes(), object_pairs_hook=unique_object) if args.declarations else {}
     graph.add_extensions(declarations)
-    for projection in project_relations(graph.index, graph.dimensions, declarations_to_project, graph.edge_keys):
+    projections = list(project_relations(graph.index, graph.dimensions, declarations_to_project, graph.edge_keys))
+    for projection in projections:
         graph.connect(*projection)
+    for association in prefab_co_occurrences(graph.index, graph.dimensions, documents["outfits"], projections):
+        graph.connect(*association)
     evidence = graph.validate(provenance)
     dataset = {"contract": "catgirl.graph/1", "root": "dataset", "vertices": graph.nodes,
                "edges": graph.edges, "dimensions": graph.dimensions,

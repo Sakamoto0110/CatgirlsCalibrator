@@ -1,12 +1,14 @@
 {
   "status": "passed",
   "vertices": 5122,
-  "edges": 7956,
+  "edges": 8708,
   "structuralEdges": 5121,
   "declaredReferenceEdges": 1522,
-  "derivedReferenceEdges": 1313,
+  "derivedReferenceEdges": 2065,
+  "coOccurrenceEdges": 752,
   "edgeTypes": {
     "allows-value": 176,
+    "co-occurrence": 752,
     "contains": 5121,
     "covers-slot": 42,
     "default": 107,
@@ -59,5 +61,5 @@
   },
   "ambiguousReferences": [],
   "unresolvedReferences": [],
-  "datasetSha256": "0e5b37aa87aa2e72fb58b685aceedf49ff66348e93df10726a3a6b7e696ac32e"
+  "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7"
 }
