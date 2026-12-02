@@ -7,7 +7,7 @@
 namespace explorer {
 void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& renderer,
                 Navigation& navigation, SemanticBrowser& browser, const pixie::Input& input,
-                pixie::FramebufferSize size, double elapsed) {
+                pixie::FramebufferSize size, double elapsed, ManualEditor* manual, std::u32string_view text) {
     using pixie::Key;
     using pixie::MouseButton;
     const auto width = size.width - PanelWidth(size.width);
@@ -26,20 +26,15 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
     if (input.WasPressed(Key::PageDown)) browser.ScrollBy(12, renderer.ScrollLimit());
     if (input.WasPressed(Key::PageUp)) browser.ScrollBy(-12, renderer.ScrollLimit());
 
-    const auto down = [&](Key key) { return static_cast<int>(input.IsDown(key)); };
-    const auto seconds = std::clamp(elapsed, 0.0, 0.1);
-    const auto forward = down(Key::W) - down(Key::S);
-    const auto fly = input.IsDown(Key::LeftShift) || input.IsDown(Key::RightShift);
-    if (!fly) {
-        const auto tap = static_cast<int>(input.WasPressed(Key::W)) -
-                         static_cast<int>(input.WasPressed(Key::S));
-        // Give taps a visible step even if the remote keyboard releases them within one frame.
-        navigation.Zoom(0.65 * tap + 8.0 * seconds * forward);
-    }
-    navigation.Move(pxVec3(down(Key::D) - down(Key::A), down(Key::E) - down(Key::Q),
-                          fly ? forward : 0) * (38.0 * seconds));
     const auto apply = [&](Action action) {
+        if (manual && action.kind >= ActionKind::ManualLibrary) {
+            const auto target = manual->Apply(action, browser.View().node, graph);
+            if (target) browser.Apply(map, graph, {ActionKind::Select, *target});
+            browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
         if (action.kind != ActionKind::Focus) {
+            if (manual) manual->LeaveDetails();
             browser.Apply(map, graph, action);
             return;
         }
@@ -54,6 +49,33 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         }
     };
 
+
+    if (input.WasPressed(MouseButton::Left)) {
+        if (const auto action = renderer.Target(cursor)) apply(*action);
+        else if (manual) manual->Blur();
+    }
+    if (manual && manual->Field() != TextField::None) {
+        const auto control = input.IsDown(Key::LeftControl) || input.IsDown(Key::RightControl);
+        if (control && input.WasPressed(Key::A)) manual->ClearText();
+        if (input.WasPressed(Key::Backspace)) manual->Backspace();
+        if (!control) manual->Type(text);
+        if (input.WasPressed(Key::Enter) || input.WasPressed(Key::Escape)) manual->Blur();
+        navigation.Update({width, size.height});
+        return;
+    }
+
+    const auto down = [&](Key key) { return static_cast<int>(input.IsDown(key)); };
+    const auto seconds = std::clamp(elapsed, 0.0, 0.1);
+    const auto forward = down(Key::W) - down(Key::S);
+    const auto fly = input.IsDown(Key::LeftShift) || input.IsDown(Key::RightShift);
+    if (!fly) {
+        const auto tap = static_cast<int>(input.WasPressed(Key::W)) -
+                         static_cast<int>(input.WasPressed(Key::S));
+        // Give taps a visible step even if the remote keyboard releases them within one frame.
+        navigation.Zoom(0.65 * tap + 8.0 * seconds * forward);
+    }
+    navigation.Move(pxVec3(down(Key::D) - down(Key::A), down(Key::E) - down(Key::Q),
+                          fly ? forward : 0) * (38.0 * seconds));
     if (input.WasPressed(Key::Home)) {
         navigation.Reset();
         apply({ActionKind::Overview});
@@ -70,9 +92,6 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
     const std::array macroKeys{Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8};
     for (std::size_t i = 0; i < std::min(macroKeys.size(), map.Macros().size()); ++i) {
         if (input.WasPressed(macroKeys[i])) apply({ActionKind::Macro, i});
-    }
-    if (input.WasPressed(MouseButton::Left)) {
-        if (const auto action = renderer.Target(cursor)) apply(*action);
     }
     navigation.Update({width, size.height});
 }

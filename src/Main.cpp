@@ -316,17 +316,244 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     WriteJson(directory / "runtime-validation.json", identity);
 }
 
+std::filesystem::path DefaultOverlayPath() {
+    const auto* appData = _wgetenv(L"LOCALAPPDATA");
+    if (!appData || !*appData) throw std::runtime_error("LOCALAPPDATA is unavailable. Supply --overlay <file>.");
+    return std::filesystem::path(appData) / L"CatGirlGraphExplorer" / L"manual-links.json";
+}
+
+void KeepWindowOpen(const pixie::Window& window) {
+    using SetShouldClose = void (*)(GLFWwindow*, int);
+    const auto module = GetModuleHandleW(L"glfw3.dll");
+    const auto reset = reinterpret_cast<SetShouldClose>(GetProcAddress(module, "glfwSetWindowShouldClose"));
+    if (!reset) throw std::runtime_error("Cannot protect an unsaved overlay from closing");
+    reset(window.Handle(), 0);
+}
+
+void ValidateAuthorship(std::string_view stage, const std::filesystem::path& directory, const Graph& graph,
+                        const SemanticMap& map, pixie::Window& window, Renderer& renderer, Json report) {
+    std::filesystem::create_directories(directory);
+    const auto fixture = directory / "TEST-FIXTURE-manual-links.json";
+    const bool creating = stage == "create-edit";
+    if (std::filesystem::exists(fixture) == creating) {
+        throw std::runtime_error(creating ? "Use a new evidence directory" : "Prior process did not save the test overlay");
+    }
+    auto overlay = LinkOverlay::Open(fixture, report.at("datasetSha256").get<std::string>(), graph);
+    if (!overlay.Writable()) throw std::runtime_error(overlay.Error());
+    ManualEditor editor(overlay);
+    SemanticBrowser browser;
+    Navigation camera;
+    pixie::Input input;
+    const auto size = window.GetFramebufferSize();
+    const auto hwnd = NativeWindow(window);
+    Json states = Json::array();
+    const auto frame = [&] {
+        camera.Update({size.width - PanelWidth(size.width), size.height});
+        renderer.Draw(camera, browser, size, &editor);
+    };
+    const auto apply = [&](std::u32string_view text = {}) {
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, &editor, text);
+    };
+    const auto require = [](bool passed, const char* message) {
+        if (!passed) throw std::runtime_error(message);
+    };
+    const auto click = [&](Action action) {
+        std::optional<pxPoint> point;
+        while (!point) {
+            frame();
+            point = renderer.ControlPoint(action);
+            if (point) break;
+            const auto offset = browser.Scroll();
+            input.SyncCursor({static_cast<double>(size.width - 25), 310});
+            input.AddScroll({0, -3.0});
+            apply();
+            input.EndUpdate();
+            if (offset == browser.Scroll()) break;
+        }
+        if (!point || renderer.Target(*point) != action) {
+            throw std::runtime_error("Evidence control unavailable: " + std::to_string(static_cast<int>(action.kind)) +
+                                     " / " + std::to_string(action.index));
+        }
+        input.SyncCursor(*point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        apply();
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
+        input.EndUpdate();
+        frame();
+    };
+    const auto key = [&](pixie::Key code) {
+        input.SetKey(static_cast<int>(code), true);
+        input.SetKey(static_cast<int>(code), false);
+        apply();
+        input.EndUpdate();
+    };
+    const auto select = [&](Vertex node) { click({ActionKind::Select, node}); };
+    const auto expose = [&](Vertex node) {
+        const auto* anchor = map.Anchor(node);
+        click({ActionKind::Macro, anchor->macro});
+        click({ActionKind::Group, anchor->group});
+        select(node);
+    };
+    frame();
+    const auto initialCamera = camera.Camera().Position();
+    const auto beige = graph.ids.at("catalog#/k:lists/k:colors/id:beige");
+    const auto colors = graph.ids.at("catalog#/k:lists/k:colors");
+    const auto hair = graph.ids.at("catalog#/k:vars/k:hairDyeColor");
+    const auto species = graph.ids.at("catalog#/k:vars/k:species");
+    const auto hood = graph.ids.at("outfits#/k:props/k:hood");
+    const auto beigePosition = map.Place(beige).position;
+    const auto speciesPosition = map.Place(species).position;
+    const auto capture = [&](std::string filename, std::string action) {
+        frame();
+        const auto position = camera.Camera().Position();
+        require(glm::distance(position, initialCamera) <= 1e-10 &&
+                map.Place(beige).position == beigePosition && map.Place(species).position == speciesPosition,
+                "Selection or editing changed the camera or presentation positions");
+        Json state{{"file", filename + ".png"}, {"action", action}, {"authoredCount", overlay.Links().size()},
+                   {"camera", {position.x, position.y, position.z}}};
+        if (browser.View().node != NoItem) state["selection"] = graph.At(browser.View().node).id;
+        if (browser.View().relation != NoItem) {
+            const auto& edge = graph.edges.at(browser.View().relation);
+            state["importedRelation"] = {{"index", browser.View().relation}, {"from", graph.At(edge.from).id},
+                                         {"to", graph.At(edge.to).id}, {"type", edge.type}, {"qualifier", edge.qualifier}};
+        }
+        if (const auto* link = editor.Inspected()) {
+            state["link"] = {{"id", link->id}, {"title", link->fields.title}, {"annotation", link->fields.note},
+                             {"from", link->fields.from}, {"to", link->fields.to},
+                             {"direction", DirectionName(link->fields.direction)},
+                             {"createdAt", link->createdAt}, {"updatedAt", link->updatedAt}};
+        }
+        states.push_back(std::move(state));
+        CaptureFrame(directory / (filename + ".ppm"), size);
+        window.Present();
+        window.PollEvents();
+    };
+
+    constexpr std::string_view editedTitle = "TEST FIXTURE: shared beige and species";
+    if (creating) {
+        expose(colors);
+        select(beige);
+        const auto canonical = browser.View().node;
+        expose(hair);
+        select(beige);
+        require(browser.View().node == canonical, "Shared options changed identity across contexts");
+
+        click({ActionKind::ManualNew});
+        expose(hood);
+        click({ActionKind::ManualUseTo});
+        click({ActionKind::ManualDirected});
+        click({ActionKind::ManualTitle});
+        apply(U"TEST FIXTURE: beige to hood");
+        key(pixie::Key::Backspace);
+        apply(U"d");
+        click({ActionKind::ManualSave});
+        require(overlay.Links().size() == 1 && !overlay.Pending() && editor.Inspected(),
+                "Creation was not saved");
+        const auto id = editor.Inspected()->id;
+        const auto createdAt = editor.Inspected()->createdAt;
+        require(editor.Inspected()->fields.direction == LinkDirection::Directed &&
+                editor.Inspected()->fields.title == "TEST FIXTURE: beige to hood" &&
+                overlay.Resolve(editor.Inspected()->fields).to == hood, "Creation text, endpoint or direction differed");
+        capture("01_created", "Pick canonical beige through hair and hood as destination, and save a directed test link");
+        std::filesystem::copy_file(fixture, directory / "01-test-overlay-created.json");
+
+        click({ActionKind::ManualEdit});
+        expose(species);
+        click({ActionKind::ManualUseTo});
+        click({ActionKind::ManualTitle});
+        input.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+        key(pixie::Key::A);
+        input.SetKey(static_cast<int>(pixie::Key::LeftControl), false);
+        input.EndUpdate();
+        apply(U"TEST FIXTURE: shared beige and species");
+        click({ActionKind::ManualNote});
+        apply(U"Test data only. Anotação de ensaio.");
+        click({ActionKind::ManualUndirected});
+        click({ActionKind::ManualSave});
+        require(editor.Inspected() && editor.Inspected()->id == id && editor.Inspected()->createdAt == createdAt &&
+                editor.Inspected()->fields.direction == LinkDirection::Undirected &&
+                editor.Inspected()->fields.title == editedTitle && overlay.Resolve(editor.Inspected()->fields).to == species &&
+                !overlay.Pending(), "Edit changed identity or did not save the replacement endpoint");
+        capture("02_edited", "Change destination to species and edit title, annotation and direction with the same stable ID");
+        std::filesystem::copy_file(fixture, directory / "02-test-overlay-edited.json");
+        report["sharedOptionConfirmed"] = graph.At(canonical).id;
+    } else if (stage == "reopen-remove") {
+        require(overlay.Links().size() == 1 && overlay.Links().front().fields.title == editedTitle &&
+                overlay.Links().front().fields.direction == LinkDirection::Undirected &&
+                overlay.Links().front().fields.note == "Test data only. Anotação de ensaio.", "Edited content did not reopen");
+        const auto pair = overlay.Resolve(overlay.Links().front().fields);
+        require(pair.from == beige && pair.to == species, "Saved endpoints did not reopen");
+
+        click({ActionKind::ManualLibrary});
+        click({ActionKind::ManualInspect, 0});
+        capture("03_reopened", "Reopen the app in a new process and inspect the saved link");
+        click({ActionKind::ManualFrom});
+        require(browser.View().node == beige, "Clicking From did not navigate to canonical beige");
+        click({ActionKind::ManualAuthored});
+        require(renderer.ControlPoint({ActionKind::ManualInspect, 0}).has_value(), "Authored filter hid a matching authored link");
+        click({ActionKind::ManualImported});
+        require(!renderer.ControlPoint({ActionKind::ManualInspect, 0}), "Imported filter exposed an authored row");
+        click({ActionKind::ManualBoth});
+        click({ActionKind::ManualInspect, 0});
+        click({ActionKind::ManualTo});
+        require(browser.View().node == species, "Clicking To did not navigate to species");
+        click({ActionKind::ManualAuthored});
+        capture("05_endpoint_navigation", "Follow both endpoints from the saved link and show the authored filter");
+        click({ActionKind::ManualBoth});
+        const auto origin = graph.ids.at("outfits#/k:props/k:hood/k:options/id:up/k:en");
+        const auto& imported = graph.At(origin).relations;
+        const auto condition = std::ranges::find_if(imported, [&](std::size_t index) {
+            return graph.edges[index].to == species && graph.edges[index].type == "template-condition";
+        });
+        require(condition != imported.end(), "Expected imported hood condition is missing");
+        click({ActionKind::Relation, *condition});
+        capture("06_imported_provenance", "Inspect the original imported hood condition, with its owning field and qualifier");
+        click({ActionKind::ManualInspect, 0});
+        click({ActionKind::ManualDelete});
+        click({ActionKind::ManualConfirmDelete});
+        require(overlay.Links().empty() && !overlay.Pending(), "Removal was not saved");
+        click({ActionKind::Focus});
+        require(glm::distance(camera.Camera().Position(), initialCamera) > 0.1, "Explicit focus did not move the camera");
+        key(pixie::Key::Home);
+        require(glm::distance(camera.Camera().Position(), initialCamera) <= 1e-10, "Home failed to restore overview");
+        report["filterAndEndpointChecks"] = "passed";
+        report["explicitFocusAndReset"] = "passed";
+    } else if (stage == "reopen-empty") {
+        require(overlay.Links().empty() && !overlay.Pending(), "Removed link reappeared after reopen");
+        click({ActionKind::ManualLibrary});
+        capture("04_removed_after_reopen", "Reopen again in a distinct process and observe no authored links");
+    } else {
+        throw std::invalid_argument("Unknown authored evidence stage");
+    }
+
+    report["processId"] = GetCurrentProcessId();
+    report["stage"] = stage;
+    report["status"] = "passed";
+    report["graphics"] = GraphicsIdentity();
+    report["framebuffer"] = {size.width, size.height};
+    report["dpi"] = GetDpiForWindow(hwnd);
+    report["maximized"] = IsZoomed(hwnd) != 0;
+    report["visible"] = IsWindowVisible(hwnd) != 0;
+    report["imported"] = {{"vertices", graph.nodes.size()}, {"dimensions", graph.dimensions.size()},
+                          {"edges", graph.edges.size()}, {"macrodomains", map.Macros().size()}};
+    report["states"] = std::move(states);
+    WriteJson(directory / ("runtime-" + std::string(stage) + ".json"), report);
+}
+
 int Run(int argc, char** argv) {
     auto identity = RuntimeIdentity();
     if (argc == 2 && std::string_view(argv[1]) == "--identity") {
         std::cout << identity.dump(2) << '\n';
         return 0;
     }
-    const auto mode = argc == 3 ? std::string_view(argv[1]) : std::string_view{};
-    const bool smoke = mode == "--smoke";
-    const bool capture = mode == "--capture-semantic";
-    if (argc != 1 && !smoke && !capture) {
-        throw std::runtime_error("Use --identity, --smoke <directory> or --capture-semantic <directory>");
+    const auto mode = argc >= 2 ? std::string_view(argv[1]) : std::string_view{};
+    const bool smoke = mode == "--smoke" && argc == 3;
+    const bool capture = mode == "--capture-semantic" && argc == 3;
+    const bool authored = mode == "--authored-evidence" && argc == 4;
+    const bool customOverlay = mode == "--overlay" && argc == 3;
+    if (argc != 1 && !smoke && !capture && !authored && !customOverlay) {
+        throw std::runtime_error("Use --overlay <file>, --identity, --smoke <dir>, --capture-semantic <dir> "
+                                 "or --authored-evidence <create-edit|reopen-remove|reopen-empty> <dir>");
     }
     const auto executable = ModulePath(nullptr);
     const auto data = executable.parent_path() / "data";
@@ -345,24 +572,32 @@ int Run(int argc, char** argv) {
     if (!pixie::LoadGl()) throw std::runtime_error("Cannot initialize Pixie OpenGL");
     window.SetVsync(!smoke);
     Renderer renderer(graph, map);
-    if (smoke || capture) {
-        if (capture) {
+    if (smoke || capture || authored) {
+        if (capture || authored) {
             ShowWindow(NativeWindow(window), SW_MAXIMIZE);
             window.PollEvents();
         }
         identity["datasetSha256"] = datasetHash;
         identity["mapSha256"] = FileSha256(overlay);
         identity["executableSha256"] = FileSha256(executable);
-        ValidateNavigation(graph, map, window, renderer, std::filesystem::path(argv[2]), std::move(identity), capture);
+        if (authored) ValidateAuthorship(argv[2], argv[3], graph, map, window, renderer, std::move(identity));
+        else ValidateNavigation(graph, map, window, renderer, std::filesystem::path(argv[2]), std::move(identity), capture);
         return 0;
     }
 
+    const auto overlayPath = customOverlay ? std::filesystem::path(argv[2]) : DefaultOverlayPath();
+    auto overlayState = LinkOverlay::Open(overlayPath, datasetHash, graph);
+    ManualEditor manual(overlayState);
     PlatformInput platformInput(window);
     Navigation navigation;
     SemanticBrowser browser;
     auto previous = Clock::now();
-    while (!window.ShouldClose()) {
+    for (;;) {
         window.PollEvents();
+        if (window.ShouldClose()) {
+            if (!overlayState.Pending() || !overlayState.RecoveryPath().empty()) break;
+            KeepWindowOpen(window);
+        }
         const auto size = window.GetFramebufferSize();
         if (size.width < 560 || size.height < 320) {
             window.WaitEvents(0.1);
@@ -373,8 +608,8 @@ int Run(int argc, char** argv) {
         const auto elapsed = std::chrono::duration<double>(now - previous).count();
         previous = now;
         const auto& input = platformInput.Poll(size);
-        ApplyInput(graph, map, renderer, navigation, browser, input, size, elapsed);
-        renderer.Draw(navigation, browser, size);
+        ApplyInput(graph, map, renderer, navigation, browser, input, size, elapsed, &manual, platformInput.Text());
+        renderer.Draw(navigation, browser, size, &manual);
         window.Present();
     }
     return 0;

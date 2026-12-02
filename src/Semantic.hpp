@@ -36,7 +36,12 @@ private:
     std::vector<Placement> places_;
 };
 
-enum class ActionKind { Overview, Back, Macro, Group, Select, Relation, Focus, Raw };
+enum class ActionKind {
+    Overview, Back, Macro, Group, Select, Relation, Focus, Raw,
+    ManualLibrary, ManualBoth, ManualImported, ManualAuthored, ManualInspect, ManualFrom, ManualTo,
+    ManualNew, ManualEdit, ManualUseFrom, ManualUseTo, ManualDirected, ManualUndirected, ManualTitle,
+    ManualNote, ManualSave, ManualCancel, ManualDelete, ManualConfirmDelete, ManualCancelDelete, ManualRetry, ManualDiscard,
+};
 struct Action {
     ActionKind kind;
     std::size_t index = NoItem;

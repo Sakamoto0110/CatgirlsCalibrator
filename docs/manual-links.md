@@ -1,0 +1,35 @@
+# Authored relations
+
+## Create and inspect
+
+Select an origin in the normal semantic explorer and choose **New link from selected vertex**. The composer remains open while you browse to the destination. Select it and click **Use selected vertex as destination**. Enter a title or short description, choose **Directed** or **Undirected**, optionally add an annotation, and click **Save link**.
+
+**Links** opens the authored library, including entries with unresolved endpoints. The selected vertex's inspector lists its incident relations. **Both**, **Imported**, and **Authored** control which relation rows and highlights are visible. Selecting a relation exposes its two exact endpoint IDs and the JSON locations of the resolved vertices. Click **From** or **To** to navigate to that endpoint. **Edit link** changes text, direction, or either endpoint while retaining the relation ID. **Remove link** opens an inline confirmation. Selection, editing, following endpoints and filtering retain the camera pose. **Focus** remains an explicit camera action.
+
+An authored link is a neutral user association. The application keeps manual-link relations separate from imported edges, template conditions, configuration validity and the imported uniform weight. Cycles and self-links are supported.
+
+## Persistent overlay
+
+The default Windows path is %LOCALAPPDATA%\CatGirlGraphExplorer\manual-links.json. The file is created on the first successful change. Launch the same executable with --overlay <file> to open a separate overlay or review a recovery copy.
+
+The root object has schema set to catgirl.manual-links/1, datasetSha256 set to the lowercase SHA-256 of the dataset that initialized the overlay, and links as an array. Each link has the following fields.
+
+| Field | Format |
+| --- | --- |
+| id | Stable lowercase UUID, independent of array order |
+| from, to | Full canonical vertex IDs |
+| type | manual-link |
+| direction | directed or undirected. An undirected association occupies one record. |
+| title | Required single-line UTF-8 title or short description, up to 160 bytes |
+| note | Optional single-line UTF-8 annotation, up to 640 bytes |
+| origin | manual |
+| datasetSha256 | SHA-256 of the dataset loaded when the link was created |
+| createdAt, updatedAt | UTC timestamps with millisecond precision |
+
+An overlay keeps the digest of its original dataset and a digest per record. Loading a different dataset triggers a revision notice and rechecks both endpoint IDs. An unresolved record retains its original ID and fields. You can inspect it, explicitly choose a replacement endpoint or remove it. Shared values resolve to the same graph IDs from any consumer of the list.
+
+## Saving and recovery
+
+The Explorer uses an exclusive sibling lock during a save. It compares the on-disk bytes with the last loaded or saved version, writes and flushes a sibling staged file, then atomically replaces the overlay on the same volume. An invalid or unsupported file opens read-only and is preserved byte for byte.
+
+A save failure leaves the changes pending in the running app. The inspector provides **Retry save** and **Discard pending changes**. When a file can be written, it also displays the recovery copy path. The recovery copy is a complete overlay document that can be reviewed with --overlay <file>. If a competing instance changed the file, review and reconcile the two versions explicitly. If recovery cannot reach disk, the application keeps the window open until pending changes are saved or explicitly discarded. A temporary sibling with the .pending suffix can also contain the fully staged payload after a failure or interruption.

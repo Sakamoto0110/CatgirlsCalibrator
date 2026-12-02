@@ -2,6 +2,7 @@
 param(
     [string]$VawLauncher,
     [string]$MesaDirectory,
+    [string]$SoftwareOutputDirectory,
     [switch]$Validate
 )
 
@@ -82,7 +83,7 @@ try {
         }
     }
 
-    & $cmake --build $build --config $baseline.configuration --target CatGirlGraphExplorer explorer-model-tests --parallel 6
+    & $cmake --build $build --config $baseline.configuration --target CatGirlGraphExplorer explorer-model-tests authored-overlay-tests --parallel 6
     if ($LASTEXITCODE) { throw 'The standalone build failed.' }
     $runnable = Join-Path $build 'explorer'
     if (-not $MesaDirectory) {
@@ -98,7 +99,11 @@ try {
                 throw "Mesa provider file differs from config/mesa-rdp.json: $file"
             }
         }
-        $release = Join-Path $projectRoot 'out/Release-software'
+        $release = if ($SoftwareOutputDirectory) {
+            $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SoftwareOutputDirectory)
+        } else {
+            Join-Path $projectRoot 'out/Release-software'
+        }
         $null = New-Item -ItemType Directory -Force -Path $release
         Copy-Item -Path (Join-Path $runnable '*') -Destination $release -Recurse -Force
         foreach ($file in $mesa.files.Keys) {

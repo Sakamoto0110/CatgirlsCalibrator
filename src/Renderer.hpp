@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Navigation.hpp"
-#include "Semantic.hpp"
+#include "ManualEditor.hpp"
 
 #include <pixie/render/2d/ShapeRenderer.hpp>
 #include <pixie/render/2d/TextRenderer.hpp>
@@ -18,7 +18,8 @@ class Renderer {
 public:
     Renderer(const Graph& graph, const SemanticMap& map);
     ~Renderer();
-    void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size);
+    void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
+              const ManualEditor* manual = nullptr);
     std::optional<Action> Target(pxPoint point) const;
     std::optional<pxPoint> ControlPoint(Action action) const;
     int ScrollLimit() const { return scrollLimit_; }
@@ -35,10 +36,17 @@ private:
         Action action;
     };
 
-    void BuildPanel(const BrowseView& view, int width);
-    void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size);
+    void BuildPanel(const BrowseView& view, int width, const ManualEditor* manual);
+    void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size, const ManualEditor* manual);
     void DrawMapLabels(const Navigation& camera, const BrowseView& view, pixie::FramebufferSize size);
-    void UpdateOverlay(const BrowseView& view);
+    struct HighlightedLink {
+        Vertex from, to;
+        std::string type;
+        bool authored, directed;
+        bool operator==(const HighlightedLink&) const = default;
+    };
+
+    void UpdateOverlay(std::optional<HighlightedLink> highlight);
     void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
     void Rect(double x, double y, double width, double height, pxColorRgba color);
     void Button(std::string_view label, double x, double y, double width, Action action, bool enabled = true);
@@ -57,6 +65,8 @@ private:
     std::vector<Row> rows_;
     std::vector<Hit> hits_;
     std::optional<BrowseView> previousView_;
+    std::size_t previousManualRevision_ = NoItem;
+    std::optional<HighlightedLink> highlighted_;
     int previousWidth_ = 0;
     int scrollLimit_ = 0;
 };

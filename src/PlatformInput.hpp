@@ -3,6 +3,8 @@
 #include <pixie/platform/Input.hpp>
 #include <pixie/platform/Window.hpp>
 
+#include <string>
+
 namespace explorer {
 class PlatformInput {
 public:
@@ -11,13 +13,16 @@ public:
     PlatformInput(const PlatformInput&) = delete;
     PlatformInput& operator=(const PlatformInput&) = delete;
     const pixie::Input& Poll(pixie::FramebufferSize size);
+    const std::u32string& Text() const { return text_; }
 
 private:
     using KeyCallback = void (*)(GLFWwindow*, int, int, int, int);
     using MouseCallback = void (*)(GLFWwindow*, int, int, int);
+    using CharCallback = void (*)(GLFWwindow*, unsigned int);
     using ScrollCallback = void (*)(GLFWwindow*, double, double);
     static void Key(GLFWwindow* window, int code, int scanCode, int action, int modifiers);
     static void Mouse(GLFWwindow* window, int button, int action, int modifiers);
+    static void Character(GLFWwindow* window, unsigned int codepoint);
     static void Scroll(GLFWwindow* window, double x, double y);
 
     struct Transition {
@@ -32,10 +37,13 @@ private:
     int (*getAttribute_)(GLFWwindow*, int);
     KeyCallback (*setKey_)(GLFWwindow*, KeyCallback);
     MouseCallback (*setMouse_)(GLFWwindow*, MouseCallback);
+    CharCallback (*setChar_)(GLFWwindow*, CharCallback);
     ScrollCallback (*setScroll_)(GLFWwindow*, ScrollCallback);
     KeyCallback previousKey_;
     MouseCallback previousMouse_;
     ScrollCallback previousScroll_;
+    CharCallback previousChar_;
+    std::u32string pendingText_, text_;
     std::vector<Transition> transitions_;
     pxVec2 scroll_{0.0};
     bool focused_ = false;

@@ -183,8 +183,7 @@ void SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, Action a
         (void)graph.edges.at(action.index);
         next.relation = action.index;
         break;
-    case ActionKind::Back:
-    case ActionKind::Focus:
+    default:
         return;
     }
     if (next == view_) return;

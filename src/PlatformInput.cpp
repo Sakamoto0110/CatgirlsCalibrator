@@ -29,13 +29,16 @@ PlatformInput::PlatformInput(const pixie::Window& window) : window_(window.Handl
     Resolve(setKey_, library, "glfwSetKeyCallback");
     Resolve(setMouse_, library, "glfwSetMouseButtonCallback");
     Resolve(setScroll_, library, "glfwSetScrollCallback");
+    Resolve(setChar_, library, "glfwSetCharCallback");
     active_ = this;
     previousKey_ = setKey_(window_, Key);
     previousMouse_ = setMouse_(window_, Mouse);
     previousScroll_ = setScroll_(window_, Scroll);
+    previousChar_ = setChar_(window_, Character);
 }
 
 PlatformInput::~PlatformInput() {
+    setChar_(window_, previousChar_);
     setScroll_(window_, previousScroll_);
     setMouse_(window_, previousMouse_);
     setKey_(window_, previousKey_);
@@ -56,6 +59,10 @@ void PlatformInput::Mouse(GLFWwindow* window, int button, int action, int modifi
 
 void PlatformInput::Scroll(GLFWwindow* window, double x, double y) {
     if (active_ && active_->window_ == window) active_->scroll_ += pxVec2(x, y);
+}
+
+void PlatformInput::Character(GLFWwindow* window, unsigned int codepoint) {
+    if (active_ && active_->window_ == window) active_->pendingText_.push_back(static_cast<char32_t>(codepoint));
 }
 
 const pixie::Input& PlatformInput::Poll(pixie::FramebufferSize size) {
@@ -79,6 +86,9 @@ const pixie::Input& PlatformInput::Poll(pixie::FramebufferSize size) {
         }
         if (scroll_.x != 0 || scroll_.y != 0) input_.AddScroll(scroll_);
     }
+    text_.clear();
+    if (focused) text_.swap(pendingText_);
+    pendingText_.clear();
     focused_ = focused;
     transitions_.clear();
     scroll_ = pxVec2(0.0);

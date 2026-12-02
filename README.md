@@ -45,6 +45,10 @@ The inspector exposes subdomains, axes, options, declared relations, and the ori
 A shared option links to its canonical graph ID. Select a relation to see both endpoints and its provenance.
 Use Source tree to browse the original JSON document structure.
 
+## Authored relations
+
+Select a vertex, open **New link from selected vertex**, and browse to a second vertex to capture it as the destination. The inspector supports direction, title, annotation, editing, endpoint navigation and removal. **Links** opens the authored library and the provenance filters distinguish imported and authored rows. See [authored relations](docs/manual-links.md) for the persistent file format and recovery behavior.
+
 ## Data and validation
 
 The three source documents are held under data/source with their verified byte lengths and hashes. Run the normalizer after replacing them with a compatible catalog revision.
