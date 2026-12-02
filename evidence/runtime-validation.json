@@ -8,6 +8,8 @@
     "rotation",
     "zoom-in",
     "zoom-out",
+    "keyboard-zoom-in",
+    "keyboard-zoom-out",
     "pan",
     "flight",
     "click-picking",
@@ -18,14 +20,14 @@
     "reset"
   ],
   "measurement": {
-    "averageFramesPerSecond": 45.556847035926,
-    "averageMilliseconds": 21.950597222222225,
+    "averageFramesPerSecond": 46.33202486547109,
+    "averageMilliseconds": 21.58334333333334,
     "framebuffer": [
       1440,
       785
     ],
-    "p50Milliseconds": 21.8967,
-    "p95Milliseconds": 26.2186,
+    "p50Milliseconds": 22.3431,
+    "p95Milliseconds": 24.8763,
     "sampleFrames": 180,
     "vsync": false,
     "warmupFrames": 30
@@ -73,7 +75,7 @@
   },
   "status": "passed",
   "artifactsSha256": {
-    "CatGirlGraphExplorer.exe": "74461747208b74e58484184addfcf4ffcc6629b9ad103cafe426b4e6350b7cc2",
+    "CatGirlGraphExplorer.exe": "2ae6b282af829f1e24d809549a501717a86ee1d814b17cc6afa8602af79839bf",
     "pixie.dll": "fc07aed3195600cf0f9f40918a807ef0815a6764e145049a8b8df6a978086a04",
     "glfw3.dll": "ba529fd8e7d8100459815017ed5bcfe9975daf8511d23e9e71bd95112dccbb8b",
     "opengl32.dll": "75b295fc80df0eaa8f1264c28663f6932c8b72d36513eb092556608858b7f5e0",
@@ -86,6 +88,8 @@
     "threeDomainsAndInspectorVisible": true,
     "windowFooterVisible": true,
     "wheelZoomOut": "observed",
+    "keyboardZoomIn": "observed",
+    "keyboardZoomOut": "observed",
     "vertexSelection": "observed",
     "pan": "automated graphics smoke"
   }

@@ -26,8 +26,17 @@ void ApplyInput(const Graph& graph, const std::vector<Placement>& layout, const 
     if (input.WasPressed(Key::PageUp)) selection.ScrollBy(-12, renderer.ScrollLimit(size.height));
 
     const auto down = [&](Key key) { return static_cast<int>(input.IsDown(key)); };
+    const auto seconds = std::clamp(elapsed, 0.0, 0.1);
+    const auto forward = down(Key::W) - down(Key::S);
+    const auto fly = input.IsDown(Key::LeftShift) || input.IsDown(Key::RightShift);
+    if (!fly) {
+        const auto tap = static_cast<int>(input.WasPressed(Key::W)) -
+                         static_cast<int>(input.WasPressed(Key::S));
+        // Give taps a visible step even if the remote keyboard releases them within one frame.
+        navigation.Zoom(0.65 * tap + 8.0 * seconds * forward);
+    }
     navigation.Move(pxVec3(down(Key::D) - down(Key::A), down(Key::E) - down(Key::Q),
-                          down(Key::W) - down(Key::S)) * (38.0 * std::clamp(elapsed, 0.0, 0.1)));
+                          fly ? forward : 0) * (38.0 * seconds));
     if (input.WasPressed(Key::Home)) navigation.Reset();
     if (input.WasPressed(Key::Escape)) selection.Clear();
     if (input.WasPressed(Key::Up)) selection.Parent(graph);

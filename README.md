@@ -29,7 +29,9 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 | Right drag | Rotate around the camera target |
 | Middle drag | Pan the view |
 | Mouse wheel in the viewport | Zoom |
-| W, A, S, D, Q, E | Move the camera and its target in three dimensions |
+| W and S | Zoom in and out, including short taps |
+| A, D, Q and E | Move the camera sideways or vertically |
+| Shift+W and Shift+S | Move the camera forward and backward |
 | F | Focus the selected vertex or its volume |
 | Home | Restore the overview camera |
 | 1, 2, 3 | Select Catalog, Outfits or Prefabs |

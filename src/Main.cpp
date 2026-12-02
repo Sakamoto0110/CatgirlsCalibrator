@@ -129,7 +129,8 @@ void VerifyControls(const Graph& graph, const std::vector<Placement>& layout, Re
     const auto orbit = nav.Camera().Position();
     input.AddScroll({0.0, 2.0});
     update();
-    if (glm::distance(orbit, nav.Camera().Position()) <= 0.1) throw std::runtime_error("Zoom did not move the camera");
+    const auto wheelForward = nav.Camera().Position() - orbit;
+    if (glm::length(wheelForward) <= 0.1) throw std::runtime_error("Zoom did not move the camera");
     input.EndUpdate();
     input.AddScroll({0.0, -2.0});
     update();
@@ -142,7 +143,25 @@ void VerifyControls(const Graph& graph, const std::vector<Placement>& layout, Re
     if (glm::distance(orbit, panned) <= 0.1) throw std::runtime_error("Pan did not move the camera");
     input.SetMouseButton(static_cast<int>(pixie::MouseButton::Middle), false);
     input.EndUpdate();
+    input.SyncCursor({static_cast<double>(size.width - 25), 260.0});
+    const auto tap = [&](pixie::Key pressed) {
+        input.SetKey(static_cast<int>(pressed), true);
+        input.SetKey(static_cast<int>(pressed), false);
+        update();
+        input.EndUpdate();
+    };
+    tap(pixie::Key::W);
+    if (glm::dot(wheelForward, nav.Camera().Position() - panned) <= 0.1) {
+        throw std::runtime_error("A quick W tap did not zoom in");
+    }
+    tap(pixie::Key::S);
+    if (glm::distance(panned, nav.Camera().Position()) > 1e-9) {
+        throw std::runtime_error("A quick S tap did not zoom back out");
+    }
+    input.SetKey(static_cast<int>(pixie::Key::LeftShift), true);
     key(pixie::Key::W);
+    input.SetKey(static_cast<int>(pixie::Key::LeftShift), false);
+    input.EndUpdate();
     if (glm::distance(panned, nav.Camera().Position()) <= 0.01) throw std::runtime_error("Flight did not move the camera");
     key(pixie::Key::Num1);
     const auto domain = graph.At(graph.root).children.front();
@@ -219,7 +238,7 @@ void Benchmark(const Graph& graph, const std::vector<Placement>& layout, pixie::
     std::ranges::sort(samples);
     WriteJson(evidence / "runtime-validation.json",
         {{"status", "passed"}, {"sdkIdentity", identity},
-         {"interaction", {"rotation", "zoom-in", "zoom-out", "pan", "flight", "click-picking", "hierarchy-traversal", "inspector-scroll", "inspector-link", "focus", "reset"}},
+         {"interaction", {"rotation", "zoom-in", "zoom-out", "keyboard-zoom-in", "keyboard-zoom-out", "pan", "flight", "click-picking", "hierarchy-traversal", "inspector-scroll", "inspector-link", "focus", "reset"}},
          {"graphics", {{"vendor", GlString(GL_VENDOR)}, {"renderer", GlString(GL_RENDERER)}, {"version", GlString(GL_VERSION)}}},
          {"measurement", {{"framebuffer", {size.width, size.height}}, {"vsync", false}, {"warmupFrames", warmup},
                           {"sampleFrames", measured}, {"averageMilliseconds", average},

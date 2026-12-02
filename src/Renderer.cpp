@@ -326,8 +326,8 @@ void Renderer::Draw(const Navigation& navigation, const Selection& selection, pi
         }
     }
     Rect(0, size.height - 54, viewport.width, 54, {12, 20, 31, 245});
-    Label("Left click  Select   /   Right drag  Rotate   /   Middle drag  Pan   /   Wheel  Zoom", 18, size.height - 46, 14, Ink);
-    Label("WASD + QE  Fly   /   F  Focus   /   Home  Reset   /   Arrows  Traverse", 18, size.height - 24, 14, Muted);
+    Label("Left click  Select   /   Right drag  Rotate   /   Middle drag  Pan   /   Wheel or W/S  Zoom", 18, size.height - 46, 14, Ink);
+    Label("A/D/Q/E  Move   /   Shift+W/S  Fly   /   F  Focus   /   Home  Reset   /   Arrows  Traverse", 18, size.height - 24, 14, Muted);
     DrawInspector(selection, size);
     shapes_.Flush(screen);
     sprites_.Flush(screen);
