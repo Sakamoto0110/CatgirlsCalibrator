@@ -126,10 +126,12 @@ void ValidateLayout(const Graph& graph, const std::vector<Placement>& layout) {
     }
 }
 
-std::optional<Vertex> Pick(const std::vector<Placement>& layout, const pixie::Ray3D& ray) {
+std::optional<Vertex> Pick(const std::vector<Placement>& layout, const pixie::Ray3D& ray,
+                           std::span<const Vertex> representatives) {
     double nearest = std::numeric_limits<double>::infinity();
     std::optional<Vertex> result;
     for (Vertex vertex = 0; vertex < layout.size(); ++vertex) {
+        if (!representatives.empty() && representatives[vertex] != vertex) continue;
         const auto& place = layout[vertex];
         const auto offset = ray.origin - place.position;
         const auto half = glm::dot(offset, ray.direction);

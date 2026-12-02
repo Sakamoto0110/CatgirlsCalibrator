@@ -37,7 +37,9 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 | Home | Restore the overview camera |
 | 1 through 8 | Open one of the first eight macrodomains in the inspector |
 | Arrow keys | Select the parent, first child, or a sibling |
-| Back or Backspace | Return to the previous semantic selection |
+| Collapse / Expand branch or X | Change the selected vertex's descendant visibility in the viewport |
+| Follow link or T | Reveal and focus the other endpoint of the inspected relation |
+| Back or Backspace | Return to the previous selection and camera, restoring folds opened by that navigation |
 | Mouse wheel over the inspector or Page Up and Page Down | Scroll the inspector |
 | Click an inspector row with a link | Select the referenced vertex |
 | Esc or Overview | Return to the semantic overview with the camera stationary |
@@ -46,6 +48,12 @@ The scene shows the current dataset's vertices, structural volumes and connectio
 The inspector exposes semantic subdomains, axes, options, declared relations, and the original source hierarchy.
 A shared option links to its canonical graph ID. Select a relation to see both endpoints and its provenance.
 Use Source tree to browse the original JSON document structure.
+
+The scene starts fully expanded. A folded branch keeps its canonical root and routes crossing links
+through that root. Select the root to inspect relations on its folded descendants and reach their real
+endpoints. The inspector's From and To controls reveal an endpoint with the camera stationary.
+Viewport Follow also focuses it. Fold and reveal affect only hierarchical containment. Back preserves
+changes made explicitly to other folds and leaves authored data untouched.
 
 ## Authored relations
 

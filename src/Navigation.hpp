@@ -5,6 +5,13 @@
 #include <pixie/render/3d/Camera3D.hpp>
 
 namespace explorer {
+struct CameraPose {
+    pxVec3 target;
+    double yaw, pitch, distance;
+    bool overview;
+    bool operator==(const CameraPose&) const = default;
+};
+
 class Navigation {
 public:
     void Reset();
@@ -13,6 +20,8 @@ public:
     void Pan(double horizontal, double vertical);
     void Move(pxVec3 local);
     void Focus(const Placement& placement);
+    CameraPose Pose() const { return {target_, yaw_, pitch_, distance_, overview_}; }
+    void Restore(const CameraPose& pose);
     void Update(pixie::FramebufferSize viewport);
     const pixie::Camera3D& Camera() const { return camera_; }
 

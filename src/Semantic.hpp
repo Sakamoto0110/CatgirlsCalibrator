@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Revision.hpp"
+#include "Navigation.hpp"
 
 #include <limits>
+#include <span>
 #include <unordered_set>
 
 namespace explorer {
@@ -57,7 +59,7 @@ private:
 };
 
 enum class ActionKind {
-    Overview, Back, Macro, Group, Select, Relation, Focus, Raw,
+    Overview, Back, Macro, Group, Select, Relation, Focus, Raw, ToggleBranch, FollowFrom, FollowTo, FollowScene,
     ManualLibrary, ManualBoth, ManualImported, ManualAuthored, ManualInspect, ManualFrom, ManualTo,
     ManualNew, ManualEdit, ManualUseFrom, ManualUseTo, ManualDirected, ManualUndirected, ManualTitle,
     ManualNote, ManualSave, ManualCancel, ManualDelete, ManualConfirmDelete, ManualCancelDelete, ManualRetry, ManualDiscard,
@@ -77,17 +79,51 @@ struct BrowseView {
     bool operator==(const BrowseView&) const = default;
 };
 
+class SceneHierarchy {
+public:
+    struct OpenedBranch { Vertex vertex; std::size_t stamp; };
+
+    bool Collapsed(Vertex vertex) const;
+    Vertex Representative(Vertex vertex) const { return representatives_.empty() ? vertex : representatives_.at(vertex); }
+    bool Visible(Vertex vertex) const { return Representative(vertex) == vertex; }
+    std::size_t HiddenDescendants(Vertex vertex) const { return hidden_.empty() ? 0 : hidden_.at(vertex); }
+    std::span<const Vertex> Representatives() const { return representatives_; }
+    std::size_t Revision() const { return revision_; }
+    void Toggle(const Graph& graph, Vertex vertex);
+    std::vector<OpenedBranch> Reveal(const Graph& graph, Vertex vertex);
+    void Restore(const Graph& graph, std::span<const OpenedBranch> opened, Vertex restoredSelection);
+
+private:
+    struct Fold { bool closed; std::size_t stamp; };
+    void Rebuild(const Graph& graph);
+
+    std::unordered_map<Vertex, Fold> folds_;
+    std::vector<Vertex> representatives_;
+    std::vector<std::size_t> hidden_;
+    std::size_t revision_ = 0;
+};
+
 class SemanticBrowser {
 public:
     const BrowseView& View() const { return view_; }
-    void Apply(const SemanticMap& map, const Graph& graph, Action action);
+    const SceneHierarchy& Hierarchy() const { return hierarchy_; }
+    std::string Apply(const SemanticMap& map, const Graph& graph, Action action,
+                      Navigation* navigation = nullptr, std::string_view authoredRelation = {});
     void ScrollBy(int delta, int maximum);
     int Scroll() const { return scroll_; }
     bool CanGoBack() const { return !history_.empty(); }
 
 private:
+    struct HistoryEntry {
+        BrowseView view;
+        std::optional<CameraPose> camera;
+        std::vector<SceneHierarchy::OpenedBranch> opened;
+        std::string authoredRelation;
+        int scroll;
+    };
     BrowseView view_;
-    std::vector<BrowseView> history_;
+    SceneHierarchy hierarchy_;
+    std::vector<HistoryEntry> history_;
     int scroll_ = 0;
 };
 }  // namespace explorer

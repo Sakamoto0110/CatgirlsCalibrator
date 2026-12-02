@@ -42,6 +42,37 @@ int main(int argc, char** argv) {
         explorer::ValidateLayout(graph, layout);
         EqualPositions(layout, explorer::Arrange(graph));
 
+        using explorer::ActionKind;
+        const auto beige = graph.ids.at("catalog#/k:lists/k:colors/id:beige");
+        const auto catalogRoot = graph.ids.at("catalog#");
+        const auto prefabRoot = graph.ids.at("prefabs#");
+        explorer::SemanticBrowser recursive;
+        explorer::Navigation camera;
+        camera.Focus(layout[prefabRoot]);
+        recursive.Apply(semantic, graph, {ActionKind::Select, prefabRoot}, &camera);
+        recursive.Apply(semantic, graph, {ActionKind::ToggleBranch, colors});
+        recursive.Apply(semantic, graph, {ActionKind::ToggleBranch, catalogRoot});
+        const auto& hierarchy = recursive.Hierarchy();
+        const auto sourcePose = camera.Pose();
+        Require(hierarchy.Representative(beige) == catalogRoot && !hierarchy.Visible(beige),
+                "Nested fold did not select the outer visible representative");
+        recursive.Apply(semantic, graph, {ActionKind::Select, beige}, &camera, "authored-test-id");
+        Require(hierarchy.Visible(beige) && recursive.View().node == beige && hierarchy.Visible(hair) &&
+                !hierarchy.Collapsed(colors), "Reveal duplicated the shared option or missed a folded ancestor");
+        camera.Focus(layout[beige]);
+        recursive.Apply(semantic, graph, {ActionKind::ToggleBranch, prefabRoot});
+        const auto restored = recursive.Apply(semantic, graph, {ActionKind::Back}, &camera);
+        Require(restored == "authored-test-id" && recursive.View().node == prefabRoot && camera.Pose() == sourcePose &&
+                hierarchy.Collapsed(catalogRoot) && hierarchy.Collapsed(colors) && hierarchy.Collapsed(prefabRoot),
+                "Back did not restore the navigation context or reverted an unrelated fold");
+
+        recursive.Apply(semantic, graph, {ActionKind::Select, beige}, &camera);
+        recursive.Apply(semantic, graph, {ActionKind::ToggleBranch, catalogRoot});
+        recursive.Apply(semantic, graph, {ActionKind::ToggleBranch, catalogRoot});
+        recursive.Apply(semantic, graph, {ActionKind::Back}, &camera);
+        Require(!hierarchy.Collapsed(catalogRoot) && hierarchy.Representative(beige) == colors,
+                "Back overwrote a deliberate change to a revealed branch");
+
         const auto catalog = graph.ids.at("catalog#/k:vars/k:hairColor");
         const auto prefab = graph.ids.at("prefabs#/k:prefabs/id:patinha");
         graph.AddRelation({prefab, catalog, "test-cross-domain", "validation-only", -3.25});

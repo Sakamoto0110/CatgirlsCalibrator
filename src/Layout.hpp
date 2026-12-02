@@ -3,6 +3,7 @@
 #include "Graph.hpp"
 
 #include <pixie/core/Spatial3D.hpp>
+#include <span>
 
 namespace explorer {
 struct Box {
@@ -20,5 +21,6 @@ struct Placement {
 
 std::vector<Placement> Arrange(const Graph& graph);
 void ValidateLayout(const Graph& graph, const std::vector<Placement>& layout);
-std::optional<Vertex> Pick(const std::vector<Placement>& layout, const pixie::Ray3D& ray);
+std::optional<Vertex> Pick(const std::vector<Placement>& layout, const pixie::Ray3D& ray,
+                           std::span<const Vertex> representatives = {});
 }  // namespace explorer

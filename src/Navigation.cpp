@@ -65,6 +65,14 @@ void Navigation::Focus(const Placement& placement) {
     distance_ = std::clamp(1.7 * std::max({span.x, span.y, span.z}), 2.0, 170.0);
 }
 
+void Navigation::Restore(const CameraPose& pose) {
+    target_ = pose.target;
+    yaw_ = pose.yaw;
+    pitch_ = pose.pitch;
+    distance_ = pose.distance;
+    overview_ = pose.overview;
+}
+
 void Navigation::Update(pixie::FramebufferSize viewport) {
     if (overview_) distance_ = OverviewDistance(viewport);
     camera_.SetViewport(viewport);

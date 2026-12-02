@@ -26,7 +26,10 @@ public:
     std::optional<Action> Target(pxPoint point) const;
     std::optional<pxPoint> ControlPoint(Action action) const;
     const Placement& Place(Vertex vertex) const { return layout_.at(vertex); }
-    std::optional<Vertex> PickVertex(const pixie::Ray3D& ray) const { return Pick(layout_, ray); }
+    std::optional<Vertex> PickVertex(const pixie::Ray3D& ray, const SceneHierarchy& hierarchy) const {
+        return Pick(layout_, ray, hierarchy.Representatives());
+    }
+    std::optional<Vertex> FollowTarget(const SemanticBrowser& browser) const;
     int ScrollLimit() const { return scrollLimit_; }
 
 private:
@@ -41,9 +44,9 @@ private:
         Action action;
     };
 
-    void BuildPanel(const BrowseView& view, int width, const ManualEditor* manual);
+    void BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual);
     void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size, const ManualEditor* manual);
-    void DrawMapLabels(const Navigation& camera, const BrowseView& view, pixie::FramebufferSize size);
+    void DrawMapLabels(const Navigation& camera, const SemanticBrowser& browser, pixie::FramebufferSize size);
     struct HighlightedLink {
         Vertex from, to;
         std::string type;
@@ -52,9 +55,10 @@ private:
         bool operator==(const HighlightedLink&) const = default;
     };
 
-    void UpdateOverlay(std::optional<HighlightedLink> highlight);
-    void UpdateSceneLinks(const ManualEditor* manual);
-    void UpdateNeighborhood(Vertex origin, const ManualEditor* manual);
+    void UpdateScene(const SceneHierarchy& hierarchy);
+    void UpdateOverlay(std::optional<HighlightedLink> highlight, const SceneHierarchy& hierarchy, bool sceneChanged);
+    void UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy& hierarchy, bool sceneChanged);
+    void UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy);
     void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
     void Rect(double x, double y, double width, double height, pxColorRgba color);
     void Button(std::string_view label, double x, double y, double width, Action action, bool enabled = true);
@@ -76,6 +80,7 @@ private:
     std::vector<Row> rows_;
     std::vector<Hit> hits_;
     std::optional<BrowseView> previousView_;
+    std::size_t previousHierarchyRevision_ = NoItem;
     std::size_t previousManualRevision_ = NoItem;
     std::optional<HighlightedLink> highlighted_;
     int previousWidth_ = 0;

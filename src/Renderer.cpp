@@ -216,22 +216,33 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map)
     if (!meshRenderer_.Create(256) || !shapes_.Create() || !sprites_.Create()) {
         throw std::runtime_error("Cannot create the Pixie rendering passes");
     }
+}
 
+void Renderer::UpdateScene(const SceneHierarchy& hierarchy) {
+    for (auto& mesh : sceneMeshes_) mesh.Destroy();
+    sceneMeshes_.clear();
+    sceneDraws_.clear();
     const auto upload = [&](const pixie::Mesh3D& mesh, pxVec3f color) {
         if (mesh.triangles.empty()) return;
         auto& buffer = sceneMeshes_.emplace_back();
         if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a spatial graph batch");
         sceneDraws_.push_back(DrawMesh(buffer, color));
     };
-    const auto& sources = graph.At(graph.root).children;
+    const auto& sources = graph_.At(graph_.root).children;
+    pixie::Mesh3D folded;
     for (std::size_t i = 0; i < sources.size(); ++i) {
+        if (!hierarchy.Visible(sources[i])) continue;
         pixie::Mesh3D markers, volumes;
         std::vector<Vertex> pending{sources[i]};
         for (std::size_t cursor = 0; cursor < pending.size(); ++cursor) {
             const auto vertex = pending[cursor];
-            const auto& node = graph.At(vertex);
+            const auto& node = graph_.At(vertex);
             const auto& place = Place(vertex);
             Marker(markers, place.position, place.radius);
+            if (hierarchy.Collapsed(vertex)) {
+                Outline(folded, place.volume, 0.065);
+                continue;
+            }
             if (node.depth <= 2 && !node.children.empty()) {
                 Outline(volumes, place.volume, node.depth == 1 ? 0.10 : 0.035);
             }
@@ -241,14 +252,16 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map)
         upload(volumes, SourceColor(i) * 0.39f);
     }
     pixie::Mesh3D root, structural;
-    Marker(root, Place(graph.root).position, Place(graph.root).radius);
+    Marker(root, Place(graph_.root).position, Place(graph_.root).radius);
     upload(root, {0.65f, 0.76f, 0.87f});
-    for (const auto& edge : graph.edges) {
-        if (edge.type == "contains") {
+    if (hierarchy.Collapsed(graph_.root)) Outline(folded, Place(graph_.root).volume, 0.065);
+    for (const auto& edge : graph_.edges) {
+        if (edge.type == "contains" && hierarchy.Visible(edge.to)) {
             Beam(structural, Place(edge.from).position, Place(edge.to).position, 0.043);
         }
     }
     upload(structural, {0.048f, 0.090f, 0.15f});
+    upload(folded, {0.65f, 0.48f, 0.24f});
 }
 
 Renderer::~Renderer() {
@@ -289,7 +302,12 @@ void Renderer::Button(std::string_view label, double x, double y, double width, 
     if (enabled) hits_.push_back({x, y, width, 29, action});
 }
 
-void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor* manual) {
+void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual) {
+    const auto& view = browser.View();
+    const auto& hierarchy = browser.Hierarchy();
+    const auto representedBySelection = [&](Vertex vertex) {
+        return vertex != view.node && hierarchy.Representative(vertex) == view.node;
+    };
     rows_.clear();
     const auto add = [&](std::string_view value, pxColorRgba color, std::optional<Action> action = {}, bool heading = false) {
         for (const auto line : Wrap(*font_, value, std::max(65, width - 54))) {
@@ -443,7 +461,8 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
             const auto endpoint = [&](const std::string& id, std::optional<Vertex> index, bool from) {
                 const auto name = from ? std::string("From") : std::string("To");
                 if (index) {
-                    command(name + " / " + FieldContext(graph_, *index), from ? ActionKind::ManualFrom : ActionKind::ManualTo);
+                    command(name + " / " + FieldContext(graph_, *index) + (hierarchy.Visible(*index) ? "" : " [folded]"),
+                            from ? ActionKind::ManualFrom : ActionKind::ManualTo);
                     add(SourceLocation(graph_.At(*index)), Muted);
                 } else {
                     add(name + " / unresolved in this dataset", Alert);
@@ -487,6 +506,17 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
                 const auto before = rows_.size();
                 for (const auto index : authored) authoredRow(index);
                 if (rows_.size() == before) rows_.resize(heading);
+            }
+            if (hierarchy.Collapsed(view.node)) {
+                const auto heading = rows_.size();
+                section("AUTHORED RELATIONS INSIDE FOLD");
+                for (std::size_t i = 0; i < overlay.Links().size(); ++i) {
+                    const auto pair = overlay.Resolve(overlay.Links()[i].fields);
+                    if (pair.from == view.node || pair.to == view.node) continue;
+                    if ((pair.from && representedBySelection(*pair.from)) ||
+                        (pair.to && representedBySelection(*pair.to))) authoredRow(i);
+                }
+                if (rows_.size() == heading + 1) rows_.resize(heading);
             }
         }
     }
@@ -536,6 +566,9 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
 
     section("GRAPH ID");
     add(selected.id, Ink);
+    if (hierarchy.Collapsed(view.node)) {
+        add(std::to_string(hierarchy.HiddenDescendants(view.node)) + " folded descendants", Highlight);
+    }
     if (!selected.source.empty()) {
         section("JSON ORIGIN");
         add(SourceLocation(selected), Ink);
@@ -546,9 +579,11 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         const auto& to = graph_.At(edge.to);
         section("IMPORTED RELATION");
         add(edge.type, RelationColor(edge.type), {}, true);
-        vertex("From  /  " + FieldContext(graph_, edge.from), edge.from);
+        add("From  /  " + FieldContext(graph_, edge.from) + (hierarchy.Visible(edge.from) ? "" : " [folded]"),
+            Accent, Action{ActionKind::FollowFrom, view.relation});
         add(from.id, Ink);
-        vertex("To  /  " + Title(to), edge.to, RelationColor(edge.type));
+        add("To  /  " + Title(to) + (hierarchy.Visible(edge.to) ? "" : " [folded]"),
+            RelationColor(edge.type), Action{ActionKind::FollowTo, view.relation});
         add(to.id, Ink);
         add(SourceLocation(to), Muted);
         add("Qualifier  " + (edge.qualifier.empty() ? std::string("(empty)") : edge.qualifier), Highlight);
@@ -572,6 +607,19 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
         const auto count = std::ranges::count_if(selected.relations, includeImported);
         if (count) section("IMPORTED RELATIONS  /  " + std::to_string(count));
         for (const auto index : selected.relations) if (includeImported(index)) relationRow(index);
+        if (hierarchy.Collapsed(view.node)) {
+            const auto heading = rows_.size();
+            section("IMPORTED RELATIONS INSIDE FOLD");
+            for (std::size_t i = 0; i < graph_.edges.size(); ++i) {
+                const auto& edge = graph_.edges[i];
+                if (edge.type == "contains" || edge.from == view.node || edge.to == view.node) continue;
+                if ((representedBySelection(edge.from) || representedBySelection(edge.to)) && includeImported(i)) {
+                    add(edge.type + "  /  " + FieldContext(graph_, edge.from) + "  >  " + FieldContext(graph_, edge.to),
+                        RelationColor(edge.type), Action{ActionKind::Relation, i});
+                }
+            }
+            if (rows_.size() == heading + 1) rows_.resize(heading);
+        }
     }
     if (map_.RegionAt(view.node) == NoItem) add("Unclassified source vertex", Muted);
     for (const auto& tag : map_.Tags(view.node)) add("Content class  /  " + tag, Muted);
@@ -582,7 +630,7 @@ void Renderer::BuildPanel(const BrowseView& view, int width, const ManualEditor*
     section("ORIGINAL STRUCTURE");
     if (selected.parent) vertex("Parent  /  " + Title(graph_.At(*selected.parent)), *selected.parent, Highlight);
     for (const auto child : selected.children) vertex(Title(graph_.At(child)), child);
-    if (!showImported) return;
+    if (!showImported || hierarchy.Collapsed(view.node)) return;
     bool childHeading = false;
     for (const auto child : selected.children) {
         for (const auto index : graph_.At(child).relations) {
@@ -675,7 +723,19 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     }
 }
 
-void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& view, pixie::FramebufferSize size) {
+std::optional<Vertex> Renderer::FollowTarget(const SemanticBrowser& browser) const {
+    if (!highlighted_) return std::nullopt;
+    const auto& link = *highlighted_;
+    const auto& hierarchy = browser.Hierarchy();
+    const auto selected = browser.View().node;
+    const bool atDestination = selected == link.to ||
+        (selected == hierarchy.Representative(link.to) && selected != hierarchy.Representative(link.from));
+    return atDestination ? link.from : link.to;
+}
+
+void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size) {
+    const auto& view = browser.View();
+    const auto& hierarchy = browser.Hierarchy();
     const auto viewport = navigation.Camera().Viewport();
     const auto project = [&](pxVec3 point) -> std::optional<pxPoint> {
         const auto position = navigation.Camera().WorldToScreen(point);
@@ -686,6 +746,7 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
     };
     const auto& sources = graph_.At(graph_.root).children;
     for (std::size_t i = 0; i < sources.size(); ++i) {
+        if (!hierarchy.Visible(sources[i])) continue;
         const auto& volume = Place(sources[i]).volume;
         auto anchor = volume.Center();
         anchor.y = volume.high.y;
@@ -698,8 +759,10 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
         constexpr int labelSize = 17;
         const auto label = FitLabel(*font_, title, maxWidth, labelSize);
         const auto x = pixel->x + 9, y = pixel->y - 22;
-        Rect(x - 5, y - 2, font_->Measure(label, labelSize).x + 10, 23, {12, 21, 33, 238});
+        const auto width = font_->Measure(label, labelSize).x + 10;
+        Rect(x - 5, y - 2, width, 23, {12, 21, 33, 238});
         Label(label, x, y, labelSize, SourceLabelColor(i));
+        hits_.push_back({x - 5, y - 2, width, 23, {ActionKind::Select, sources[i]}});
     }
 
     if (view.node != NoItem) {
@@ -712,7 +775,7 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
         const auto& edge = *highlighted_;
         const auto color = RelationColor(edge.type);
         for (const auto endpoint : {edge.from, edge.to}) {
-            if (const auto point = project(Place(endpoint).position)) {
+            if (const auto point = project(Place(hierarchy.Representative(endpoint)).position)) {
                 Ring(*point, 10, color);
             }
         }
@@ -723,18 +786,18 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& vie
     }
 }
 
-void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight) {
-    if (highlight == highlighted_) return;
+void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight, const SceneHierarchy& hierarchy, bool sceneChanged) {
+    if (!sceneChanged && highlight == highlighted_) return;
     highlighted_ = std::move(highlight);
     relationMesh_.Destroy();
     if (!highlighted_) return;
     const auto& link = *highlighted_;
-    const auto from = Place(link.from).position;
-    const auto to = Place(link.to).position;
+    const auto from = Place(hierarchy.Representative(link.from)).position;
+    const auto to = Place(hierarchy.Representative(link.to)).position;
     auto apex = (from + to) * 0.5;
     apex.y += 4.2;
     apex.z += 8.5;
-    if (link.from == link.to) apex.x += 3;
+    if (from == to) apex.x += 3;
     pixie::Mesh3D mesh;
     const auto width = link.intensity ? 0.10 + *link.intensity * 0.18 : 0.14;
     Beam(mesh, from, apex, width);
@@ -749,7 +812,7 @@ void Renderer::UpdateOverlay(std::optional<HighlightedLink> highlight) {
     if (!relationMesh_.Create(mesh)) throw std::runtime_error("Cannot upload a selected relation");
 }
 
-void Renderer::UpdateSceneLinks(const ManualEditor* manual) {
+void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy& hierarchy, bool sceneChanged) {
     const auto query = manual ? manual->Query() : RelationQuery{};
     std::vector<VisibleRelation> next;
     if (query.origin != LinkFilter::Authored) {
@@ -768,7 +831,7 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual) {
             if (Includes(map_, query, relation)) next.push_back(relation);
         }
     }
-    if (connections_ == next) return;
+    if (!sceneChanged && connections_ == next) return;
 
     for (auto& mesh : connectionMeshes_) mesh.Destroy();
     connectionMeshes_.clear();
@@ -776,8 +839,11 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual) {
     connections_ = std::move(next);
     std::map<std::string_view, pixie::Mesh3D> batches;
     for (const auto& link : connections_) {
-        const auto from = Place(link.from).position;
-        const auto to = Place(link.to).position;
+        const auto visibleFrom = hierarchy.Representative(link.from);
+        const auto visibleTo = hierarchy.Representative(link.to);
+        if (visibleFrom == visibleTo && (link.from != link.to || link.from != visibleFrom)) continue;
+        const auto from = Place(visibleFrom).position;
+        const auto to = Place(visibleTo).position;
         auto& mesh = batches[link.authored ? link.type : std::string_view{}];
         const auto width = link.intensity ? 0.035 + *link.intensity * 0.065 : (link.authored ? 0.055 : 0.026);
         if (link.from == link.to) {
@@ -799,15 +865,22 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual) {
     }
 }
 
-void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual) {
+void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy) {
     for (auto& mesh : neighborMeshes_) mesh.Destroy();
     neighborMeshes_.clear();
     neighborDraws_.clear();
     neighborhood_ = manual ? Explore(graph_, map_, manual->Overlay(), origin, manual->Query(), 768) : Neighborhood{};
+    for (auto& vertex : neighborhood_.vertices) vertex = hierarchy.Representative(vertex);
+    std::ranges::sort(neighborhood_.vertices);
+    const auto duplicates = std::ranges::unique(neighborhood_.vertices);
+    neighborhood_.vertices.erase(duplicates.begin(), duplicates.end());
     std::map<std::string_view, pixie::Mesh3D> batches;
     for (const auto& relation : neighborhood_.edges) {
-        const auto a = Place(relation.from).position;
-        const auto b = Place(relation.to).position;
+        const auto from = hierarchy.Representative(relation.from);
+        const auto to = hierarchy.Representative(relation.to);
+        if (from == to && (relation.from != relation.to || relation.from != from)) continue;
+        const auto a = Place(from).position;
+        const auto b = Place(to).position;
         auto apex = (a + b) * 0.5;
         apex.z += relation.from == relation.to ? 4.0 : 1.4;
         apex.y += relation.from == relation.to ? 2.0 : 0.6;
@@ -828,10 +901,16 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto viewport = navigation.Camera().Viewport();
     const auto panel = PanelWidth(size.width);
     const auto& view = browser.View();
+    const auto& hierarchy = browser.Hierarchy();
     const auto revision = manual ? manual->Revision() : NoItem;
-    if (view != previousView_ || panel != previousWidth_ || revision != previousManualRevision_) {
-        BuildPanel(view, panel, manual);
-        UpdateSceneLinks(manual);
+    const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
+    if (sceneChanged) {
+        UpdateScene(hierarchy);
+        previousHierarchyRevision_ = hierarchy.Revision();
+    }
+    if (sceneChanged || view != previousView_ || panel != previousWidth_ || revision != previousManualRevision_) {
+        BuildPanel(browser, panel, manual);
+        UpdateSceneLinks(manual, hierarchy, sceneChanged);
         if (!previousView_ || view.node != previousView_->node) {
             selectionVolume_.Destroy();
             if (view.node != NoItem && !graph_.At(view.node).children.empty()) {
@@ -855,8 +934,8 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
             if (!manual || Includes(map_, manual->Query(), Imported(edge)))
                 highlight = HighlightedLink{edge.from, edge.to, edge.type, false, true, {}};
         }
-        UpdateOverlay(std::move(highlight));
-        UpdateNeighborhood(view.node, manual);
+        UpdateOverlay(std::move(highlight), hierarchy, sceneChanged);
+        UpdateNeighborhood(view.node, manual, hierarchy);
         previousView_ = view;
         previousWidth_ = panel;
         previousManualRevision_ = revision;
@@ -891,7 +970,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     glDisable(GL_DEPTH_TEST);
     const pixie::View screen(pxMat4(1.0),
         glm::ortho(0.0, static_cast<double>(size.width), static_cast<double>(size.height), 0.0, -1.0, 1.0), size);
-    DrawMapLabels(navigation, view, size);
+    DrawMapLabels(navigation, browser, size);
     Rect(0, 0, viewport.width, GraphHeaderHeight, {14, 22, 34});
     Rect(0, GraphHeaderHeight - 1, viewport.width, 1, {44, 57, 75});
     Label("Cat Girl Graph Explorer", 22, 20, 29, Ink);
@@ -905,6 +984,14 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     if (view.node != NoItem || view.macro != NoItem) {
         Button("Focus  F", viewport.width - 107, 31, 87, {ActionKind::Focus});
     }
+    const bool branchSelected = view.node != NoItem && !graph_.At(view.node).children.empty();
+    if (branchSelected) {
+        const auto label = hierarchy.Collapsed(view.node) ? "Expand branch  X" : "Collapse branch  X";
+        Button(label, 20, GraphHeaderHeight + 8, 141, {ActionKind::ToggleBranch, view.node});
+    }
+    if (const auto target = FollowTarget(browser)) {
+        Button("Follow link  T", branchSelected ? 167 : 20, GraphHeaderHeight + 8, 111, {ActionKind::FollowScene, *target});
+    }
     Rect(0, size.height - GraphFooterHeight, viewport.width, GraphFooterHeight, {14, 22, 34});
     const auto hints = Wrap(*font_, "Left click  Select   /   Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
                            viewport.width - 42);
@@ -915,7 +1002,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     }
     if (manual && manual->Query().depth && view.node != NoItem) {
         const auto text = std::to_string(manual->Query().depth) + " hops  /  " +
-            std::to_string(neighborhood_.edges.size()) + " visible relations" + (neighborhood_.truncated ? "  /  display budget" : "");
+            std::to_string(neighborhood_.edges.size()) + " relations explored" + (neighborhood_.truncated ? "  /  display budget" : "");
         Label(text, 21, size.height - 72, 14, Accent);
     }
     DrawPanel(browser, size, manual);

@@ -158,6 +158,33 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     const auto apply = [&] {
         ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0);
     };
+    const auto mouse = [&](pxPoint point) {
+        input.SyncCursor(point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        apply();
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
+        input.EndUpdate();
+        frame();
+    };
+    const auto scenePoint = [&](Vertex vertex) -> std::optional<pxPoint> {
+        const auto projected = camera.Camera().WorldToScreen(renderer.Place(vertex).position);
+        if (!projected) return std::nullopt;
+        const auto point = projected->pixel;
+        if (point.x <= 0 || point.x >= camera.Camera().Viewport().width || point.y <= GraphHeaderHeight ||
+            point.y >= size.height - GraphFooterHeight || renderer.Target(point)) return std::nullopt;
+        const auto ray = camera.Camera().ScreenRay(point);
+        if (!ray || renderer.PickVertex(*ray, browser.Hierarchy()) != vertex) return std::nullopt;
+        return point;
+    };
+    const auto pick = [&](Vertex vertex) {
+        const auto point = scenePoint(vertex);
+        if (!point) throw std::runtime_error("Cannot pick the expected vertex in the scene: " + graph.At(vertex).id);
+        const auto pose = camera.Pose();
+        mouse(*point);
+        if (browser.View().node != vertex || camera.Pose() != pose) {
+            throw std::runtime_error("Viewport selection changed the camera or missed the visible graph vertex");
+        }
+    };
     const auto click = [&](Action action) {
         // Locate the actual on-screen hit target and dispatch through the normal interaction path.
         std::optional<pxPoint> point;
@@ -176,12 +203,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
             throw std::runtime_error("Requested navigation control is not visible: " +
                                      std::to_string(static_cast<int>(action.kind)) + " / " + std::to_string(action.index));
         }
-        input.SyncCursor(*point);
-        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
-        apply();
-        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
-        input.EndUpdate();
-        frame();
+        mouse(*point);
     };
     const auto press = [&](pixie::Key key) {
         input.SetKey(static_cast<int>(key), true);
@@ -256,19 +278,8 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     };
     for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
         if (!graph.At(vertex).children.empty() || map.Anchor(vertex)) continue;
-        const auto projected = camera.Camera().WorldToScreen(renderer.Place(vertex).position);
-        if (!projected) continue;
-        const auto point = projected->pixel;
-        if (point.x <= 0 || point.x >= camera.Camera().Viewport().width || point.y <= GraphHeaderHeight ||
-            point.y >= size.height - GraphFooterHeight || renderer.Target(point)) continue;
-        const auto ray = camera.Camera().ScreenRay(point);
-        if (!ray || renderer.PickVertex(*ray) != vertex) continue;
-        input.SyncCursor(point);
-        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
-        apply();
-        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
-        input.EndUpdate();
-        if (browser.View().node != vertex) throw std::runtime_error("Viewport click did not select the visible graph vertex");
+        if (!scenePoint(vertex)) continue;
+        pick(vertex);
         identity["viewportPickedId"] = graph.At(vertex).id;
         break;
     }
@@ -300,7 +311,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     save("03_outfit_cat_condition", "Open Hood > Up > en and inspect the lexical condition");
     // Use the inspector destination, rather than a shortcut or an overlapping viewport marker.
     if (graph.At(hoodText).source == graph.At(species).source) throw std::runtime_error("Expected a cross-source relation");
-    select(species);
+    click({ActionKind::FollowTo, outfitEdge});
     if (browser.View().node != species) throw std::runtime_error("Cross-source relation did not reach its destination");
     still();
     save("05_04_relation_destination", "Follow To to the canonical species axis without moving the camera");
@@ -330,11 +341,68 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     if (glm::distance(start, camera.Camera().Position()) <= 0.1) throw std::runtime_error("W tap did not zoom");
     press(pixie::Key::S);
     still();
+
+    const auto catalogRoot = id("catalog#");
+    const auto catalogVars = id("catalog#/k:vars");
+    const auto hoodOptions = *graph.At(hoodOption).parent;
+    const auto& hierarchy = browser.Hierarchy();
+    const auto prefabPosition = renderer.Place(prefab).position;
+    click({ActionKind::Raw});
+    select(catalogRoot);
+    select(catalogVars);
+    click({ActionKind::ToggleBranch, catalogVars});
+    select(catalogRoot);
+    click({ActionKind::ToggleBranch, catalogRoot});
+    if (hierarchy.Representative(species) != catalogRoot || hierarchy.Visible(species)) {
+        throw std::runtime_error("A folded source did not cover its nested vertex");
+    }
+
+    click({ActionKind::Overview});
+    expose(hood);
+    click({ActionKind::Focus});
+    const auto foldPose = camera.Pose();
+    click({ActionKind::ToggleBranch, hood});
+    if (hierarchy.Visible(hoodOptions) || hierarchy.HiddenDescendants(hood) < 2 || camera.Pose() != foldPose) {
+        throw std::runtime_error("Folding Hood did not only change its local visibility");
+    }
+    click({ActionKind::Relation, outfitEdge});
+    if (browser.View().relation != outfitEdge) throw std::runtime_error("Folded source relation could not be inspected");
+    click({ActionKind::Back});
+    click({ActionKind::ToggleBranch, hood});
+    pick(hoodOptions);
+    click({ActionKind::Focus});
+    click({ActionKind::ToggleBranch, hoodOptions});
+    if (hierarchy.Visible(hoodOption) || hierarchy.Representative(hoodText) != hoodOptions) {
+        throw std::runtime_error("Folding a nested branch did not hide its descendants");
+    }
+    if (scenePoint(hoodOption)) throw std::runtime_error("A folded marker was still pickable");
+    click({ActionKind::ToggleBranch, hoodOptions});
+    pick(hoodOption);
+    click({ActionKind::Focus});
+    pick(hoodText);
+    (void)relation(hoodText, species);
+    const auto beforeFollow = camera.Pose();
+    const auto sourceView = browser.View();
+    click({ActionKind::FollowScene, species});
+    if (browser.View().node != species || !hierarchy.Visible(species) ||
+        hierarchy.Collapsed(catalogRoot) || hierarchy.Collapsed(catalogVars) || camera.Pose() == beforeFollow) {
+        throw std::runtime_error("Scene follow did not reveal and focus the cross-source endpoint");
+    }
+    click({ActionKind::Back});
+    if (browser.View() != sourceView || camera.Pose() != beforeFollow || hierarchy.Visible(species) ||
+        !hierarchy.Collapsed(catalogRoot) || !hierarchy.Collapsed(catalogVars) ||
+        renderer.Place(prefab).position != prefabPosition || !hierarchy.Visible(prefab)) {
+        throw std::runtime_error("Back failed to restore the view or changed an unrelated region");
+    }
+    save("06_spatial_branch_return", "Return to the Outfit relation and restore the folded Catalog and previous camera");
+    identity["spatialTraversal"] = {{"pickedDescendants", {graph.At(hoodOptions).id, graph.At(hoodOption).id, graph.At(hoodText).id}},
+                                    {"source", graph.At(hoodText).id}, {"destination", graph.At(species).id},
+                                    {"restoredSelectionCameraAndFolds", true}, {"unrelatedRegionPreserved", true}};
     identity["status"] = "passed";
     identity["graphics"] = GraphicsIdentity();
     identity["window"] = {{"framebuffer", {size.width, size.height}}, {"dpi", GetDpiForWindow(hwnd)},
                           {"maximized", IsZoomed(hwnd) != 0}, {"visible", IsWindowVisible(hwnd) != 0}};
-    identity["interaction"] = {"viewport-picking", "cross-source-relation", "macro", "subdomain", "axis", "option", "canonical-domain", "source-hierarchy",
+    identity["interaction"] = {"viewport-picking", "nested-folds", "scene-follow", "cross-source-relation", "macro", "subdomain", "axis", "option", "canonical-domain", "source-hierarchy",
                                 "inspect-relation", "follow-destination", "back", "stationary-selection", "focus", "reset", "keyboard-zoom"};
     identity["states"] = std::move(states);
     WriteJson(directory / "runtime-validation.json", identity);

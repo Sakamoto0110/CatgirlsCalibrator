@@ -211,14 +211,87 @@ const SemanticAnchor* SemanticMap::Anchor(Vertex vertex) const {
     return position == anchors_.end() ? nullptr : &position->second;
 }
 
-void SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, Action action) {
-    if (action.kind == ActionKind::Back) {
-        if (!history_.empty()) {
-            view_ = history_.back();
-            history_.pop_back();
-            scroll_ = 0;
+bool SceneHierarchy::Collapsed(Vertex vertex) const {
+    const auto found = folds_.find(vertex);
+    return found != folds_.end() && found->second.closed;
+}
+
+void SceneHierarchy::Rebuild(const Graph& graph) {
+    ++revision_;
+    representatives_.clear();
+    hidden_.clear();
+    if (std::ranges::none_of(folds_, [](const auto& entry) { return entry.second.closed; })) return;
+    representatives_.resize(graph.nodes.size());
+    hidden_.resize(graph.nodes.size());
+    std::vector<Vertex> pending{graph.root};
+    while (!pending.empty()) {
+        const auto vertex = pending.back();
+        pending.pop_back();
+        const auto& node = graph.At(vertex);
+        auto& representative = representatives_[vertex];
+        representative = vertex;
+        if (node.parent) {
+            const auto parent = *node.parent;
+            if (!Visible(parent) || Collapsed(parent)) representative = Representative(parent);
         }
-        return;
+        if (representative != vertex) ++hidden_[representative];
+        pending.insert(pending.end(), node.children.begin(), node.children.end());
+    }
+}
+
+void SceneHierarchy::Toggle(const Graph& graph, Vertex vertex) {
+    if (!Visible(vertex) || graph.At(vertex).children.empty()) return;
+    folds_.insert_or_assign(vertex, Fold{!Collapsed(vertex), revision_ + 1});
+    Rebuild(graph);
+}
+
+std::vector<SceneHierarchy::OpenedBranch> SceneHierarchy::Reveal(const Graph& graph, Vertex vertex) {
+    std::vector<OpenedBranch> opened;
+    if (Visible(vertex)) return opened;
+    for (auto parent = graph.At(vertex).parent; parent; parent = graph.At(*parent).parent) {
+        const auto found = folds_.find(*parent);
+        if (found == folds_.end() || !found->second.closed) continue;
+        found->second = {false, revision_ + 1};
+        opened.push_back({*parent, revision_ + 1});
+    }
+    if (!opened.empty()) Rebuild(graph);
+    return opened;
+}
+
+void SceneHierarchy::Restore(const Graph& graph, std::span<const OpenedBranch> opened, Vertex restoredSelection) {
+    bool changed = false;
+    for (const auto& branch : opened) {
+        auto& fold = folds_.at(branch.vertex);
+        // Explicit changes made after the reveal take precedence over Back.
+        if (fold.stamp != branch.stamp) continue;
+        fold = {true, revision_ + 1};
+        changed = true;
+    }
+    if (restoredSelection != NoItem) {
+        for (auto parent = graph.At(restoredSelection).parent; parent; parent = graph.At(*parent).parent) {
+            if (!Collapsed(*parent)) continue;
+            folds_.at(*parent) = {false, revision_ + 1};
+            changed = true;
+        }
+    }
+    if (changed) Rebuild(graph);
+}
+
+std::string SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, Action action,
+                                   Navigation* navigation, std::string_view authoredRelation) {
+    if (action.kind == ActionKind::Back) {
+        if (history_.empty()) return {};
+        auto entry = std::move(history_.back());
+        history_.pop_back();
+        view_ = entry.view;
+        scroll_ = entry.scroll;
+        hierarchy_.Restore(graph, entry.opened, view_.node);
+        if (navigation && entry.camera) navigation->Restore(*entry.camera);
+        return std::move(entry.authoredRelation);
+    }
+    if (action.kind == ActionKind::ToggleBranch) {
+        if (action.index != NoItem) hierarchy_.Toggle(graph, action.index);
+        return {};
     }
 
     auto next = view_;
@@ -253,13 +326,15 @@ void SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, Action a
         next.relation = action.index;
         break;
     default:
-        return;
+        return {};
     }
-    if (next == view_) return;
-    if (history_.size() == 128) history_.erase(history_.begin());
-    history_.push_back(view_);
+    if (next == view_ && authoredRelation.empty()) return {};
+    auto opened = next.node == NoItem ? std::vector<SceneHierarchy::OpenedBranch>{} : hierarchy_.Reveal(graph, next.node);
+    history_.push_back({view_, navigation ? std::optional(navigation->Pose()) : std::nullopt,
+                        std::move(opened), std::string(authoredRelation), scroll_});
     view_ = next;
     scroll_ = 0;
+    return {};
 }
 
 void SemanticBrowser::ScrollBy(int delta, int maximum) {

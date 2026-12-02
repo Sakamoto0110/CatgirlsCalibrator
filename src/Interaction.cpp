@@ -26,16 +26,45 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
     if (input.WasPressed(Key::PageDown)) browser.ScrollBy(12, renderer.ScrollLimit());
     if (input.WasPressed(Key::PageUp)) browser.ScrollBy(-12, renderer.ScrollLimit());
 
+    const auto authoredInspection = [&] {
+        const auto* link = manual ? manual->Inspected() : nullptr;
+        return link ? link->id : std::string{};
+    };
     const auto apply = [&](Action action) {
+        if (action.kind == ActionKind::ToggleBranch) {
+            browser.Apply(map, graph, action);
+            return;
+        }
+        if (action.kind == ActionKind::FollowScene || action.kind == ActionKind::FollowFrom || action.kind == ActionKind::FollowTo) {
+            const bool refocus = action.kind == ActionKind::FollowScene;
+            auto target = action.index;
+            if (!refocus) {
+                const auto& edge = graph.edges.at(action.index);
+                target = action.kind == ActionKind::FollowFrom ? edge.from : edge.to;
+            }
+            const auto inspected = authoredInspection();
+            if (manual) manual->LeaveDetails();
+            browser.Apply(map, graph, {ActionKind::Select, target}, &navigation, inspected);
+            if (refocus) navigation.Focus(renderer.Place(target));
+            return;
+        }
         if (manual && action.kind >= ActionKind::ManualLibrary) {
+            const auto inspected = action.kind == ActionKind::ManualFrom || action.kind == ActionKind::ManualTo
+                ? authoredInspection() : std::string{};
             const auto target = manual->Apply(action, browser.View().node, graph, map);
-            if (target) browser.Apply(map, graph, {ActionKind::Select, *target});
+            if (target) browser.Apply(map, graph, {ActionKind::Select, *target}, &navigation, inspected);
             browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
             return;
         }
         if (action.kind != ActionKind::Focus) {
             if (manual) manual->LeaveDetails();
-            browser.Apply(map, graph, action);
+            const auto restored = browser.Apply(map, graph, action, &navigation);
+            if (manual && !restored.empty() && manual->Filter() != LinkFilter::Imported) {
+                const auto& links = manual->Overlay().Links();
+                const auto found = std::ranges::find(links, restored, &ManualLink::id);
+                if (found != links.end()) manual->Apply({ActionKind::ManualInspect, static_cast<std::size_t>(found - links.begin())},
+                                                        browser.View().node, graph, map);
+            }
             return;
         }
         const auto& view = browser.View();
@@ -63,7 +92,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         else if (viewport && cursor.y >= GraphHeaderHeight) {
             navigation.Update({width, size.height});
             const auto ray = navigation.Camera().ScreenRay(cursor);
-            const auto vertex = ray ? renderer.PickVertex(*ray) : std::nullopt;
+            const auto vertex = ray ? renderer.PickVertex(*ray, browser.Hierarchy()) : std::nullopt;
             if (vertex) apply({ActionKind::Select, *vertex});
             else apply({ActionKind::Overview});
         } else if (manual) manual->Blur();
@@ -91,14 +120,18 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
     navigation.Move(pxVec3(down(Key::D) - down(Key::A), down(Key::E) - down(Key::Q),
                           fly ? forward : 0) * (38.0 * seconds));
     if (input.WasPressed(Key::Home)) {
-        navigation.Reset();
         apply({ActionKind::Overview});
+        navigation.Reset();
     }
     if (input.WasPressed(Key::Escape)) apply({ActionKind::Overview});
     if (input.WasPressed(Key::Backspace)) apply({ActionKind::Back});
     if (input.WasPressed(Key::F)) apply({ActionKind::Focus});
+    if (input.WasPressed(Key::T)) {
+        if (const auto target = renderer.FollowTarget(browser)) apply({ActionKind::FollowScene, *target});
+    }
     const auto node = browser.View().node;
     if (node != NoItem) {
+        if (input.WasPressed(Key::X)) apply({ActionKind::ToggleBranch, node});
         const auto& selected = graph.At(node);
         if (input.WasPressed(Key::Up) && selected.parent) apply({ActionKind::Select, *selected.parent});
         if (input.WasPressed(Key::Down) && !selected.children.empty()) apply({ActionKind::Select, selected.children.front()});
