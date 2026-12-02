@@ -1,0 +1,238 @@
+{
+  "datasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+  "executableSha256": "22c3819861c3a99f15d16adb05130120b366eb5cd793c6a82ba0335c2d432da6",
+  "graphics": {
+    "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+    "GL_VENDOR": "Mesa",
+    "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+    "remoteSession": true
+  },
+  "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+  "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+  "interaction": [
+    "macro",
+    "subdomain",
+    "axis",
+    "option",
+    "canonical-domain",
+    "source-hierarchy",
+    "inspect-relation",
+    "follow-destination",
+    "back",
+    "stationary-selection",
+    "focus",
+    "reset",
+    "keyboard-zoom"
+  ],
+  "mapSha256": "d4ebc87176f5d0603d67bdecc522e24e565271b304826d9429f3564495403f60",
+  "path": "C:\\Users\\Nekovih\\dev\\Cat Girl Graph Explorer\\out\\Semantic-Release-software\\pixie.dll",
+  "runtime": {
+    "architecture": "x64",
+    "cApiVersion": 29,
+    "capabilities": {
+      "candidateAuthoring": true,
+      "moduleLoading": true,
+      "nativeAutomation": false
+    },
+    "capabilityBits": 5,
+    "compilerId": "MSVC",
+    "compilerVersion": "19.51.36260.0",
+    "configuration": "Release",
+    "cppStandard": 20,
+    "cpuFeatures": [
+      "avx2",
+      "fma",
+      "f16c"
+    ],
+    "crt": "MD",
+    "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+    "distributionClass": "public",
+    "exceptions": true,
+    "iteratorDebugLevel": 0,
+    "moduleIdentityContract": 1,
+    "msvcFullVersion": 195136260,
+    "platform": "windows",
+    "productVersion": "0.6.0.0",
+    "profile": "authoring",
+    "rtti": true,
+    "schemaVersion": 1,
+    "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+    "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "stlUpdate": 202604,
+    "stlVersion": 145,
+    "windowsSdkVersion": "10.0.26100.0"
+  },
+  "states": [
+    {
+      "action": "Open the semantic overview",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "01_overview.png"
+    },
+    {
+      "action": "Expand Hair and open Color",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "05_01_hair_subdomain.png",
+      "macro": "hair",
+      "subdomain": "color"
+    },
+    {
+      "action": "Select the hairDyeColor axis",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "02_hair_expanded.png",
+      "id": "catalog#/k:vars/k:hairDyeColor",
+      "macro": "hair",
+      "source": "catalog.json#/vars/hairDyeColor",
+      "subdomain": "color"
+    },
+    {
+      "action": "Select the canonical beige option with the camera stationary",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "05_02_hair_option.png",
+      "id": "catalog#/k:lists/k:colors/id:beige",
+      "macro": "hair",
+      "source": "catalog.json#/lists/colors/0",
+      "subdomain": "color"
+    },
+    {
+      "action": "Return to the axis and follow its shared colors domain",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "05_03_shared_colors.png",
+      "id": "catalog#/k:lists/k:colors",
+      "macro": "vocabulary",
+      "source": "catalog.json#/lists/colors",
+      "subdomain": "colors"
+    },
+    {
+      "action": "Open Hood > Up > en and inspect the lexical condition",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "03_outfit_cat_condition.png",
+      "id": "outfits#/k:props/k:hood/k:options/id:up/k:en",
+      "macro": "garment_props",
+      "relation": {
+        "from": "outfits#/k:props/k:hood/k:options/id:up/k:en",
+        "index": 5305,
+        "qualifier": "trait:cat",
+        "to": "catalog#/k:vars/k:species",
+        "type": "template-condition"
+      },
+      "source": "outfits.json#/props/hood/options/1/en",
+      "subdomain": "wear_position"
+    },
+    {
+      "action": "Follow To to the canonical species axis without moving the camera",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "05_04_relation_destination.png",
+      "id": "catalog#/k:vars/k:species",
+      "macro": "identity",
+      "source": "catalog.json#/vars/species",
+      "subdomain": "species"
+    },
+    {
+      "action": "Return to the outfit condition with its highlighted relation",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "05_05_relation_return.png",
+      "id": "outfits#/k:props/k:hood/k:options/id:up/k:en",
+      "macro": "garment_props",
+      "relation": {
+        "from": "outfits#/k:props/k:hood/k:options/id:up/k:en",
+        "index": 5305,
+        "qualifier": "trait:cat",
+        "to": "catalog#/k:vars/k:species",
+        "type": "template-condition"
+      },
+      "source": "outfits.json#/props/hood/options/1/en",
+      "subdomain": "wear_position"
+    },
+    {
+      "action": "Open the ombro pose field and inspect its lexical condition",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "04_prefab_cat_condition.png",
+      "id": "prefabs#/k:prefabs/id:ombro/k:pose",
+      "macro": "acting",
+      "relation": {
+        "from": "prefabs#/k:prefabs/id:ombro/k:pose",
+        "index": 5697,
+        "qualifier": "trait:cat",
+        "to": "catalog#/k:vars/k:species",
+        "type": "template-condition"
+      },
+      "source": "prefabs.json#/prefabs/3/pose",
+      "subdomain": "pose_preset"
+    },
+    {
+      "action": "Press the visible Focus control to reframe the selected source",
+      "cameraPosition": [
+        9.649056904562288,
+        17.135969782771156,
+        32.060540445915066
+      ],
+      "file": "05_06_explicit_focus.png",
+      "id": "prefabs#/k:prefabs/id:ombro/k:pose",
+      "macro": "acting",
+      "relation": {
+        "from": "prefabs#/k:prefabs/id:ombro/k:pose",
+        "index": 5697,
+        "qualifier": "trait:cat",
+        "to": "catalog#/k:vars/k:species",
+        "type": "template-condition"
+      },
+      "source": "prefabs.json#/prefabs/3/pose",
+      "subdomain": "pose_preset"
+    },
+    {
+      "action": "Press Home to restore the overview camera",
+      "cameraPosition": [
+        9.426853159316813,
+        10.428938579531607,
+        93.95409346918865
+      ],
+      "file": "05_07_overview_reset.png"
+    }
+  ],
+  "status": "passed",
+  "window": {
+    "dpi": 96,
+    "framebuffer": [
+      1912,
+      829
+    ],
+    "maximized": true,
+    "visible": true
+  }
+}
