@@ -8,29 +8,23 @@
 #include <charconv>
 #include <cstdlib>
 #include <fstream>
+#include <ranges>
 #include <stdexcept>
 
 namespace explorer {
 namespace {
-constexpr int PanelTop = 221;
-constexpr int RowHeight = 21;
-const pxColorRgba Ink{225, 235, 243};
-const pxColorRgba Muted{146, 164, 186};
-const pxColorRgba Accent{121, 221, 217};
-const pxColorRgba Highlight{252, 214, 128};
-const std::array<pxColorRgba, 3> DomainLabel{{{95, 221, 212}, {240, 168, 109}, {176, 154, 247}}};
-const std::array<pxVec3f, 3> DomainMesh{{{0.16f, 0.73f, 0.67f},
-                                        {0.86f, 0.44f, 0.22f},
-                                        {0.46f, 0.29f, 0.82f}}};
-constexpr int RootMesh = 3, StructuralMesh = 4, RelationMesh = 5, FirstVolumeMesh = 6;
+const pxColorRgba Ink{231, 238, 248};
+const pxColorRgba Muted{160, 176, 198};
+const pxColorRgba Accent{120, 224, 221};
+const pxColorRgba Highlight{255, 211, 118};
+const std::array<pxColorRgba, 8> RegionColors{{
+    {119, 217, 211}, {188, 163, 252}, {135, 199, 255}, {137, 223, 179},
+    {252, 190, 121}, {250, 155, 166}, {248, 170, 228}, {180, 205, 148}
+}};
 
-int Domain(std::string_view source) {
-    if (source == "catalog") return 0;
-    if (source == "outfits") return 1;
-    if (source == "prefabs") return 2;
-    return RootMesh;
+pxVec3f ToMeshColor(pxColorRgba color) {
+    return {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
 }
-
 void Face(pixie::Mesh3D& mesh, pxVec3 a, pxVec3 b, pxVec3 c) {
     const auto normal = pxVec3f(glm::normalize(glm::cross(b - a, c - a)));
     const auto index = static_cast<std::uint32_t>(mesh.vertices.size());
@@ -90,10 +84,13 @@ pixie::MeshDraw3D DrawMesh(const pixie::MeshBuffer3D& mesh, pxVec3f color) {
 }
 
 std::string Title(const Node& node) {
-    if (node.source == "catalog" && node.kind == "domain") return "Catalog";
-    if (node.source == "outfits" && node.kind == "domain") return "Outfits";
-    if (node.source == "prefabs" && node.kind == "domain") return "Prefabs";
+    if (node.kind == "domain") return node.source + ".json";
+    if (node.kind == "property" && node.label.size() > 36) return node.pointer;
     return node.label;
+}
+
+std::string SourceLocation(const Node& node) {
+    return node.source.empty() ? "Synthetic dataset root" : node.source + ".json#" + node.pointer;
 }
 
 std::string Weight(double weight) {
@@ -132,15 +129,21 @@ std::vector<std::string_view> Wrap(pixie::Font& font, std::string_view text, int
 }
 }
 
-int PanelWidth(int framebufferWidth) {
-    return std::clamp(framebufferWidth / 3, 282, 398);
+int PanelWidth(int width) {
+    return std::clamp(width * 31 / 100, 300, 475);
 }
 
-Renderer::Renderer(const Graph& graph, const std::vector<Placement>& layout)
-    : graph_(graph), layout_(layout),
-      summary_(std::to_string(graph.nodes.size()) + " vertices  /  " +
-               std::to_string(graph.edges.size()) + " edges  /  " +
-               std::to_string(graph.dimensions.size()) + " dimensions") {
+pxColorRgba RelationColor(std::string_view type) {
+    if (type == "template-condition") return {252, 186, 93};
+    if (type == "default" || type == "prefab-default" || type == "fixed") return {111, 223, 179};
+    if (type == "requires-theme" || type == "allows-value") return {212, 157, 239};
+    if (type == "template-input" || type == "piece-template-property") return {119, 189, 245};
+    if (type == "uses-list") return {123, 226, 224};
+    if (type == "removes-property") return {252, 145, 159};
+    return {179, 197, 222};
+}
+
+Renderer::Renderer(const Graph& graph, const SemanticMap& map) : graph_(graph), map_(map) {
     std::string error;
     const auto* windowsRoot = std::getenv("WINDIR");
     if (!windowsRoot) throw std::runtime_error("Cannot locate the Windows font directory");
@@ -149,33 +152,37 @@ Renderer::Renderer(const Graph& graph, const std::vector<Placement>& layout)
     if (!meshRenderer_.Create(256) || !shapes_.Create() || !sprites_.Create()) {
         throw std::runtime_error("Cannot create the Pixie rendering passes");
     }
-    std::array<pixie::Mesh3D, 10> batch;
-    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
-        const auto domain = Domain(graph.At(vertex).source);
-        const auto& place = layout[vertex];
-        Marker(batch[domain], place.position, place.radius);
-        if (graph.At(vertex).depth <= 2 && domain < RootMesh && !graph.At(vertex).children.empty()) {
-            Outline(batch[FirstVolumeMesh + domain], place.volume, graph.At(vertex).depth == 1 ? 0.10 : 0.035);
+
+    for (std::size_t index = 0; index < map_.Macros().size(); ++index) {
+        const auto& region = map_.Macros()[index];
+        const auto baseColor = ToMeshColor(RegionColors[index]);
+        const auto box = region.placement.volume;
+        const auto lower = box.low, upper = box.high;
+        pixie::Mesh3D panel;
+        Face(panel, lower, {upper.x, lower.y, lower.z}, {upper.x, upper.y, lower.z});
+        Face(panel, lower, {upper.x, upper.y, lower.z}, {lower.x, upper.y, lower.z});
+        auto& surface = regionMeshes_[index * 2];
+        if (!surface.Create(panel)) throw std::runtime_error("Cannot upload a macro region surface");
+        draws_.push_back(DrawMesh(surface, baseColor * 0.093f + pxVec3f(0.012f, 0.021f, 0.032f)));
+
+        pixie::Mesh3D markers;
+        Outline(markers, box, 0.045);
+        for (const auto& group : region.groups) {
+            for (std::size_t i = 0; i < group.anchors.size(); ++i) {
+                const auto& place = map_.Place(group.anchors[i]);
+                Marker(markers, place.position, place.radius);
+                if (i != 0) Beam(markers, map_.Place(group.anchors[i - 1]).position, place.position, 0.041);
+            }
         }
-    }
-    for (const auto& edge : graph.edges) {
-        const auto structural = edge.type == "contains";
-        Beam(batch[structural ? StructuralMesh : RelationMesh], layout[edge.from].position,
-             layout[edge.to].position, structural ? 0.043 : 0.026);
-    }
-    const std::array<pxVec3f, 10> colors{{DomainMesh[0], DomainMesh[1], DomainMesh[2],
-        {0.65f, 0.76f, 0.87f}, {0.048f, 0.090f, 0.15f}, {0.13f, 0.085f, 0.19f},
-        DomainMesh[0] * 0.39f, DomainMesh[1] * 0.39f, DomainMesh[2] * 0.39f, {0.0f, 0.0f, 0.0f}}};
-    for (std::size_t i = 0; i < batch.size(); ++i) {
-        if (batch[i].triangles.empty()) continue;
-        if (!meshes_[i].Create(batch[i])) throw std::runtime_error("Cannot upload a graph batch");
-        draws_.push_back(DrawMesh(meshes_[i], colors[i]));
+        auto& topology = regionMeshes_[index * 2 + 1];
+        if (!topology.Create(markers)) throw std::runtime_error("Cannot upload a macro region batch");
+        draws_.push_back(DrawMesh(topology, baseColor * 0.67f));
     }
 }
 
 Renderer::~Renderer() {
-    selectionVolume_.Destroy();
-    for (auto& mesh : meshes_) mesh.Destroy();
+    relationMesh_.Destroy();
+    for (auto& mesh : regionMeshes_) mesh.Destroy();
     text_.Destroy();
     sprites_.Destroy();
     shapes_.Destroy();
@@ -190,145 +197,305 @@ void Renderer::Rect(double x, double y, double width, double height, pxColorRgba
     shapes_.Submit(pixie::ShapeKind::Quad, shape);
 }
 
-void Renderer::Label(std::string_view string, double x, double y, int size, pxColorRgba color) {
-    text_.SubmitPixels(sprites_, *font_, string, {x, y}, size, color);
+void Renderer::Label(std::string_view text, double x, double y, int size, pxColorRgba color) {
+    text_.SubmitPixels(sprites_, *font_, text, {x, y}, size, color);
 }
 
-void Renderer::LayoutInspector(std::optional<Vertex> selected, int width) {
+void Renderer::Ring(pxPoint point, float radius, pxColorRgba color) {
+    pixie::ShapeInstance ring;
+    ring.position = {static_cast<float>(point.x), static_cast<float>(point.y)};
+    ring.scale = {radius, radius};
+    ring.color = color;
+    shapes_.Submit(pixie::ShapeKind::Ring, ring);
+}
+
+void Renderer::Button(std::string_view label, double x, double y, double width, Action action, bool enabled) {
+    Rect(x, y, width, 29, enabled ? pxColorRgba{31, 47, 65} : pxColorRgba{20, 29, 42});
+    Label(label, x + 10, y + 4, 14, enabled ? Ink : Muted);
+    if (enabled) hits_.push_back({x, y, width, 29, action});
+}
+
+void Renderer::BuildPanel(const BrowseView& view, int width) {
     rows_.clear();
-    if (!selected) return;
-    const auto& node = graph_.At(*selected);
-    const auto add = [&](std::string_view value, pxColorRgba color, std::optional<Vertex> target = {}) {
-        for (const auto line : Wrap(*font_, value, std::max(60, width - 48))) {
-            rows_.push_back({std::string(line), color, target});
+    const auto add = [&](std::string_view value, pxColorRgba color, std::optional<Action> action = {}, bool heading = false) {
+        for (const auto line : Wrap(*font_, value, std::max(65, width - 54))) {
+            rows_.push_back({std::string(line), color, action, heading});
         }
     };
-    add(Title(node), Ink);
-    add(node.kind + "  /  " + node.type + "  /  depth " + std::to_string(node.depth), Accent);
-    add("Vertex ID", Muted);
-    add(node.id, Ink);
-    if (!node.sourceId.empty()) add("Source ID  " + node.sourceId, Ink);
-    if (!node.source.empty()) add("Source  " + node.source + ".json" + node.pointer, Ink);
-    if (!node.group.empty()) add("Group  " + node.group, Ink);
-    if (node.type != "object" && node.type != "array" && node.type != "root") {
-        add("Value", Muted);
-        add(node.value.empty() ? "\"\"" : node.value, Ink);
-    }
-    for (const auto& axis : graph_.dimensions) {
-        if (axis.axis != *selected) continue;
-        add("Dimension  " + axis.name, Accent);
-        add(std::to_string(axis.cardinality) + " unique IDs  /  " +
-            std::to_string(axis.declarations) + " declarations", Ink);
-        if (axis.multiple) add("Multiple selections", Muted);
-        if (axis.customEntries) add("Custom entries supported", Muted);
-    }
-    if (node.parent) add("Parent  " + Title(graph_.At(*node.parent)), Highlight, node.parent);
-    if (!node.children.empty()) add("Children  " + std::to_string(node.children.size()), Muted);
-    for (const auto child : node.children) add(">  " + Title(graph_.At(child)), Accent, child);
-    if (!node.relations.empty()) add("Declared connections  " + std::to_string(node.relations.size()), Muted);
-    for (const auto relation : node.relations) {
-        const auto& edge = graph_.edges[relation];
-        const auto other = edge.from == *selected ? edge.to : edge.from;
-        add((edge.from == *selected ? "> " : "< ") + edge.type +
-            " [" + Weight(edge.weight) + "]  " + Title(graph_.At(other)), Accent, other);
-        if (!edge.qualifier.empty()) add(edge.qualifier, Muted);
-    }
-}
-
-std::optional<Vertex> Renderer::InspectorTarget(double y, int scroll) const {
-    if (y < PanelTop) return std::nullopt;
-    const auto index = static_cast<std::size_t>((y - PanelTop) / RowHeight) + scroll;
-    return index < rows_.size() ? rows_[index].target : std::nullopt;
-}
-
-int Renderer::ScrollLimit(int height) const {
-    return std::max(0, static_cast<int>(rows_.size()) - std::max(1, (height - PanelTop - 16) / RowHeight));
-}
-
-void Renderer::DrawInspector(const Selection& selection, pixie::FramebufferSize size) {
-    const auto panel = PanelWidth(size.width);
-    const auto left = size.width - panel;
-    Rect(left, 0, panel, size.height, {15, 23, 35});
-    Rect(left, 0, 1, size.height, {55, 74, 96});
-    Rect(left + 24, 31, 32, 3, Accent);
-    Label("Cat Girl Graph Explorer", left + 24, 47, 25, Ink);
-    Label(summary_, left + 24, 85, 14, Muted);
-    for (int i = 0; i < 3; ++i) {
-        const auto x = left + 25 + i * (panel - 44) / 3;
-        Rect(x, 119, 7, 7, DomainLabel[i]);
-        Label(std::array{"Catalog", "Outfits", "Prefabs"}[i], x + 12, 114, 14, Ink);
-    }
-    Rect(left + 24, 149, panel - 48, 1, {49, 65, 84});
-    Label("Vertex inspector", left + 24, 169, 21, Ink);
-    if (!selection.Current()) {
-        Label("Select a vertex in the viewport.", left + 24, PanelTop, 15, Muted);
-        Label("1  Catalog   2  Outfits   3  Prefabs", left + 24, PanelTop + 31, 14, Accent);
+    const auto section = [&](std::string_view text) { add(text, Muted, {}, true); };
+    const auto vertex = [&](std::string text, Vertex target, pxColorRgba color = Accent) {
+        add(text, color, Action{ActionKind::Select, target});
+    };
+    const SemanticMacro* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
+    if (view.node == NoItem) {
+        if (!macro) {
+            section("MACRODOMAINS");
+            for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
+                const auto& region = map_.Macros()[i];
+                add(region.label, RegionColors[i], Action{ActionKind::Macro, i});
+            }
+            section("SOURCE STRUCTURE");
+            add("Browse the original JSON hierarchy", Accent, Action{ActionKind::Raw});
+            section("RELATION TYPES");
+            for (auto type : {"template-condition", "default", "requires-theme", "template-input", "uses-list", "removes-property"}) {
+                add(type, RelationColor(type));
+            }
+            return;
+        }
+        section("SUBDOMAINS");
+        for (std::size_t i = 0; i < macro->groups.size(); ++i) {
+            const auto& group = macro->groups[i];
+            add(group.label + "  /  " + std::to_string(group.anchors.size()), i == view.group ? Highlight : Accent,
+                Action{ActionKind::Group, i});
+            if (i != view.group) continue;
+            for (const auto anchor : group.anchors) {
+                vertex("    " + map_.Anchor(anchor)->label + "  /  " + graph_.At(anchor).label, anchor);
+            }
+        }
         return;
     }
-    const auto scroll = std::min(selection.Scroll(), ScrollLimit(size.height));
-    for (int row = scroll, y = PanelTop; row < static_cast<int>(rows_.size()) && y + RowHeight < size.height;
-         ++row, y += RowHeight) {
-        if (rows_[row].target) Rect(left + 18, y - 2, panel - 36, RowHeight - 1, {20, 34, 49});
-        Label(rows_[row].text, left + 24, y, 14, rows_[row].color);
+
+    const auto& selected = graph_.At(view.node);
+    const auto* anchor = map_.Anchor(view.node);
+    const auto relationRow = [&](std::size_t index) {
+        const auto& edge = graph_.edges[index];
+        const bool incoming = edge.to == view.node && edge.from != view.node;
+        const auto other = incoming ? edge.from : edge.to;
+        add(edge.type + (incoming ? "  <  " : "  >  ") + Title(graph_.At(other)), RelationColor(edge.type),
+            Action{ActionKind::Relation, index});
+    };
+
+    section("GRAPH ID");
+    add(selected.id, Ink);
+    if (!selected.source.empty()) {
+        section("JSON ORIGIN");
+        add(SourceLocation(selected), Ink);
+    }
+    if (view.relation != NoItem) {
+        const auto& edge = graph_.edges.at(view.relation);
+        const auto& from = graph_.At(edge.from);
+        const auto& to = graph_.At(edge.to);
+        section("RELATION");
+        add(edge.type, RelationColor(edge.type), {}, true);
+        vertex("From  /  " + Title(from), edge.from);
+        add(from.id, Ink);
+        vertex("To  /  " + Title(to), edge.to, RelationColor(edge.type));
+        add(to.id, Ink);
+        add("Qualifier  " + (edge.qualifier.empty() ? std::string("(empty)") : edge.qualifier), Highlight);
+        add("Weight  " + Weight(edge.weight) + "  /  uniform", Muted);
+        section("PROVENANCE");
+        add(SourceLocation(from), Ink);
+        if (edge.type == "template-condition") add("Lexical marker [cat:  /  branch truth unevaluated", Muted);
+    }
+
+    if (anchor) {
+        const auto* domain = map_.Anchor(anchor->domain);
+        if (domain && (graph_.At(domain->vertex).pointer == "/lists/colors" || graph_.At(domain->vertex).pointer == "/lists/patterns")) {
+            section("SHARED DOMAIN");
+            if (anchor->domain == view.node) add(Title(graph_.At(anchor->domain)) + "  /  canonical domain", Accent);
+            else vertex(Title(graph_.At(anchor->domain)) + "  /  canonical reference", anchor->domain);
+            add(graph_.At(anchor->domain).id, Ink);
+        }
+        section("OPTIONS  /  " + std::to_string(anchor->options.size()));
+        for (const auto option : anchor->options) vertex(Title(graph_.At(option)), option);
+    }
+    if (view.relation == NoItem && !selected.relations.empty()) {
+        section("RELATIONS  /  " + std::to_string(selected.relations.size()));
+        for (const auto index : selected.relations) relationRow(index);
+    }
+    if (selected.type != "array" && selected.type != "object" && selected.type != "root") {
+        section("SOURCE VALUE  /  " + selected.type);
+        add(selected.value.empty() ? "\"\"" : selected.value, Ink);
+    }
+    section("ORIGINAL STRUCTURE");
+    if (selected.parent) vertex("Parent  /  " + Title(graph_.At(*selected.parent)), *selected.parent, Highlight);
+    for (const auto child : selected.children) vertex(Title(graph_.At(child)), child);
+    bool childHeading = false;
+    for (const auto child : selected.children) {
+        for (const auto index : graph_.At(child).relations) {
+            if (graph_.edges[index].from != child) continue;
+            if (!childHeading) {
+                section("RELATIONS DECLARED BY SOURCE FIELDS");
+                childHeading = true;
+            }
+            relationRow(index);
+        }
     }
 }
 
-void Renderer::Draw(const Navigation& navigation, const Selection& selection, pixie::FramebufferSize size) {
+std::optional<Action> Renderer::Target(pxPoint point) const {
+    for (const auto& hit : std::views::reverse(hits_)) {
+        if (point.x >= hit.x && point.x < hit.x + hit.width && point.y >= hit.y && point.y < hit.y + hit.height) {
+            return hit.action;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<pxPoint> Renderer::ControlPoint(Action action) const {
+    for (const auto& hit : std::views::reverse(hits_)) {
+        if (hit.action == action) return pxPoint{hit.x + hit.width / 2, hit.y + hit.height / 2};
+    }
+    return std::nullopt;
+}
+
+void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size) {
+    constexpr int panelTop = 151;
+    constexpr int rowHeight = 22;
+    const auto panel = PanelWidth(size.width);
+    const auto left = size.width - panel;
+    Rect(left, 0, panel, size.height, {18, 26, 39});
+    Rect(left, 0, 1, size.height, {48, 63, 82});
+    Button("Back", left + 20, 22, 63, {ActionKind::Back}, browser.CanGoBack());
+    Button("Overview", left + 89, 22, 89, {ActionKind::Overview});
+    Button("Source tree", left + 184, 22, 103, {ActionKind::Raw});
+    const auto& view = browser.View();
+    const auto nodeValid = view.node != NoItem;
+    const auto* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
+    const auto title = nodeValid ? Title(graph_.At(view.node)) : macro ? macro->label : "Semantic explorer";
+    const auto accent = macro ? RegionColors[view.macro] : Accent;
+    // Large source strings belong to the value section rather than the panel heading.
+    Label(nodeValid && title.size() > 38 ? graph_.At(view.node).kind + " inspector" : title, left + 22, 67, 24, Ink);
+    if (nodeValid && view.axis != NoItem && view.axis != view.node) {
+        const auto& axis = graph_.At(view.axis);
+        const auto text = "Axis  /  " + Title(axis);
+        Label(text, left + 23, 106, 14, accent);
+        hits_.push_back({static_cast<double>(left + 22), 102, static_cast<double>(panel - 44), 22, {ActionKind::Select, view.axis}});
+    } else if (nodeValid && macro) {
+        Label(macro->label + "  /  " + macro->groups[view.group].label, left + 23, 106, 14, accent);
+    } else if (macro) {
+        Label("Choose a subdomain to reveal its axes", left + 23, 106, 14, accent);
+    } else {
+        Label(nodeValid ? "Original JSON hierarchy" : "Browse by meaning or inspect the source tree", left + 23, 106, 14, accent);
+    }
+    Rect(left + 21, 137, panel - 42, 1, {48, 63, 82});
+    const auto visible = std::max(1, (size.height - panelTop - 13) / rowHeight);
+    scrollLimit_ = std::max(0, static_cast<int>(rows_.size()) - visible);
+    const auto scroll = std::min(browser.Scroll(), scrollLimit_);
+    for (auto row = scroll; row < std::min(scroll + visible, static_cast<int>(rows_.size())); ++row) {
+        const auto y = panelTop + (row - scroll) * rowHeight;
+        const auto& info = rows_[row];
+        if (info.action) {
+            Rect(left + 17, y - 1, panel - 34, rowHeight - 2, {27, 39, 55});
+            hits_.push_back({static_cast<double>(left + 17), static_cast<double>(y - 1),
+                             static_cast<double>(panel - 34), rowHeight - 2, *info.action});
+        }
+        Label(info.text, left + 22, y, info.heading ? 13 : 14, info.color);
+    }
+    if (scrollLimit_ > 0) {
+        const auto track = visible * rowHeight;
+        const auto thumb = std::max(16.0, static_cast<double>(track) * visible / rows_.size());
+        Rect(size.width - 7, panelTop, 2, track, {42, 56, 74});
+        Rect(size.width - 7, panelTop + (track - thumb) * scroll / scrollLimit_, 2, thumb, accent);
+    }
+}
+
+void Renderer::DrawMapLabels(const Navigation& navigation, const BrowseView& view, pixie::FramebufferSize size) {
+    const auto viewport = navigation.Camera().Viewport();
+    const auto project = [&](pxVec3 point) -> std::optional<pxPoint> {
+        const auto position = navigation.Camera().WorldToScreen(point);
+        if (position && position->pixel.x > 6 && position->pixel.x < viewport.width - 6 &&
+            position->pixel.y > 118 && position->pixel.y < size.height - 61) return position->pixel;
+        return std::nullopt;
+    };
+    for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
+        const auto& region = map_.Macros()[i];
+        const auto& volume = region.placement.volume;
+        const auto pixel = project({region.placement.position.x, volume.high.y - 2.1, volume.high.z});
+        if (!pixel) continue;
+        const auto width = font_->Measure(region.label, 15).x + 19;
+        const auto x = std::clamp(pixel->x - width / 2, 5.0, std::max(5.0, viewport.width - width - 5));
+        const auto y = pixel->y - 9;
+        Rect(x, y, width, 23, i == view.macro ? pxColorRgba{38, 53, 73} : pxColorRgba{15, 24, 37});
+        Label(region.label, x + 9, y + 2, 15, RegionColors[i]);
+        hits_.push_back({x, y, width, 23, {ActionKind::Macro, i}});
+    }
+
+    if (view.macro != NoItem) {
+        const auto& region = map_.Macros()[view.macro];
+        for (std::size_t group = 0; group < region.groups.size(); ++group) {
+            if (view.group != NoItem && view.group != group) continue;
+            for (const auto vertex : region.groups[group].anchors) {
+                if (const auto pixel = project(map_.Place(vertex).position)) {
+                    Ring(*pixel, 6, RegionColors[view.macro]);
+                    hits_.push_back({pixel->x - 10, pixel->y - 10, 20, 20, {ActionKind::Select, vertex}});
+                }
+            }
+        }
+    }
+    if (view.node != NoItem) {
+        if (const auto pixel = project(map_.Place(view.node).position)) Ring(*pixel, 11, Highlight);
+    }
+    if (view.relation != NoItem) {
+        const auto& edge = graph_.edges.at(view.relation);
+        const auto color = RelationColor(edge.type);
+        for (const auto endpoint : {edge.from, edge.to}) {
+            if (const auto point = project(map_.Place(endpoint).position)) {
+                Ring(*point, 10, color);
+                hits_.push_back({point->x - 10, point->y - 10, 20, 20, {ActionKind::Select, endpoint}});
+            }
+        }
+        Rect(19, size.height - 96, font_->Measure(edge.type, 16).x + 28, 31, {30, 38, 51});
+        Label(edge.type, 33, size.height - 92, 16, color);
+    }
+}
+
+void Renderer::UpdateOverlay(const BrowseView& view) {
+    relationMesh_.Destroy();
+    if (view.relation == NoItem) return;
+    const auto& edge = graph_.edges.at(view.relation);
+    const auto from = map_.Place(edge.from).position;
+    const auto to = map_.Place(edge.to).position;
+    auto apex = (from + to) * 0.5;
+    apex.y += 4.2;
+    apex.z += 8.5;
+    pixie::Mesh3D highlight;
+    Beam(highlight, from, apex, 0.17);
+    Beam(highlight, apex, to, 0.17);
+    if (!relationMesh_.Create(highlight)) throw std::runtime_error("Cannot upload a selected relation");
+}
+
+void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size) {
     const auto viewport = navigation.Camera().Viewport();
     const auto panel = PanelWidth(size.width);
-    if (selection.Current() != previousSelection_ || panel != previousPanelWidth_) {
-        LayoutInspector(selection.Current(), panel);
-        selectionVolume_.Destroy();
-        if (selection.Current() && !graph_.At(*selection.Current()).children.empty()) {
-            pixie::Mesh3D box;
-            Outline(box, layout_[*selection.Current()].volume, 0.047);
-            if (!selectionVolume_.Create(box)) throw std::runtime_error("Cannot upload selected volume");
-        }
-        previousSelection_ = selection.Current();
-        previousPanelWidth_ = panel;
+    const auto& view = browser.View();
+    if (view != previousView_ || panel != previousWidth_) {
+        BuildPanel(view, panel);
+        if (!previousView_ || previousView_->relation != view.relation) UpdateOverlay(view);
+        previousView_ = view;
+        previousWidth_ = panel;
     }
+    hits_.clear();
     glViewport(0, 0, viewport.width, viewport.height);
-    glClearColor(0.029f, 0.045f, 0.070f, 1.0f);
+    glClearColor(0.038f, 0.058f, 0.084f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    const auto view = navigation.Camera().MakeView();
-    if (!meshRenderer_.Draw(view, draws_)) throw std::runtime_error("Pixie rejected the graph mesh pass");
-    if (selectionVolume_.IsValid()) {
-        const auto outline = DrawMesh(selectionVolume_, {0.86f, 0.58f, 0.22f});
-        if (!meshRenderer_.Draw(view, std::span(&outline, 1))) throw std::runtime_error("Pixie rejected the selection pass");
+    if (!meshRenderer_.Draw(navigation.Camera().MakeView(), draws_)) {
+        throw std::runtime_error("Pixie rejected the semantic region pass");
     }
+    if (relationMesh_.IsValid()) {
+        const auto draw = DrawMesh(relationMesh_, ToMeshColor(RelationColor(graph_.edges.at(view.relation).type)));
+        if (!meshRenderer_.Draw(navigation.Camera().MakeView(), std::span(&draw, 1))) {
+            throw std::runtime_error("Pixie rejected the relation highlight");
+        }
+    }
+
     glViewport(0, 0, size.width, size.height);
     glDisable(GL_DEPTH_TEST);
     const pixie::View screen(pxMat4(1.0),
         glm::ortho(0.0, static_cast<double>(size.width), static_cast<double>(size.height), 0.0, -1.0, 1.0), size);
-
-    for (const auto root : graph_.At(graph_.root).children) {
-        const auto& volume = layout_[root].volume;
-        auto anchor = volume.Center();
-        anchor.y = volume.high.y;
-        const auto projection = navigation.Camera().WorldToScreen(anchor);
-        if (projection && projection->pixel.x > 10 && projection->pixel.x < viewport.width - 85 &&
-            projection->pixel.y > 38 && projection->pixel.y < size.height - 80) {
-            const auto title = Title(graph_.At(root));
-            const auto px = projection->pixel.x + 9, py = projection->pixel.y - 22;
-            Rect(px - 5, py - 2, font_->Measure(title, 17).x + 10, 23, {12, 21, 33, 238});
-            Label(title, px, py, 17, DomainLabel[Domain(graph_.At(root).source)]);
-        }
+    DrawMapLabels(navigation, view, size);
+    Rect(0, 0, viewport.width, 109, {14, 22, 34});
+    Rect(0, 108, viewport.width, 1, {44, 57, 75});
+    Label("Cat Girl Graph Explorer", 22, 20, 29, Ink);
+    Label(std::to_string(graph_.nodes.size()) + " nodes  /  " + std::to_string(graph_.edges.size()) +
+          " edges  /  " + std::to_string(graph_.dimensions.size()) + " dimensions", 24, 65, 15, Muted);
+    if (view.node != NoItem || view.macro != NoItem) {
+        Button("Focus  F", viewport.width - 107, 31, 87, {ActionKind::Focus});
     }
-    if (selection.Current()) {
-        const auto projection = navigation.Camera().WorldToScreen(layout_[*selection.Current()].position);
-        if (projection && projection->pixel.x > 0 && projection->pixel.x < viewport.width &&
-            projection->pixel.y > 0 && projection->pixel.y < size.height) {
-            pixie::ShapeInstance ring;
-            ring.position = {static_cast<float>(projection->pixel.x), static_cast<float>(projection->pixel.y)};
-            ring.scale = {10.0f, 10.0f};
-            ring.color = Highlight;
-            shapes_.Submit(pixie::ShapeKind::Ring, ring);
-        }
-    }
-    Rect(0, size.height - 54, viewport.width, 54, {12, 20, 31, 245});
-    Label("Left click  Select   /   Right drag  Rotate   /   Middle drag  Pan   /   Wheel or W/S  Zoom", 18, size.height - 46, 14, Ink);
-    Label("A/D/Q/E  Move   /   Shift+W/S  Fly   /   F  Focus   /   Home  Reset   /   Arrows  Traverse", 18, size.height - 24, 14, Muted);
-    DrawInspector(selection, size);
+    Rect(0, size.height - 47, viewport.width, 47, {14, 22, 34});
+    Label("Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
+          21, size.height - 33, 14, Muted);
+    DrawPanel(browser, size);
     shapes_.Flush(screen);
     sprites_.Flush(screen);
 }

@@ -21,7 +21,7 @@ private:
 
     pixie::Camera3D camera_;
     pxVec3 target_{0.0};
-    double yaw_ = 0.11, pitch_ = 0.24, distance_ = 141.0;
+    double yaw_ = 0.10, pitch_ = 0.11, distance_ = 141.0;
     bool overview_ = true;
 };
 

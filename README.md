@@ -13,7 +13,7 @@ pwsh -File .\tools\Build.ps1
 .\build\build\explorer\CatGirlGraphExplorer.exe
 ```
 
-The build script resolves the active VAW baseline and configures the independently registered SDK consumer. Pass -VawLauncher if the canonical launcher is installed somewhere other than the sibling VAW workspace. The executable folder contains its staged runtime and normalized dataset. Keep that folder together when moving the app locally.
+The build script resolves the active VAW baseline and configures the independently registered SDK consumer. Pass -VawLauncher if the canonical launcher is installed somewhere other than the sibling VAW workspace. The executable folder contains its staged runtime, normalized dataset, and semantic map. Keep that folder together when moving the app locally.
 
 ## Windows RDP
 
@@ -25,7 +25,7 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 
 | Control | Action |
 | --- | --- |
-| Left click in the viewport | Select the frontmost vertex under the cursor |
+| Click a macro title, highlighted axis, or inspector row | Open the indicated semantic location |
 | Right drag | Rotate around the camera target |
 | Middle drag | Pan the view |
 | Mouse wheel in the viewport | Zoom |
@@ -34,12 +34,16 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 | Shift+W and Shift+S | Move the camera forward and backward |
 | F | Focus the selected vertex or its volume |
 | Home | Restore the overview camera |
-| 1, 2, 3 | Select Catalog, Outfits or Prefabs |
+| 1 through 8 | Expand one of the eight semantic regions |
 | Up and Down | Select the parent or first child |
-| Left and Right | Select a sibling |
+| Back or Backspace | Return to the previous semantic selection |
 | Mouse wheel over the inspector or Page Up and Page Down | Scroll the inspector |
 | Click an inspector row with a link | Select the referenced vertex |
-| Esc | Clear the selection |
+| Esc or Overview | Return to the semantic overview with the camera stationary |
+
+The inspector exposes subdomains, axes, options, declared relations, and the original source hierarchy.
+A shared option links to its canonical graph ID. Select a relation to see both endpoints and its provenance.
+Use Source tree to browse the original JSON document structure.
 
 ## Data and validation
 
@@ -50,7 +54,7 @@ py -B .\tools\normalize.py
 pwsh -File .\tools\Build.ps1 -Validate
 ```
 
-Validation passes through the governed SDK identity probe, deterministic normalization, the graph and layout tests, and a graphics run with reproducible input and timed rendering. The graphics run writes its report and two framebuffer captures into build/validation. The committed evidence records the initial dataset, input and runtime identities, test outcomes and local graphics measurements.
+Validation passes through the governed SDK identity probe, deterministic normalization, the graph and layout tests, and a graphics run through the semantic controls. The graphics smoke test writes its report into build/validation. Use the staged software executable with `--capture-semantic <directory>` to capture the same walkthrough directly from the visible OpenGL window. The original evidence at the root of evidence describes the previous audited version.
 
 See [the dataset contract](docs/data-contract.md) for graph identity and future Batch Sequencer and Batch History integration. See [the PixieEngine limits](docs/pixieengine-limitations.md) for the public SDK integration.
 

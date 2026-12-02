@@ -64,10 +64,10 @@ Graph Graph::Load(const std::filesystem::path& file) {
     for (const auto& row : document.at("dimensions")) {
         Dimension axis{graph.ids.at(row.at("vertex").get<std::string>()), row.at("name"),
                        row.at("enumeratedCardinality"), row.at("declaredChoiceCount"),
-                       row.at("multiple"), row.at("customEntries")};
+                       row.at("multiple"), row.at("customEntries"), {}};
         std::unordered_set<std::string> choices;
         for (const auto& choice : row.at("choices")) {
-            (void)graph.ids.at(choice.at("vertex").get<std::string>());
+            axis.choices.push_back(graph.ids.at(choice.at("vertex").get<std::string>()));
             choices.insert(choice.at("sourceId").get<std::string>());
         }
         if (choices.size() != axis.cardinality || row.at("choices").size() != axis.declarations ||

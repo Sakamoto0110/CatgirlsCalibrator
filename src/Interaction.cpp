@@ -1,11 +1,12 @@
 #include "Interaction.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace explorer {
-void ApplyInput(const Graph& graph, const std::vector<Placement>& layout, const Renderer& renderer,
-                Navigation& navigation, Selection& selection, const pixie::Input& input,
+void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& renderer,
+                Navigation& navigation, SemanticBrowser& browser, const pixie::Input& input,
                 pixie::FramebufferSize size, double elapsed) {
     using pixie::Key;
     using pixie::MouseButton;
@@ -20,10 +21,10 @@ void ApplyInput(const Graph& graph, const std::vector<Placement>& layout, const 
         navigation.Zoom(input.Scroll().y);
     }
     if (panel && input.Scroll().y != 0) {
-        selection.ScrollBy(-static_cast<int>(std::round(input.Scroll().y * 3)), renderer.ScrollLimit(size.height));
+        browser.ScrollBy(-static_cast<int>(std::round(input.Scroll().y * 3)), renderer.ScrollLimit());
     }
-    if (input.WasPressed(Key::PageDown)) selection.ScrollBy(12, renderer.ScrollLimit(size.height));
-    if (input.WasPressed(Key::PageUp)) selection.ScrollBy(-12, renderer.ScrollLimit(size.height));
+    if (input.WasPressed(Key::PageDown)) browser.ScrollBy(12, renderer.ScrollLimit());
+    if (input.WasPressed(Key::PageUp)) browser.ScrollBy(-12, renderer.ScrollLimit());
 
     const auto down = [&](Key key) { return static_cast<int>(input.IsDown(key)); };
     const auto seconds = std::clamp(elapsed, 0.0, 0.1);
@@ -37,34 +38,42 @@ void ApplyInput(const Graph& graph, const std::vector<Placement>& layout, const 
     }
     navigation.Move(pxVec3(down(Key::D) - down(Key::A), down(Key::E) - down(Key::Q),
                           fly ? forward : 0) * (38.0 * seconds));
-    if (input.WasPressed(Key::Home)) navigation.Reset();
-    if (input.WasPressed(Key::Escape)) selection.Clear();
-    if (input.WasPressed(Key::Up)) selection.Parent(graph);
-    if (input.WasPressed(Key::Down)) selection.Child(graph);
-    if (input.WasPressed(Key::Left)) selection.Sibling(graph, false);
-    if (input.WasPressed(Key::Right)) selection.Sibling(graph, true);
-    const std::array domainKeys{Key::Num1, Key::Num2, Key::Num3};
-    for (std::size_t i = 0; i < std::min(domainKeys.size(), graph.At(graph.root).children.size()); ++i) {
-        if (input.WasPressed(domainKeys[i])) selection.Choose(graph.At(graph.root).children[i]);
-    }
+    const auto apply = [&](Action action) {
+        if (action.kind != ActionKind::Focus) {
+            browser.Apply(map, graph, action);
+            return;
+        }
+        const auto& view = browser.View();
+        if (view.node != NoItem) {
+            const auto& place = map.Place(view.node);
+            auto focus = place;
+            focus.volume = {place.position - pxVec3(8), place.position + pxVec3(8)};
+            navigation.Focus(focus);
+        } else if (view.macro != NoItem) {
+            navigation.Focus(map.Macros().at(view.macro).placement);
+        }
+    };
 
-    const pixie::FramebufferSize graphViewport{width, size.height};
-    navigation.Update(graphViewport);
+    if (input.WasPressed(Key::Home)) {
+        navigation.Reset();
+        apply({ActionKind::Overview});
+    }
+    if (input.WasPressed(Key::Escape)) apply({ActionKind::Overview});
+    if (input.WasPressed(Key::Backspace)) apply({ActionKind::Back});
+    if (input.WasPressed(Key::F)) apply({ActionKind::Focus});
+    const auto node = browser.View().node;
+    if (node != NoItem) {
+        const auto& selected = graph.At(node);
+        if (input.WasPressed(Key::Up) && selected.parent) apply({ActionKind::Select, *selected.parent});
+        if (input.WasPressed(Key::Down) && !selected.children.empty()) apply({ActionKind::Select, selected.children.front()});
+    }
+    const std::array macroKeys{Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8};
+    for (std::size_t i = 0; i < std::min(macroKeys.size(), map.Macros().size()); ++i) {
+        if (input.WasPressed(macroKeys[i])) apply({ActionKind::Macro, i});
+    }
     if (input.WasPressed(MouseButton::Left)) {
-        if (viewport) {
-            const auto ray = navigation.Camera().ScreenRay(cursor);
-            const auto hit = ray ? Pick(layout, *ray) : std::nullopt;
-            if (hit) selection.Choose(*hit);
-            else selection.Clear();
-        }
-        if (panel) {
-            const auto target = renderer.InspectorTarget(cursor.y, selection.Scroll());
-            if (target) selection.Choose(*target);
-        }
+        if (const auto action = renderer.Target(cursor)) apply(*action);
     }
-    if (input.WasPressed(Key::F) && selection.Current()) {
-        navigation.Focus(layout[*selection.Current()]);
-        navigation.Update(graphViewport);
-    }
+    navigation.Update({width, size.height});
 }
 }  // namespace explorer

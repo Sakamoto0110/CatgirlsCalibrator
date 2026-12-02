@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Navigation.hpp"
+#include "Semantic.hpp"
 
 #include <pixie/render/2d/ShapeRenderer.hpp>
 #include <pixie/render/2d/TextRenderer.hpp>
@@ -11,41 +12,53 @@
 
 namespace explorer {
 int PanelWidth(int framebufferWidth);
-
-struct InspectorRow {
-    std::string text;
-    pxColorRgba color;
-    std::optional<Vertex> target;
-};
+pxColorRgba RelationColor(std::string_view type);
 
 class Renderer {
 public:
-    Renderer(const Graph& graph, const std::vector<Placement>& layout);
+    Renderer(const Graph& graph, const SemanticMap& map);
     ~Renderer();
-    void Draw(const Navigation& navigation, const Selection& selection, pixie::FramebufferSize size);
-    std::optional<Vertex> InspectorTarget(double y, int scroll) const;
-    int ScrollLimit(int height) const;
+    void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size);
+    std::optional<Action> Target(pxPoint point) const;
+    std::optional<pxPoint> ControlPoint(Action action) const;
+    int ScrollLimit() const { return scrollLimit_; }
 
 private:
-    void LayoutInspector(std::optional<Vertex> selected, int width);
-    void DrawInspector(const Selection& selection, pixie::FramebufferSize size);
-    void Label(std::string_view string, double x, double y, int size, pxColorRgba color);
-    void Rect(double x, double y, double w, double h, pxColorRgba color);
+    struct Row {
+        std::string text;
+        pxColorRgba color;
+        std::optional<Action> action;
+        bool heading = false;
+    };
+    struct Hit {
+        double x, y, width, height;
+        Action action;
+    };
+
+    void BuildPanel(const BrowseView& view, int width);
+    void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size);
+    void DrawMapLabels(const Navigation& camera, const BrowseView& view, pixie::FramebufferSize size);
+    void UpdateOverlay(const BrowseView& view);
+    void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
+    void Rect(double x, double y, double width, double height, pxColorRgba color);
+    void Button(std::string_view label, double x, double y, double width, Action action, bool enabled = true);
+    void Ring(pxPoint point, float radius, pxColorRgba color);
 
     const Graph& graph_;
-    const std::vector<Placement>& layout_;
+    const SemanticMap& map_;
     pixie::MeshRenderer3D meshRenderer_;
-    std::array<pixie::MeshBuffer3D, 10> meshes_;
+    std::array<pixie::MeshBuffer3D, 16> regionMeshes_;
     std::vector<pixie::MeshDraw3D> draws_;
-    pixie::MeshBuffer3D selectionVolume_;
+    pixie::MeshBuffer3D relationMesh_;
     pixie::ShapeRenderer shapes_;
     pixie::SpriteRenderer sprites_;
     pixie::TextRenderer text_;
     std::optional<pixie::Font> font_;
-    std::vector<InspectorRow> rows_;
-    std::optional<Vertex> previousSelection_;
-    int previousPanelWidth_ = 0;
-    std::string summary_;
+    std::vector<Row> rows_;
+    std::vector<Hit> hits_;
+    std::optional<BrowseView> previousView_;
+    int previousWidth_ = 0;
+    int scrollLimit_ = 0;
 };
 
 void CaptureFrame(const std::filesystem::path& file, pixie::FramebufferSize size);

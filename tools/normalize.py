@@ -286,7 +286,7 @@ class GraphBuilder:
         if source == "outfits" and len(path) == 5 and path[0] == "slots" and path[-1] == "en":
             for name in LOCAL_PROPERTY.findall(text):
                 self.reference((source, path), [("outfits", ("props", name))], "piece-template-property", name)
-        if source == "catalog" and re.search(r"\[cat:", text):
+        if "[cat:" in text:
             self.reference((source, path), [("catalog", ("vars", "species"))],
                            "template-condition", "trait:cat")
 

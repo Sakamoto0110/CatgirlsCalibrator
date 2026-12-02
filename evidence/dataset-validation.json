@@ -1,9 +1,9 @@
 {
   "status": "passed",
   "vertices": 4429,
-  "edges": 5697,
+  "edges": 5722,
   "structuralEdges": 4428,
-  "declaredReferenceEdges": 1269,
+  "declaredReferenceEdges": 1294,
   "edgeTypes": {
     "allows-value": 88,
     "contains": 4428,
@@ -18,7 +18,7 @@
     "removes-property": 18,
     "requires-theme": 7,
     "selects-modesty": 34,
-    "template-condition": 10,
+    "template-condition": 35,
     "template-input": 122,
     "uses-list": 6,
     "uses-property": 74
@@ -58,5 +58,5 @@
   },
   "ambiguousReferences": [],
   "unresolvedReferences": [],
-  "datasetSha256": "fb85dc3205a4a6c6035eca438a78858d0f4d3398aa03be9f773e4e5e8a880464"
+  "datasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66"
 }

@@ -12,7 +12,7 @@ constexpr double MoveReferenceDistance = 125.0;
 double OverviewDistance(pixie::FramebufferSize viewport) {
     if (viewport.width <= 0 || viewport.height <= 0) return 141.0;
     const auto aspect = static_cast<double>(viewport.width) / viewport.height;
-    return 40.0 + 187.0 / std::min(aspect, 1.55);
+    return std::max(95.0, 153.0 / aspect);
 }
 }
 pxVec3 Navigation::Direction() const {
@@ -21,8 +21,8 @@ pxVec3 Navigation::Direction() const {
 
 void Navigation::Reset() {
     target_ = pxVec3(0.0);
-    yaw_ = 0.11;
-    pitch_ = 0.24;
+    yaw_ = 0.10;
+    pitch_ = 0.11;
     distance_ = 141.0;
     overview_ = true;
 }

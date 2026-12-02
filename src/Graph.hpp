@@ -28,6 +28,7 @@ struct Dimension {
     std::string name;
     std::size_t cardinality, declarations;
     bool multiple, customEntries;
+    std::vector<Vertex> choices;
 };
 
 class Graph {

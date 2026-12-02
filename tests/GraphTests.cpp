@@ -1,5 +1,6 @@
 #include "Layout.hpp"
 #include "Navigation.hpp"
+#include "Semantic.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -23,10 +24,20 @@ void EqualPositions(const std::vector<explorer::Placement>& left,
 
 int main(int argc, char** argv) {
     try {
-        Require(argc == 2, "Expected the normalized dataset path");
+        Require(argc == 4, "Expected graph, map and dataset digest");
         auto graph = explorer::Graph::Load(argv[1]);
-        Require(graph.nodes.size() == 4429 && graph.edges.size() == 5697 && graph.dimensions.size() == 70,
+        Require(graph.nodes.size() == 4429 && graph.edges.size() == 5722 && graph.dimensions.size() == 70,
                 "Initial dataset coverage or cardinality changed");
+        const auto semantic = explorer::SemanticMap::Load(graph, argv[2], argv[3]);
+        const auto hair = graph.ids.at("catalog#/k:vars/k:hairDyeColor");
+        const auto colors = graph.ids.at("catalog#/k:lists/k:colors");
+        Require(semantic.Macros().size() == 8 && semantic.Anchor(hair)->domain == colors &&
+                semantic.Anchor(hair)->options == semantic.Anchor(colors)->options, "Semantic anchors or shared identities changed");
+        explorer::SemanticBrowser browser;
+        browser.Apply(semantic, graph, {explorer::ActionKind::Select, hair});
+        browser.Apply(semantic, graph, {explorer::ActionKind::Select, colors});
+        browser.Apply(semantic, graph, {explorer::ActionKind::Back});
+        Require(browser.View().node == hair, "Semantic history did not restore the axis");
         const auto layout = explorer::Arrange(graph);
         explorer::ValidateLayout(graph, layout);
         EqualPositions(layout, explorer::Arrange(graph));

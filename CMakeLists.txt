@@ -23,14 +23,14 @@ add_executable(baseline-sdk-consumer tests/SdkIdentity.cpp)
 target_link_libraries(baseline-sdk-consumer PRIVATE Pixie::Runtime)
 pixie_stage_runtime(baseline-sdk-consumer)
 
-add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/Navigation.cpp)
+add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/Navigation.cpp src/Semantic.cpp)
 target_include_directories(explorer-model PUBLIC src PRIVATE third_party)
 target_link_libraries(explorer-model PUBLIC Pixie::Render)
 target_compile_options(explorer-model PRIVATE /utf-8)
 
 add_executable(CatGirlGraphExplorer
     src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp)
-target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime)
+target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt)
 target_include_directories(CatGirlGraphExplorer PRIVATE third_party)
 target_compile_options(CatGirlGraphExplorer PRIVATE /utf-8)
 target_compile_definitions(CatGirlGraphExplorer PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}")
@@ -38,9 +38,11 @@ set_target_properties(CatGirlGraphExplorer PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/explorer")
 pixie_stage_runtime(CatGirlGraphExplorer)
 set(explorer_dataset "${CMAKE_CURRENT_SOURCE_DIR}/data/graph.json")
+set(explorer_macro_map "${CMAKE_CURRENT_SOURCE_DIR}/data/mapa_macros_grafo.json")
 add_custom_target(explorer-data ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_dataset}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/graph.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_macro_map}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/mapa_macros_grafo.json"
     VERBATIM)
 add_dependencies(CatGirlGraphExplorer explorer-data)
 
@@ -50,5 +52,6 @@ if(BUILD_TESTING)
     target_link_libraries(explorer-model-tests PRIVATE explorer-model)
     target_compile_options(explorer-model-tests PRIVATE /utf-8)
     pixie_stage_runtime(explorer-model-tests)
-    add_test(NAME graph-model-layout COMMAND explorer-model-tests "${explorer_dataset}")
+    file(SHA256 "${explorer_dataset}" explorer_dataset_hash)
+    add_test(NAME graph-model-layout COMMAND explorer-model-tests "${explorer_dataset}" "${explorer_macro_map}" "${explorer_dataset_hash}")
 endif()
