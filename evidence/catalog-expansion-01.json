@@ -1,0 +1,191 @@
+{
+  "input": {
+    "name": "CatGirl-catalog-expansion-01.zip",
+    "driveFileId": "1zPtMZK9P1p9JxWDtSYqEXyZcQzH6vTU8",
+    "sha256": "b52324cf0633d1c82ef80c632d230ad36cb423ebf1800375c1efc7f944444f26"
+  },
+  "beforeSourceCommit": "a1843fcd2c03089915bff29aca87fcaaebe95dfb",
+  "measuredSourceCommit": "b36d3221db9872b55b1828901e80d1882ff9c67c",
+  "beforeDatasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+  "expandedDatasetSha256": "31a762af21e64af081a913b7e65703f6effd2e30d59a09c6e834b78fbfe15d54",
+  "statistics": {
+    "before": {
+      "dimensions": 70,
+      "edges": 5722,
+      "enumeratedCardinalitySum": 825,
+      "maximumDepth": 9,
+      "vertices": 4429
+    },
+    "expanded": {
+      "dimensions": 70,
+      "edges": 6643,
+      "enumeratedCardinalitySum": 929,
+      "maximumDepth": 9,
+      "vertices": 5122
+    }
+  },
+  "integrity": {
+    "previousIdsPreserved": 4429,
+    "previousEdgesPreserved": 5722,
+    "newEdgesByType": {
+      "contains": 693,
+      "prefab-default": 168,
+      "member-of": 24,
+      "template-input": 36
+    },
+    "newChoicesByAxis": {
+      "catalog.idlePose": 16,
+      "catalog.background": 36,
+      "catalog.vibe": 6,
+      "catalog.expression": 16,
+      "catalog.gaze": 6,
+      "prefabs.selection": 24
+    },
+    "modified": [
+      "catalog#/k:notes/i:11"
+    ],
+    "unresolvedReferences": 0,
+    "ambiguousReferences": 0,
+    "overlayFixtureRecordsResolvedInBothRevisions": 1,
+    "authoredOverlayInputsByteIdentical": true
+  },
+  "spatial": {
+    "priorPositionsAndVolumesRetained": 3542,
+    "adjustedWithinExpandedSubtrees": 887,
+    "restoredViewportTraversal": {
+      "destination": "catalog#/k:vars/k:species",
+      "pickedDescendants": [
+        "outfits#/k:props/k:hood/k:options",
+        "outfits#/k:props/k:hood/k:options/id:up",
+        "outfits#/k:props/k:hood/k:options/id:up/k:en"
+      ],
+      "restoredSelectionCameraAndFolds": true,
+      "source": "outfits#/k:props/k:hood/k:options/id:up/k:en",
+      "unrelatedRegionPreserved": true
+    },
+    "newCatalogTraversal": {
+      "followedExistingOutfit": "outfits#/k:slots/k:full/k:pieces/id:office",
+      "followedNewBackground": "catalog#/k:vars/k:background/k:options/id:studio-noir",
+      "pickedNewVertex": "prefabs#/k:prefabs/id:ed-lapel",
+      "returnedToSource": true
+    }
+  },
+  "environment": {
+    "executableSha256": "648dc7ab128a50d55955801a053eca91f52b8c8b6d58cc399acac6b1ebb11fb5",
+    "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+    "graphics": {
+      "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+      "GL_VENDOR": "Mesa",
+      "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+      "remoteSession": true
+    },
+    "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+    "framebuffer": [
+      900,
+      1841
+    ],
+    "dpi": 96,
+    "processesPerRevision": 3,
+    "framesPerProcess": 30,
+    "vsync": false,
+    "overlayFixtureRecords": 1
+  },
+  "checks": {
+    "cmakeBuild": "passed",
+    "ctest": [
+      "graph-model-layout",
+      "authored-overlay-persistence"
+    ],
+    "runtimeSmoke": "passed",
+    "overviewFramebuffers": "Dense volume and the same top-level framing observed in both snapshots."
+  },
+  "method": {
+    "graphLoadMs": "Graph::Load measures graph parsing and model construction.",
+    "residentMemory": "Working set after renderer initialization. Peak through two-hop inspection.",
+    "frameTime": "Full overview render with GPU synchronization and buffer swap, after six warm-up draws.",
+    "revisionState": "Each measurement starts with an isolated revision state and the same read-only test overlay."
+  },
+  "performance": {
+    "before": {
+      "samples": [
+        {
+          "graphLoadMs": 39.5215,
+          "classificationAndRevisionMs": 14.3906,
+          "gpuResourcesMs": 40.1992,
+          "readyWorkingSetMiB": 99.76953125,
+          "peakWorkingSetMiB": 159.453125,
+          "frameMedianMs": 22.2838,
+          "frameP95Ms": 22.9358
+        },
+        {
+          "graphLoadMs": 42.6813,
+          "classificationAndRevisionMs": 8.4675,
+          "gpuResourcesMs": 40.214,
+          "readyWorkingSetMiB": 99.8671875,
+          "peakWorkingSetMiB": 159.59375,
+          "frameMedianMs": 22.2627,
+          "frameP95Ms": 23.5067
+        },
+        {
+          "graphLoadMs": 43.5473,
+          "classificationAndRevisionMs": 8.9563,
+          "gpuResourcesMs": 40.9388,
+          "readyWorkingSetMiB": 99.94921875,
+          "peakWorkingSetMiB": 159.5859375,
+          "frameMedianMs": 21.3627,
+          "frameP95Ms": 22.1645
+        }
+      ],
+      "medianOfThree": {
+        "graphLoadMs": 42.681,
+        "classificationAndRevisionMs": 8.956,
+        "gpuResourcesMs": 40.214,
+        "readyWorkingSetMiB": 99.867,
+        "peakWorkingSetMiB": 159.586,
+        "frameMedianMs": 22.263,
+        "frameP95Ms": 22.936
+      }
+    },
+    "expanded": {
+      "samples": [
+        {
+          "graphLoadMs": 61.312,
+          "classificationAndRevisionMs": 10.1193,
+          "gpuResourcesMs": 44.1996,
+          "readyWorkingSetMiB": 101.65625,
+          "peakWorkingSetMiB": 164.89453125,
+          "frameMedianMs": 24.8948,
+          "frameP95Ms": 26.0663
+        },
+        {
+          "graphLoadMs": 51.3306,
+          "classificationAndRevisionMs": 9.8982,
+          "gpuResourcesMs": 41.9637,
+          "readyWorkingSetMiB": 100.4765625,
+          "peakWorkingSetMiB": 164.92578125,
+          "frameMedianMs": 25.4625,
+          "frameP95Ms": 27.2615
+        },
+        {
+          "graphLoadMs": 55.6181,
+          "classificationAndRevisionMs": 10.4978,
+          "gpuResourcesMs": 41.3865,
+          "readyWorkingSetMiB": 101.70703125,
+          "peakWorkingSetMiB": 165.484375,
+          "frameMedianMs": 25.0211,
+          "frameP95Ms": 25.7489
+        }
+      ],
+      "medianOfThree": {
+        "graphLoadMs": 55.618,
+        "classificationAndRevisionMs": 10.119,
+        "gpuResourcesMs": 41.964,
+        "readyWorkingSetMiB": 101.656,
+        "peakWorkingSetMiB": 164.926,
+        "frameMedianMs": 25.021,
+        "frameP95Ms": 26.066
+      }
+    }
+  }
+}
