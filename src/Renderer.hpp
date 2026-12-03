@@ -9,6 +9,7 @@
 
 #include <array>
 #include <deque>
+#include <memory>
 #include <string_view>
 
 namespace explorer {
@@ -25,8 +26,14 @@ struct ScaleRenderTrace {
     double prepareMs = 0, submit3dMs = 0, submitUiMs = 0;
     std::size_t markers = 0, hierarchyEdges = 0, semanticEdges = 0;
     std::size_t sceneTriangles = 0, semanticTriangles = 0;
+    std::size_t rebuiltTriangles = 0, uploadedBytes = 0, uploadedBatches = 0;
+    std::size_t visitedBatches = 0, changedRepresentatives = 0;
+    std::size_t cacheCpuBytes = 0, visibilityIndexBytes = 0;
+    std::size_t baseGeometryBytes = 0, partialGeometryBytes = 0, visibleBatches = 0;
     void ResetFrame();
 };
+
+class SceneGeometry;
 
 class Renderer {
 public:
@@ -58,9 +65,7 @@ private:
     void BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual);
     void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size, const ManualEditor* manual);
     void DrawMapLabels(const Navigation& camera, const SemanticBrowser& browser, pixie::FramebufferSize size);
-    void UpdateScene(const SceneHierarchy& hierarchy);
-    void UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy, bool sceneChanged);
-    void UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy& hierarchy, bool sceneChanged);
+    void UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy);
     void UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy);
     void Label(std::string_view text, double x, double y, int size, pxColorRgba color);
     void Rect(double x, double y, double width, double height, pxColorRgba color);
@@ -73,9 +78,9 @@ private:
     const std::vector<Placement> layout_;
     const std::size_t derivedCount_;
     pixie::MeshRenderer3D meshRenderer_;
-    std::deque<pixie::MeshBuffer3D> sceneMeshes_, connectionMeshes_, neighborMeshes_;
-    std::vector<pixie::MeshDraw3D> sceneDraws_, connectionDraws_, neighborDraws_;
-    std::vector<VisibleRelation> connections_;
+    std::unique_ptr<SceneGeometry> geometry_;
+    std::deque<pixie::MeshBuffer3D> neighborMeshes_;
+    std::vector<pixie::MeshDraw3D> neighborDraws_;
     Neighborhood neighborhood_;
     pixie::MeshBuffer3D relationMesh_, selectionVolume_;
     pixie::ShapeRenderer shapes_;
@@ -89,6 +94,7 @@ private:
     std::size_t previousHierarchyRevision_ = NoItem;
     std::size_t previousManualRevision_ = NoItem;
     std::optional<VisibleRelation> highlighted_;
+    std::optional<std::pair<Vertex, Vertex>> highlightEndpoints_;
     int previousWidth_ = 0;
     int scrollLimit_ = 0;
 };

@@ -1,4 +1,5 @@
 #include "Renderer.hpp"
+#include "SceneGeometry.hpp"
 
 #include <pixie/render/gl/Gl.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
@@ -43,78 +44,9 @@ pxColorRgba MacroColor(std::size_t index) {
     return RegionColors[index % RegionColors.size()];
 }
 
-pxVec3f ToMeshColor(pxColorRgba color) {
-    return {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
-}
-
-pxVec3f SourceColor(std::size_t index) {
-    constexpr std::array<pxVec3f, 3> historic{{{0.16f, 0.73f, 0.67f},
-                                               {0.86f, 0.44f, 0.22f},
-                                               {0.46f, 0.29f, 0.82f}}};
-    return index < historic.size() ? historic[index] : ToMeshColor(MacroColor(index));
-}
-
 pxColorRgba SourceLabelColor(std::size_t index) {
     const std::array<pxColorRgba, 3> historic{{{95, 221, 212}, {240, 168, 109}, {176, 154, 247}}};
     return index < historic.size() ? historic[index] : MacroColor(index);
-}
-
-void Face(pixie::Mesh3D& mesh, pxVec3 a, pxVec3 b, pxVec3 c) {
-    const auto normal = pxVec3f(glm::normalize(glm::cross(b - a, c - a)));
-    const auto index = static_cast<std::uint32_t>(mesh.vertices.size());
-    for (const auto point : {a, b, c}) mesh.vertices.push_back({pxVec3f(point), normal});
-    mesh.triangles.push_back({index, index + 1, index + 2});
-}
-
-void Marker(pixie::Mesh3D& mesh, pxVec3 position, double radius) {
-    const pxVec3 up{0, radius, 0};
-    const std::array<pxVec3, 4> ring{{{radius, 0, 0}, {0, 0, -radius},
-                                      {-radius, 0, 0}, {0, 0, radius}}};
-    for (std::size_t i = 0; i < ring.size(); ++i) {
-        const auto a = position + ring[i];
-        const auto b = position + ring[(i + 1) % ring.size()];
-        Face(mesh, b, a, position + up);
-        Face(mesh, a, b, position - up);
-    }
-}
-
-void Beam(pixie::Mesh3D& mesh, pxVec3 a, pxVec3 b, double width) {
-    const auto direction = b - a;
-    if (glm::dot(direction, direction) < 1e-14) return;
-    const auto axis = glm::normalize(direction);
-    const auto basis = std::abs(axis.y) > 0.9 ? pxVec3(1, 0, 0) : pxVec3(0, 1, 0);
-    const auto u = glm::normalize(glm::cross(axis, basis)) * width;
-    const auto v = glm::cross(axis, u);
-    const std::array<pxVec3, 4> offsets{{u + v, -u + v, -u - v, u - v}};
-    for (std::size_t i = 0; i < offsets.size(); ++i) {
-        const auto j = (i + 1) % offsets.size();
-        Face(mesh, a + offsets[i], a + offsets[j], b + offsets[j]);
-        Face(mesh, a + offsets[i], b + offsets[j], b + offsets[i]);
-    }
-}
-
-void Outline(pixie::Mesh3D& mesh, const Box& box, double width) {
-    std::array<pxVec3, 8> corners;
-    for (int i = 0; i < 8; ++i) {
-        corners[i] = {i & 1 ? box.high.x : box.low.x, i & 2 ? box.high.y : box.low.y,
-                      i & 4 ? box.high.z : box.low.z};
-    }
-    for (int i = 0; i < 8; ++i) {
-        for (const int bit : {1, 2, 4}) {
-            if (!(i & bit)) Beam(mesh, corners[i], corners[i | bit], width);
-        }
-    }
-}
-
-pixie::MeshDraw3D DrawMesh(const pixie::MeshBuffer3D& mesh, pxVec3f color) {
-    pixie::MeshDraw3D draw;
-    draw.mesh = &mesh;
-    draw.material.baseColor = {0.0f, 0.0f, 0.0f, 1.0f};
-    draw.material.emissive = color;
-    draw.material.doubleSided = true;
-    draw.castsShadow = false;
-    draw.receivesShadow = false;
-    return draw;
 }
 
 std::string Title(const Node& node) {
@@ -221,9 +153,21 @@ pxColorRgba RelationColor(std::string_view type) {
     return {179, 197, 222};
 }
 
+pxVec3f ToMeshColor(pxColorRgba color) {
+    return {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
+}
+
+pxVec3f SourceColor(std::size_t index) {
+    constexpr std::array<pxVec3f, 3> historic{{{0.16f, 0.73f, 0.67f},
+                                               {0.86f, 0.44f, 0.22f},
+                                               {0.46f, 0.29f, 0.82f}}};
+    return index < historic.size() ? historic[index] : ToMeshColor(MacroColor(index));
+}
+
 void ScaleRenderTrace::ResetFrame() {
     markersBuildMs = markersUploadMs = hierarchyBuildMs = hierarchyUploadMs = 0;
     linksFilterMs = linksBuildMs = linksUploadMs = prepareMs = submit3dMs = submitUiMs = 0;
+    rebuiltTriangles = uploadedBytes = uploadedBatches = visitedBatches = changedRepresentatives = 0;
 }
 
 Renderer::Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace* trace)
@@ -237,75 +181,15 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace*
     if (!meshRenderer_.Create(256) || !shapes_.Create() || !sprites_.Create()) {
         throw std::runtime_error("Cannot create the Pixie rendering passes");
     }
-    UpdateScene(SceneHierarchy{});
+    geometry_ = std::make_unique<SceneGeometry>(graph_, map_, layout_, trace_);
     previousHierarchyRevision_ = 0;
-}
-
-void Renderer::UpdateScene(const SceneHierarchy& hierarchy) {
-    const auto start = TraceClock::now();
-    if (trace_) trace_->markers = trace_->hierarchyEdges = trace_->sceneTriangles = 0;
-    for (auto& mesh : sceneMeshes_) mesh.Destroy();
-    sceneMeshes_.clear();
-    sceneDraws_.clear();
-    const auto upload = [&](const pixie::Mesh3D& mesh, pxVec3f color, bool structural = false) {
-        if (mesh.triangles.empty()) return;
-        const auto beforeUpload = TraceClock::now();
-        auto& buffer = sceneMeshes_.emplace_back();
-        if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a spatial graph batch");
-        sceneDraws_.push_back(DrawMesh(buffer, color));
-        if (trace_) {
-            trace_->sceneTriangles += mesh.triangles.size();
-            (structural ? trace_->hierarchyUploadMs : trace_->markersUploadMs) += TraceElapsed(beforeUpload);
-        }
-    };
-    const auto& sources = graph_.At(graph_.root).children;
-    pixie::Mesh3D folded;
-    for (std::size_t i = 0; i < sources.size(); ++i) {
-        if (!hierarchy.Visible(sources[i])) continue;
-        pixie::Mesh3D markers, volumes;
-        std::vector<Vertex> pending{sources[i]};
-        for (std::size_t cursor = 0; cursor < pending.size(); ++cursor) {
-            const auto vertex = pending[cursor];
-            const auto& node = graph_.At(vertex);
-            const auto& place = Place(vertex);
-            Marker(markers, place.position, place.radius);
-            if (trace_) ++trace_->markers;
-            if (hierarchy.Collapsed(vertex)) {
-                Outline(folded, place.volume, 0.065);
-                continue;
-            }
-            if (node.depth <= 2 && !node.children.empty()) {
-                Outline(volumes, place.volume, node.depth == 1 ? 0.10 : 0.035);
-            }
-            pending.insert(pending.end(), node.children.begin(), node.children.end());
-        }
-        upload(markers, SourceColor(i));
-        upload(volumes, SourceColor(i) * 0.39f);
-    }
-    pixie::Mesh3D root, structural;
-    Marker(root, Place(graph_.root).position, Place(graph_.root).radius);
-    if (trace_) ++trace_->markers;
-    upload(root, {0.65f, 0.76f, 0.87f});
-    if (hierarchy.Collapsed(graph_.root)) Outline(folded, Place(graph_.root).volume, 0.065);
-    const auto hierarchyStart = TraceClock::now();
-    if (trace_) trace_->markersBuildMs = TraceElapsed(start) - trace_->markersUploadMs;
-    for (const auto& edge : graph_.edges) {
-        if (edge.type == "contains" && hierarchy.Visible(edge.to)) {
-            Beam(structural, Place(edge.from).position, Place(edge.to).position, 0.043);
-            if (trace_) ++trace_->hierarchyEdges;
-        }
-    }
-    if (trace_) trace_->hierarchyBuildMs = TraceElapsed(hierarchyStart);
-    upload(structural, {0.048f, 0.090f, 0.15f}, true);
-    upload(folded, {0.65f, 0.48f, 0.24f});
 }
 
 Renderer::~Renderer() {
     relationMesh_.Destroy();
     selectionVolume_.Destroy();
     for (auto& mesh : neighborMeshes_) mesh.Destroy();
-    for (auto& mesh : connectionMeshes_) mesh.Destroy();
-    for (auto& mesh : sceneMeshes_) mesh.Destroy();
+    geometry_.reset();
     text_.Destroy();
     sprites_.Destroy();
     shapes_.Destroy();
@@ -858,14 +742,17 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser
     }
 }
 
-void Renderer::UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy, bool sceneChanged) {
-    if (!sceneChanged && highlight == highlighted_) return;
+void Renderer::UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy) {
+    const auto endpoints = highlight ? std::optional(std::pair{hierarchy.Representative(highlight->from),
+        hierarchy.Representative(highlight->to)}) : std::nullopt;
+    if (highlight == highlighted_ && endpoints == highlightEndpoints_) return;
+    highlightEndpoints_ = endpoints;
     highlighted_ = std::move(highlight);
     relationMesh_.Destroy();
     if (!highlighted_) return;
     const auto& link = *highlighted_;
-    const auto from = Place(hierarchy.Representative(link.from)).position;
-    const auto to = Place(hierarchy.Representative(link.to)).position;
+    const auto from = Place(endpoints->first).position;
+    const auto to = Place(endpoints->second).position;
     auto apex = (from + to) * 0.5;
     apex.y += 4.2;
     apex.z += 8.5;
@@ -882,74 +769,6 @@ void Renderer::UpdateOverlay(std::optional<VisibleRelation> highlight, const Sce
         Beam(mesh, to, base - side * 0.9, 0.18);
     }
     if (!relationMesh_.Create(mesh)) throw std::runtime_error("Cannot upload a selected relation");
-}
-
-void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy& hierarchy, bool sceneChanged) {
-    const auto beforeFilter = TraceClock::now();
-    const auto query = manual ? manual->Query() : RelationQuery{};
-    std::vector<VisibleRelation> next;
-    if (query.origin != LinkFilter::Authored) {
-        for (const auto& edge : graph_.edges) {
-            if (edge.type == "contains") continue;
-            const auto relation = Imported(edge);
-            if (Includes(map_, query, relation)) next.push_back(relation);
-        }
-    }
-    if (manual && AllowsOrigin(query.origin, RelationOrigin::Authored)) {
-        for (const auto& link : manual->Overlay().Links()) {
-            const auto pair = manual->Overlay().Resolve(link.fields);
-            if (!pair.from || !pair.to) continue;
-            const VisibleRelation relation{*pair.from, *pair.to, RelationName(link.fields.kind), RelationOrigin::Authored,
-                link.fields.direction == LinkDirection::Directed, link.fields.intensity};
-            if (Includes(map_, query, relation)) next.push_back(relation);
-        }
-    }
-    const bool unchanged = !sceneChanged && connections_ == next;
-    if (trace_) trace_->linksFilterMs = TraceElapsed(beforeFilter);
-    if (unchanged) return;
-
-    const auto beforeBuild = TraceClock::now();
-    for (auto& mesh : connectionMeshes_) mesh.Destroy();
-    connectionMeshes_.clear();
-    connectionDraws_.clear();
-    connections_ = std::move(next);
-    std::map<std::pair<RelationOrigin, std::string_view>, pixie::Mesh3D> batches;
-    if (trace_) trace_->semanticEdges = trace_->semanticTriangles = 0;
-    for (const auto& link : connections_) {
-        const auto visibleFrom = hierarchy.Representative(link.from);
-        const auto visibleTo = hierarchy.Representative(link.to);
-        if (visibleFrom == visibleTo && (link.from != link.to || link.from != visibleFrom)) continue;
-        if (trace_) ++trace_->semanticEdges;
-        const auto from = Place(visibleFrom).position;
-        const auto to = Place(visibleTo).position;
-        const auto authored = link.origin == RelationOrigin::Authored;
-        auto& mesh = batches[{link.origin, authored || link.type == "co-occurrence" ? link.type : std::string_view{}}];
-        const auto width = link.intensity ? 0.035 + *link.intensity * 0.065 : (authored ? 0.055 : 0.026);
-        if (link.from == link.to) {
-            const auto left = from + pxVec3(0.8, 1.2, 0.4);
-            const auto right = to + pxVec3(-0.8, 1.2, 0.4);
-            Beam(mesh, from, left, width);
-            Beam(mesh, left, right, width);
-            Beam(mesh, right, to, width);
-        } else {
-            Beam(mesh, from, to, width);
-        }
-    }
-    if (trace_) trace_->linksBuildMs = TraceElapsed(beforeBuild);
-    const auto beforeUpload = TraceClock::now();
-    for (const auto& [source, mesh] : batches) {
-        if (mesh.triangles.empty()) continue;
-        auto& buffer = connectionMeshes_.emplace_back();
-        if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a graph connection batch");
-        const auto [origin, type] = source;
-        auto color = pxVec3f(0.13f, 0.085f, 0.19f);
-        if (origin == RelationOrigin::Derived) color = {0.13f, 0.33f, 0.36f};
-        if (type == "co-occurrence") color = {0.47f, 0.34f, 0.16f};
-        if (origin == RelationOrigin::Authored) color = ToMeshColor(RelationColor(type)) * 0.7f;
-        connectionDraws_.push_back(DrawMesh(buffer, color));
-        if (trace_) trace_->semanticTriangles += mesh.triangles.size();
-    }
-    if (trace_) trace_->linksUploadMs = TraceElapsed(beforeUpload);
 }
 
 void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy) {
@@ -993,15 +812,13 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto& hierarchy = browser.Hierarchy();
     const auto revision = manual ? manual->Revision() : NoItem;
     const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
-    const auto linksChanged = sceneChanged || !previousView_ || manual != previousManual_ ||
-        revision != previousManualRevision_;
-    if (sceneChanged) {
-        UpdateScene(hierarchy);
+    const auto relationInputsChanged = !previousView_ || manual != previousManual_ || revision != previousManualRevision_;
+    if (sceneChanged || relationInputsChanged) {
+        geometry_->Update(hierarchy, manual, relationInputsChanged);
         previousHierarchyRevision_ = hierarchy.Revision();
     }
-    if (linksChanged || view != previousView_ || panel != previousWidth_) {
+    if (sceneChanged || relationInputsChanged || view != previousView_ || panel != previousWidth_) {
         BuildPanel(browser, panel, manual);
-        if (linksChanged) UpdateSceneLinks(manual, hierarchy, sceneChanged);
         if (!previousView_ || view.node != previousView_->node) {
             selectionVolume_.Destroy();
             if (view.node != NoItem && !graph_.At(view.node).children.empty()) {
@@ -1024,7 +841,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
             if (!manual || Includes(map_, manual->Query(), Imported(edge)))
                 highlight = Imported(edge);
         }
-        UpdateOverlay(std::move(highlight), hierarchy, sceneChanged);
+        UpdateOverlay(std::move(highlight), hierarchy);
         UpdateNeighborhood(view.node, manual, hierarchy);
         previousView_ = view;
         previousManual_ = manual;
@@ -1045,8 +862,8 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
             batches = batches.subspan(batch.size());
         }
     };
-    drawBatches(sceneDraws_);
-    drawBatches(connectionDraws_);
+    drawBatches(geometry_->SceneDraws());
+    drawBatches(geometry_->LinkDraws());
     drawBatches(neighborDraws_);
     if (selectionVolume_.IsValid()) {
         const auto draw = DrawMesh(selectionVolume_, {0.86f, 0.58f, 0.22f});

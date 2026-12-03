@@ -83,12 +83,18 @@ struct BrowseView {
 class SceneHierarchy {
 public:
     struct OpenedBranch { Vertex vertex; std::size_t stamp; };
+    struct VisibilityChange { Vertex vertex, previous; };
 
     bool Collapsed(Vertex vertex) const;
     Vertex Representative(Vertex vertex) const { return representatives_.empty() ? vertex : representatives_.at(vertex); }
     bool Visible(Vertex vertex) const { return Representative(vertex) == vertex; }
     std::size_t HiddenDescendants(Vertex vertex) const { return hidden_.empty() ? 0 : hidden_.at(vertex); }
-    std::span<const Vertex> Representatives() const { return representatives_; }
+    std::span<const Vertex> Representatives() const {
+        return hiddenCount_ ? std::span<const Vertex>(representatives_) : std::span<const Vertex>{};
+    }
+    std::span<const VisibilityChange> Changes() const { return changes_; }
+    std::span<const Vertex> ChangedFolds() const { return changedFolds_; }
+    std::size_t IndexBytes() const;
     std::size_t Revision() const { return revision_; }
     void Toggle(const Graph& graph, Vertex vertex);
     std::vector<OpenedBranch> Reveal(const Graph& graph, Vertex vertex);
@@ -96,11 +102,14 @@ public:
 
 private:
     struct Fold { bool closed; std::size_t stamp; };
-    void Rebuild(const Graph& graph);
+    void Refresh(const Graph& graph, std::vector<Vertex> changedFolds);
 
     std::unordered_map<Vertex, Fold> folds_;
     std::vector<Vertex> representatives_;
     std::vector<std::size_t> hidden_;
+    std::vector<VisibilityChange> changes_;
+    std::vector<Vertex> changedFolds_;
+    std::size_t hiddenCount_ = 0;
     std::size_t revision_ = 0;
 };
 

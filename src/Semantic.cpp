@@ -216,25 +216,43 @@ bool SceneHierarchy::Collapsed(Vertex vertex) const {
     return found != folds_.end() && found->second.closed;
 }
 
-void SceneHierarchy::Rebuild(const Graph& graph) {
+std::size_t SceneHierarchy::IndexBytes() const {
+    return representatives_.capacity() * sizeof(Vertex) + hidden_.capacity() * sizeof(std::size_t) +
+        changes_.capacity() * sizeof(VisibilityChange) + changedFolds_.capacity() * sizeof(Vertex);
+}
+
+void SceneHierarchy::Refresh(const Graph& graph, std::vector<Vertex> changedFolds) {
     ++revision_;
-    representatives_.clear();
-    hidden_.clear();
-    if (std::ranges::none_of(folds_, [](const auto& entry) { return entry.second.closed; })) return;
-    representatives_.resize(graph.nodes.size());
-    hidden_.resize(graph.nodes.size());
-    std::vector<Vertex> pending{graph.root};
+    changes_.clear();
+    changedFolds_ = std::move(changedFolds);
+    if (representatives_.empty()) {
+        representatives_.resize(graph.nodes.size());
+        for (Vertex vertex = 0; vertex < representatives_.size(); ++vertex) representatives_[vertex] = vertex;
+        hidden_.resize(graph.nodes.size());
+    }
+    const std::unordered_set<Vertex> changed(changedFolds_.begin(), changedFolds_.end());
+    std::vector<Vertex> pending;
+    for (const auto vertex : changed) {
+        auto ancestor = graph.At(vertex).parent;
+        while (ancestor && !changed.contains(*ancestor)) ancestor = graph.At(*ancestor).parent;
+        if (!ancestor) pending.push_back(vertex);
+    }
     while (!pending.empty()) {
         const auto vertex = pending.back();
         pending.pop_back();
         const auto& node = graph.At(vertex);
+        const auto previous = representatives_[vertex];
         auto& representative = representatives_[vertex];
         representative = vertex;
         if (node.parent) {
             const auto parent = *node.parent;
             if (!Visible(parent) || Collapsed(parent)) representative = Representative(parent);
         }
-        if (representative != vertex) ++hidden_[representative];
+        if (representative != previous) {
+            changes_.push_back({vertex, previous});
+            if (previous != vertex) { --hidden_[previous]; --hiddenCount_; }
+            if (representative != vertex) { ++hidden_[representative]; ++hiddenCount_; }
+        }
         pending.insert(pending.end(), node.children.begin(), node.children.end());
     }
 }
@@ -242,39 +260,41 @@ void SceneHierarchy::Rebuild(const Graph& graph) {
 void SceneHierarchy::Toggle(const Graph& graph, Vertex vertex) {
     if (!Visible(vertex) || graph.At(vertex).children.empty()) return;
     folds_.insert_or_assign(vertex, Fold{!Collapsed(vertex), revision_ + 1});
-    Rebuild(graph);
+    Refresh(graph, {vertex});
 }
 
 std::vector<SceneHierarchy::OpenedBranch> SceneHierarchy::Reveal(const Graph& graph, Vertex vertex) {
     std::vector<OpenedBranch> opened;
     if (Visible(vertex)) return opened;
+    std::vector<Vertex> roots;
     for (auto parent = graph.At(vertex).parent; parent; parent = graph.At(*parent).parent) {
         const auto found = folds_.find(*parent);
         if (found == folds_.end() || !found->second.closed) continue;
         found->second = {false, revision_ + 1};
         opened.push_back({*parent, revision_ + 1});
+        roots.push_back(*parent);
     }
-    if (!opened.empty()) Rebuild(graph);
+    if (!roots.empty()) Refresh(graph, std::move(roots));
     return opened;
 }
 
 void SceneHierarchy::Restore(const Graph& graph, std::span<const OpenedBranch> opened, Vertex restoredSelection) {
-    bool changed = false;
+    std::vector<Vertex> roots;
     for (const auto& branch : opened) {
         auto& fold = folds_.at(branch.vertex);
         // Explicit changes made after the reveal take precedence over Back.
         if (fold.stamp != branch.stamp) continue;
         fold = {true, revision_ + 1};
-        changed = true;
+        roots.push_back(branch.vertex);
     }
     if (restoredSelection != NoItem) {
         for (auto parent = graph.At(restoredSelection).parent; parent; parent = graph.At(*parent).parent) {
             if (!Collapsed(*parent)) continue;
             folds_.at(*parent) = {false, revision_ + 1};
-            changed = true;
+            roots.push_back(*parent);
         }
     }
-    if (changed) Rebuild(graph);
+    if (!roots.empty()) Refresh(graph, std::move(roots));
 }
 
 std::string SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, Action action,

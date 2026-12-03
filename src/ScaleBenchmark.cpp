@@ -53,7 +53,29 @@ Json Trace(const ScaleRenderTrace& trace) {
             {"hierarchyBuildMs", trace.hierarchyBuildMs}, {"hierarchyUploadMs", trace.hierarchyUploadMs},
             {"linksFilterMs", trace.linksFilterMs}, {"linksBuildMs", trace.linksBuildMs},
             {"linksUploadMs", trace.linksUploadMs}, {"prepareMs", trace.prepareMs},
+            {"rebuiltTriangles", trace.rebuiltTriangles}, {"uploadedBytes", trace.uploadedBytes},
+            {"uploadedBatches", trace.uploadedBatches}, {"visitedBatches", trace.visitedBatches},
+            {"changedRepresentatives", trace.changedRepresentatives}, {"cacheCpuBytes", trace.cacheCpuBytes},
+            {"visibilityIndexBytes", trace.visibilityIndexBytes}, {"baseGeometryBytes", trace.baseGeometryBytes},
+            {"partialGeometryBytes", trace.partialGeometryBytes}, {"visibleBatches", trace.visibleBatches},
             {"submit3dMs", trace.submit3dMs}, {"submitUiMs", trace.submitUiMs}};
+}
+
+void CheckSceneCounts(const Graph& graph, const SceneHierarchy& hierarchy, const ScaleRenderTrace& trace) {
+    std::size_t vertices = 0, structural = 0, semantic = 0;
+    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
+        if (hierarchy.Visible(vertex)) ++vertices;
+    }
+    for (const auto& edge : graph.edges) {
+        if (edge.type == "contains") {
+            structural += hierarchy.Visible(edge.to);
+            continue;
+        }
+        const auto from = hierarchy.Representative(edge.from), to = hierarchy.Representative(edge.to);
+        semantic += from != to || (edge.from == edge.to && edge.from == from);
+    }
+    if (trace.markers != vertices || trace.hierarchyEdges != structural || trace.semanticEdges != semantic)
+        throw std::runtime_error("Incremental graph geometry differs from the canonical visibility rules");
 }
 
 constexpr std::size_t DisplayBudget = 768;
@@ -211,6 +233,7 @@ void BenchmarkGraphics(const Graph& graph, const SemanticMap& map, LinkOverlay& 
         }
     };
     probe();
+    const auto pickPose = camera.Pose();
     pixie::Input input;
     const auto apply = [&] { ApplyInput(graph, map, renderer, camera, browser, input, size, 0.0, &editor); };
     if (point) {
@@ -284,5 +307,60 @@ void BenchmarkGraphics(const Graph& graph, const SemanticMap& map, LinkOverlay& 
     }
     if (trace.markers != graph.nodes.size()) throw std::runtime_error("Expanding did not restore every marker");
     report["folding"] = {{"branchId", graph.At(branch).id}, {"timing", folding.Report()}};
+
+    const auto& children = graph.At(branch).children;
+    const auto inner = std::ranges::find_if(children, [&](Vertex child) { return !graph.At(child).children.empty(); });
+    if (inner == children.end()) throw std::runtime_error("No nested branch in the scale fixture");
+    const auto toggleAndValidate = [&](Vertex vertex) {
+        browser.Apply(map, graph, {ActionKind::ToggleBranch, vertex});
+        frame();
+        CheckSceneCounts(graph, browser.Hierarchy(), trace);
+    };
+    toggleAndValidate(*inner);
+    toggleAndValidate(branch);
+    const auto& hierarchy = browser.Hierarchy();
+    const auto cross = std::ranges::find_if(graph.edges, [&](const Edge& edge) {
+        return edge.type != "contains" && hierarchy.Visible(edge.from) != hierarchy.Visible(edge.to) &&
+            hierarchy.Representative(edge.from) != hierarchy.Representative(edge.to);
+    });
+    if (cross == graph.edges.end()) throw std::runtime_error("No cross-branch relation with a folded endpoint");
+    const auto source = hierarchy.Visible(cross->from) ? cross->from : cross->to;
+    const auto destination = source == cross->from ? cross->to : cross->from;
+    browser.Apply(map, graph, {ActionKind::Select, source}, &camera);
+    browser.Apply(map, graph, {ActionKind::Relation, static_cast<std::size_t>(cross - graph.edges.begin())}, &camera);
+    frame();
+    if (renderer.FollowTarget(browser) != destination || hierarchy.Visible(destination))
+        throw std::runtime_error("The folded edge lost its canonical destination");
+    input.SetKey(static_cast<int>(pixie::Key::T), true);
+    input.SetKey(static_cast<int>(pixie::Key::T), false);
+    apply();
+    input.EndUpdate();
+    frame();
+    if (!hierarchy.Visible(destination) || browser.View().node != destination)
+        throw std::runtime_error("Following did not reveal the folded canonical endpoint");
+    CheckSceneCounts(graph, hierarchy, trace);
+    browser.Apply(map, graph, {ActionKind::Back}, &camera);
+    frame();
+    if (hierarchy.Visible(destination) || !hierarchy.Collapsed(branch) || !hierarchy.Collapsed(*inner))
+        throw std::runtime_error("Returning did not restore the nested folds");
+    CheckSceneCounts(graph, hierarchy, trace);
+    toggleAndValidate(branch);
+    if (!hierarchy.Collapsed(*inner)) throw std::runtime_error("The inner fold was lost on expanding its parent");
+    toggleAndValidate(*inner);
+
+    if (!point) throw std::runtime_error("No canonical picking point for the visibility round trip");
+    camera.Restore(pickPose);
+    camera.Update(viewport);
+    browser.Apply(map, graph, {ActionKind::Overview});
+    frame();
+    input.SyncCursor(*point);
+    input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+    apply();
+    input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
+    input.EndUpdate();
+    frame();
+    if (browser.View().node != target) throw std::runtime_error("Picking changed after the visibility round trip");
+    report["visibilityRoundTrip"] = {{"nestedFold", graph.At(*inner).id}, {"crossSource", graph.At(source).id},
+        {"crossDestination", graph.At(destination).id}, {"pickedAfterExpansion", graph.At(target).id}};
 }
 }  // namespace explorer

@@ -15,6 +15,7 @@ struct RelationQuery {
     IntensityFilter intensity = IntensityFilter::Any;
     std::string type, contentClass;
     std::size_t region = NoItem, depth = 0;
+    bool operator==(const RelationQuery&) const = default;
 };
 
 struct VisibleRelation {
