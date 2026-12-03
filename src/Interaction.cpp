@@ -7,7 +7,8 @@
 namespace explorer {
 void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& renderer,
                 Navigation& navigation, SemanticBrowser& browser, const pixie::Input& input,
-                pixie::FramebufferSize size, double elapsed, ManualEditor* manual, std::u32string_view text) {
+                pixie::FramebufferSize size, double elapsed, ManualEditor* manual, std::u32string_view text,
+                ConstraintSession* constraints) {
     using pixie::Key;
     using pixie::MouseButton;
     const auto width = size.width - PanelWidth(size.width);
@@ -31,6 +32,23 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         return link ? link->id : std::string{};
     };
     const auto apply = [&](Action action) {
+        if (action.kind >= ActionKind::RulePanel) {
+            if (!constraints) return;
+            if (action.kind == ActionKind::RulePanel) {
+                if (manual) manual->LeaveDetails();
+                browser.ShowRules(!browser.RulesVisible());
+            } else if (action.kind == ActionKind::RuleScopes || action.kind == ActionKind::RuleScope) {
+                browser.SetRuleScope(action.kind == ActionKind::RuleScopes ? NoItem : action.index);
+            } else if (action.kind == ActionKind::RuleToggle) {
+                if (constraints->Toggle(browser.RuleScope(), action.index))
+                    browser.Apply(map, graph, {ActionKind::Select, action.index}, &navigation);
+            } else if (action.kind == ActionKind::RuleSource) {
+                browser.ShowRules(false);
+                browser.Apply(map, graph, {ActionKind::Select, action.index}, &navigation);
+            }
+            browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
         if (action.kind == ActionKind::ToggleBranch) {
             browser.Apply(map, graph, action);
             return;
@@ -49,6 +67,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
             return;
         }
         if (manual && action.kind >= ActionKind::ManualLibrary) {
+            browser.ShowRules(false);
             const auto inspected = action.kind == ActionKind::ManualFrom || action.kind == ActionKind::ManualTo
                 ? authoredInspection() : std::string{};
             const auto target = manual->Apply(action, browser.View().node, graph, map);

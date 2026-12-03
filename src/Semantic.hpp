@@ -66,6 +66,7 @@ enum class ActionKind {
     ManualKind, ManualIntensity, ManualFilters, ManualDiagnostics, ManualUnclassified, ManualTypeFilter,
     ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualDepth, ManualRevision,
     ManualOriginFilter,
+    RulePanel, RuleScopes, RuleScope, RuleToggle, RuleSource,
 };
 struct Action {
     ActionKind kind;
@@ -122,6 +123,10 @@ public:
     void ScrollBy(int delta, int maximum);
     int Scroll() const { return scroll_; }
     bool CanGoBack() const { return !history_.empty(); }
+    bool RulesVisible() const { return rulesVisible_; }
+    std::size_t RuleScope() const { return ruleScope_; }
+    void ShowRules(bool visible) { rulesVisible_ = visible; }
+    void SetRuleScope(std::size_t scope) { ruleScope_ = scope; }
 
 private:
     struct HistoryEntry {
@@ -135,5 +140,7 @@ private:
     SceneHierarchy hierarchy_;
     std::vector<HistoryEntry> history_;
     int scroll_ = 0;
+    bool rulesVisible_ = false;
+    std::size_t ruleScope_ = NoItem;
 };
 }  // namespace explorer

@@ -83,7 +83,7 @@ try {
         }
     }
 
-    & $cmake --build $build --config $baseline.configuration --target CatGirlGraphExplorer explorer-model-tests authored-overlay-tests --parallel 6
+    & $cmake --build $build --config $baseline.configuration --target CatGirlGraphExplorer explorer-model-tests authored-overlay-tests constraint-tests --parallel 6
     if ($LASTEXITCODE) { throw 'The standalone build failed.' }
     $runnable = Join-Path $build 'explorer'
     if (-not $MesaDirectory) {

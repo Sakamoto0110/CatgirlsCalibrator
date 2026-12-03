@@ -152,13 +152,14 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     SemanticBrowser browser;
     pixie::Input input;
     ManualEditor* activeEditor = nullptr;
+    ConstraintSession* activeConstraints = nullptr;
     Json states = Json::array();
     const auto frame = [&] {
         camera.Update({size.width - PanelWidth(size.width), size.height});
         renderer.Draw(camera, browser, size, activeEditor);
     };
     const auto apply = [&] {
-        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor);
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor, {}, activeConstraints);
     };
     const auto mouse = [&](pxPoint point) {
         input.SyncCursor(point);
@@ -510,6 +511,38 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
                 {"direction", "undirected"}, {"frequency", proof.frequency}, {"prefabs", std::move(witnesses)},
                 {"returnedToSource", true}};
         }
+        ConstraintSession partial(graph);
+        renderer.SetConstraints(partial);
+        activeConstraints = &partial;
+        const auto modeAxis = id("outfits#/k:modes");
+        const auto ready = id("outfits#/k:modes/id:ready");
+        const auto full = id("outfits#/k:slots/k:full");
+        const auto idolPiece = id("outfits#/k:slots/k:full/k:pieces/id:theme-idol");
+        const auto themeAxis = id("catalog#/k:vars/k:theme");
+        const auto gothic = id("catalog#/k:vars/k:theme/k:options/id:gothic");
+        const auto initialDraftPose = camera.Pose();
+        const auto rulesSelect = [&](Vertex axis, Vertex option) {
+            if (browser.RuleScope() != NoItem) click({ActionKind::RuleScopes});
+            click({ActionKind::RuleScope, partial.Find({axis}).value()});
+            click({ActionKind::RuleToggle, option});
+        };
+        click({ActionKind::RulePanel});
+        rulesSelect(modeAxis, ready);
+        rulesSelect(full, idolPiece);
+        rulesSelect(themeAxis, gothic);
+        const auto conflicts = partial.ConflictCount();
+        if (!conflicts || camera.Pose() != initialDraftPose || browser.View().node != gothic)
+            throw std::runtime_error("The draft did not show the theme conflict at a stable camera pose");
+        click({ActionKind::RuleToggle, gothic});
+        if (partial.ConflictCount()) throw std::runtime_error("Removing the theme did not resolve the local conflict");
+        rulesSelect(full, idolPiece);
+        const auto& domain = partial.Domains()[partial.Find({themeAxis}).value()];
+        if (!std::ranges::all_of(domain.options, [](const auto& option) {
+                return option.state == OptionState::Available && !option.selected;
+            })) throw std::runtime_error("Removing the piece did not restore the theme domain");
+        identity["constraintInteraction"] = {{"piece", graph.At(idolPiece).id}, {"conflictingTheme", graph.At(gothic).id},
+            {"reportedConflicts", conflicts}, {"cameraStable", true}, {"themeDomainRestored", true}};
+        activeConstraints = nullptr;
         activeEditor = nullptr;
     }
     identity["status"] = "passed";
@@ -596,6 +629,7 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
     const auto select = [&](Vertex node) { click({ActionKind::Select, node}); };
     const auto expose = [&](Vertex node) {
         const auto* anchor = map.Anchor(node);
+        click({ActionKind::Overview});
         click({ActionKind::Macro, anchor->macro});
         click({ActionKind::Group, anchor->group});
         select(node);
@@ -1048,6 +1082,8 @@ int Run(int argc, char** argv) {
 
     auto overlayState = LinkOverlay::Open(overlayPath, datasetHash, graph);
     ManualEditor manual(overlayState, graph);
+    ConstraintSession constraints(graph);
+    renderer.SetConstraints(constraints);
     PlatformInput platformInput(window);
     Navigation navigation;
     SemanticBrowser browser;
@@ -1068,7 +1104,7 @@ int Run(int argc, char** argv) {
         const auto elapsed = std::chrono::duration<double>(now - previous).count();
         previous = now;
         const auto& input = platformInput.Poll(size);
-        ApplyInput(graph, map, renderer, navigation, browser, input, size, elapsed, &manual, platformInput.Text());
+        ApplyInput(graph, map, renderer, navigation, browser, input, size, elapsed, &manual, platformInput.Text(), &constraints);
         renderer.Draw(navigation, browser, size, &manual);
         window.Present();
     }

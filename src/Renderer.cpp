@@ -35,6 +35,13 @@ const pxColorRgba Accent{120, 224, 221};
 const pxColorRgba Highlight{255, 211, 118};
 const pxColorRgba Authored{250, 135, 205};
 const pxColorRgba Alert{252, 159, 134};
+
+pxColorRgba RuleColor(OptionState state, bool selected = false) {
+    if (state == OptionState::Blocked) return {248, 103, 117};
+    if (state == OptionState::Inapplicable) return {147, 157, 178};
+    if (state == OptionState::Unknown) return {249, 194, 111};
+    return selected ? pxColorRgba{231, 244, 189} : pxColorRgba{121, 226, 150};
+}
 const std::array<pxColorRgba, 8> RegionColors{{
     {119, 217, 211}, {188, 163, 252}, {135, 199, 255}, {137, 223, 179},
     {252, 190, 121}, {250, 155, 166}, {248, 170, 228}, {180, 205, 148}
@@ -238,6 +245,54 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
     const auto vertex = [&](std::string text, Vertex target, pxColorRgba color = Accent) {
         add(text, color, Action{ActionKind::Select, target});
     };
+    if (constraints_ && browser.RulesVisible()) {
+        const auto count = constraints_->ConflictCount();
+        add(std::to_string(count) + " local conflicts", count ? Alert : Ink);
+        const auto domains = constraints_->Domains();
+        const auto scopeLabel = [&](const ConstraintScope& scope) {
+            auto label = Title(graph_.At(scope.axis));
+            if (scope.slot != NoConstraintVertex) label = Title(graph_.At(scope.slot)) + "  /  " + label;
+            return label;
+        };
+        const auto showReason = [&](const ConstraintReason& reason) {
+            section(RuleRoleName(reason.role));
+            add(reason.explanation, Ink);
+            if (reason.declaration != NoConstraintVertex)
+                add(SourceLocation(graph_.At(reason.declaration)), Accent, Action{ActionKind::RuleSource, reason.declaration});
+            for (const auto value : reason.values)
+                add(FieldContext(graph_, value) + "  /  " + graph_.At(value).id, Muted,
+                    Action{ActionKind::RuleSource, value});
+        };
+        if (browser.RuleScope() >= domains.size()) {
+            const auto relevant = [&](const ConstraintDomain& domain) {
+                return domain.scope.axis == view.node || domain.scope.slot == view.node ||
+                    std::ranges::find(domain.options, view.node, &EvaluatedOption::value) != domain.options.end() ||
+                    std::ranges::any_of(domain.options, [](const auto& option) { return option.selected; });
+            };
+            for (const auto pinned : {true, false}) {
+                section(pinned ? "CURRENT VERTEX AND SELECTED SCOPES" : "DIMENSION SCOPES");
+                for (std::size_t i = 0; i < domains.size(); ++i)
+                    if (relevant(domains[i]) == pinned) add(scopeLabel(domains[i].scope), Accent, Action{ActionKind::RuleScope, i});
+            }
+            return;
+        }
+        const auto& domain = domains[browser.RuleScope()];
+        add("Choose a scope", Accent, Action{ActionKind::RuleScopes});
+        section(scopeLabel(domain.scope));
+        add(graph_.At(domain.scope.axis).id, Muted);
+        if (domain.scope.slot != NoConstraintVertex) add(graph_.At(domain.scope.slot).id, Muted);
+        if (domain.context) showReason(*domain.context);
+        if (domain.suggestion) showReason(*domain.suggestion);
+        const auto inspected = std::ranges::find(domain.options, view.node, &EvaluatedOption::value);
+        if (inspected != domain.options.end() && inspected->reason) showReason(*inspected->reason);
+        section("DRAFT OPTIONS");
+        for (const auto& option : domain.options) {
+            add(std::string(option.selected ? "Remove  /  " : "Add  /  ") + Title(graph_.At(option.value)) + "  /  " +
+                std::string(OptionStateName(option.state)), RuleColor(option.state, option.selected),
+                Action{ActionKind::RuleToggle, option.value});
+        }
+        return;
+    }
     const auto filter = manual ? manual->Filter() : LinkFilter::Both;
     const auto includeImported = [&](std::size_t index) {
         return !manual || Includes(map_, manual->Query(), Imported(graph_.edges[index]));
@@ -376,6 +431,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         } else if (const auto* link = manual->Inspected()) {
             const auto type = RelationName(link->fields.kind);
             section("AUTHORED / " + std::string(type));
+            add(RuleRoleName(RuleRole::Association), Muted);
             add(link->fields.title, RelationColor(type), {}, true);
             add("Intensity: " + (link->fields.intensity ? Weight(*link->fields.intensity) : std::string("unscored")), Ink);
             const auto index = static_cast<std::size_t>(link - overlay.Links().data());
@@ -506,6 +562,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         const auto& to = graph_.At(edge.to);
         section(edge.derivation ? "DERIVED RELATION" : "EXPLICIT RELATION");
         add(edge.type, RelationColor(edge.type), {}, true);
+        add(RuleRoleName(RelationRole(edge.type)), Muted);
         add(std::string(edge.directed ? "From  /  " : "Endpoint A  /  ") + FieldContext(graph_, edge.from) +
             (hierarchy.Visible(edge.from) ? "" : " [folded]"),
             Accent, Action{ActionKind::FollowFrom, view.relation});
@@ -629,7 +686,8 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     const auto& view = browser.View();
     const auto nodeValid = view.node != NoItem;
     const auto* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
-    const auto title = manual && manual->Inspected() ? std::string("Authored relation") :
+    const auto title = browser.RulesVisible() && constraints_ ? std::string("Partial configuration") :
+        manual && manual->Inspected() ? std::string("Authored relation") :
         manual && manual->Library() ? std::string("Authored links") :
         nodeValid ? Title(graph_.At(view.node)) : macro ? macro->label : "Semantic explorer";
     const auto accent = macro ? MacroColor(view.macro) : Accent;
@@ -656,6 +714,7 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
         Button(manual->Filters() ? "Done" : "Filters", left + 20, 181, 69, {ActionKind::ManualFilters});
         Button("Issues", left + 95, 181, 63, {ActionKind::ManualDiagnostics});
         Button("Unclassified", left + 164, 181, 109, {ActionKind::ManualUnclassified});
+        if (constraints_) Button(browser.RulesVisible() ? "Done" : "Rules", left + 274, 181, 53, {ActionKind::RulePanel});
     }
     Rect(left + 21, panelTop - 14, panel - 42, 1, {48, 63, 82});
     const auto visible = std::max(1, (size.height - panelTop - 13) / rowHeight);
@@ -723,6 +782,24 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser
 
     if (view.node != NoItem) {
         if (const auto pixel = project(Place(view.node).position)) Ring(*pixel, 11, Highlight);
+    }
+    if (constraints_ && browser.RulesVisible()) {
+        const auto domains = constraints_->Domains();
+        const auto focus = browser.RuleScope();
+        std::map<Vertex, std::pair<OptionState, bool>> marks;
+        // A shared option is drawn once. The inspected scope takes precedence
+        // over results for other consumers of the same canonical vertex.
+        for (const auto& entry : constraints_->Changes()) {
+            if (entry.state != OptionState::Available && domains[entry.domain].scope.slot == NoConstraintVertex)
+                marks.try_emplace(entry.value, entry.state, false);
+        }
+        if (focus < domains.size()) for (const auto& option : domains[focus].options)
+            marks.insert_or_assign(option.value, std::pair{option.state, option.selected});
+        for (const auto& [vertex, state] : marks) {
+            if (hierarchy.Visible(vertex)) {
+                if (const auto pixel = project(Place(vertex).position)) Ring(*pixel, 7, RuleColor(state.first, state.second));
+            }
+        }
     }
     for (const auto vertex : neighborhood_.vertices) {
         if (const auto pixel = project(Place(vertex).position)) Ring(*pixel, 6, Accent);
@@ -811,13 +888,17 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto& view = browser.View();
     const auto& hierarchy = browser.Hierarchy();
     const auto revision = manual ? manual->Revision() : NoItem;
+    const bool rulesVisible = constraints_ && browser.RulesVisible();
+    const auto ruleRevision = rulesVisible ? constraints_->Revision() : NoItem;
+    const bool rulesChanged = rulesVisible != previousRulesVisible_ || ruleRevision != previousRuleRevision_ ||
+        (rulesVisible && browser.RuleScope() != previousRuleScope_);
     const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
     const auto relationInputsChanged = !previousView_ || manual != previousManual_ || revision != previousManualRevision_;
     if (sceneChanged || relationInputsChanged) {
         geometry_->Update(hierarchy, manual, relationInputsChanged);
         previousHierarchyRevision_ = hierarchy.Revision();
     }
-    if (sceneChanged || relationInputsChanged || view != previousView_ || panel != previousWidth_) {
+    if (sceneChanged || relationInputsChanged || rulesChanged || view != previousView_ || panel != previousWidth_) {
         BuildPanel(browser, panel, manual);
         if (!previousView_ || view.node != previousView_->node) {
             selectionVolume_.Destroy();
@@ -847,6 +928,9 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         previousManual_ = manual;
         previousWidth_ = panel;
         previousManualRevision_ = revision;
+        previousRulesVisible_ = rulesVisible;
+        previousRuleRevision_ = ruleRevision;
+        previousRuleScope_ = browser.RuleScope();
     }
     const auto before3d = TraceClock::now();
     if (trace_) trace_->prepareMs = TraceElapsed(beforePrepare);
