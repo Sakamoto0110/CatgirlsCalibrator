@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "catgirl.scene-draft/1",
+  "catalogRef": "sha256:0e8faedfe1d6f5a5ac3aba7440940c8c35e4b55cb320d720a81d0a4e12cc8bcf",
+  "scene": {
+    "attributes": {
+      "format": "landscape",
+      "background": "exp2-beach-white",
+      "sceneLighting": "exp2-light-golden",
+      "sceneAccentColor": "teal",
+      "coastalWeather": "exp2-weather-breeze",
+      "beachProps": ["exp2-prop-parasol"],
+      "focus": "face"
+    },
+    "targets": {"focus": {"kind": "character", "id": "b"}}
+  },
+  "characters": {
+    "a": {
+      "alias": "Avery",
+      "attributes": {"species": "catgirl", "hairColor": "honey", "idlePose": "front"},
+      "outfit": {"mode": "ready", "slots": {
+        "full": {"pieceId": "exp2-bikini-builder", "properties": {"exp2SwimFinish": "exp2-matte"}},
+        "legs": {"pieceId": "thighhigh"}
+      }},
+      "action": {"actionId": "read", "action2Id": "turn-page"},
+      "locks": ["outfit.legs"],
+      "references": ["references/avery.png"]
+    },
+    "b": {
+      "alias": "Blair",
+      "attributes": {"species": "human", "hairColor": "platinum", "idlePose": "behind"},
+      "outfit": {"mode": "ready", "slots": {"full": {"pieceId": "cardigan"}, "legs": {"pieceId": "thighhigh"}}},
+      "locks": ["attributes.species"]
+    },
+    "c": {"alias": "Casey", "attributes": {"species": "catgirl"}, "locks": []}
+  },
+  "activeCharacterIds": ["a", "b"],
+  "interactions": [
+    {"id": "address", "sourceId": "a", "targetId": "b", "typeId": "talk-to", "response": {"typeId": "look-toward-source"}},
+    {"id": "answer", "sourceId": "b", "targetId": "a", "typeId": "talk-to"}
+  ]
+}

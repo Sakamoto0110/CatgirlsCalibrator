@@ -3,6 +3,7 @@
 #include "Navigation.hpp"
 #include "ManualEditor.hpp"
 #include "ConfigurationPanel.hpp"
+#include "SceneModel.hpp"
 
 #include <pixie/render/2d/ShapeRenderer.hpp>
 #include <pixie/render/2d/TextRenderer.hpp>
@@ -42,6 +43,7 @@ public:
     ~Renderer();
     void SetConstraints(const ConstraintSession& session) { constraints_ = &session; }
     void SetSearch(const ConfigurationPanel& search) { search_ = &search; }
+    void SetSceneProjection(const SceneJson& scene) { sceneProjection_ = &scene; }
     void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
               const ManualEditor* manual = nullptr);
     std::optional<Action> Target(pxPoint point) const;
@@ -96,6 +98,8 @@ private:
     const ManualEditor* previousManual_ = nullptr;
     const ConstraintSession* constraints_ = nullptr;
     const ConfigurationPanel* search_ = nullptr;
+    const SceneJson* sceneProjection_ = nullptr;
+    bool previousSceneVisible_ = false;
     bool previousRulesVisible_ = false;
     std::size_t previousRuleScope_ = NoItem, previousRuleRevision_ = NoItem;
     std::size_t previousSearchRevision_ = NoItem;

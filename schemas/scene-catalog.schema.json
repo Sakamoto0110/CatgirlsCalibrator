@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:catgirl:scene-catalog:1",
+  "type": "object",
+  "required": ["schemaVersion", "fieldScopes", "sceneContext", "backgroundFields", "actions", "action2", "interactionTypes", "responseTypes", "scenePresets"],
+  "properties": {
+    "schemaVersion": {"const": "catgirl.scene-catalog/1"},
+    "fieldScopes": {"type": "object", "additionalProperties": {"enum": ["scene", "character"]}},
+    "sceneContext": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {"oneOf": [
+          {"type": "string"},
+          {"type": "object", "required": ["target", "text"], "properties": {
+            "target": {"enum": ["character", "interaction"]}, "text": {"type": "string"}
+          }}
+        ]}
+      }
+    },
+    "backgroundFields": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ids"}},
+    "actions": {"$ref": "#/$defs/definitions"},
+    "action2": {"$ref": "#/$defs/definitions"},
+    "interactionTypes": {"$ref": "#/$defs/definitions"},
+    "responseTypes": {"$ref": "#/$defs/definitions"},
+    "scenePresets": {"type": "array", "items": {
+      "type": "object",
+      "required": ["id", "scene", "characters", "activeCharacterIds", "interactions"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "scene": {"type": "object"}, "characters": {"type": "object"},
+        "activeCharacterIds": {"$ref": "#/$defs/ids"}, "interactions": {"type": "array"}
+      }
+    }}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+    "ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+    "requirements": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ids"}},
+    "definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "text"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "label": {"type": "string", "minLength": 1}, "text": {"type": "string"},
+          "allowedAction2Ids": {"$ref": "#/$defs/ids"}, "allowedResponseIds": {"$ref": "#/$defs/ids"},
+          "resources": {"$ref": "#/$defs/ids"}, "sourceResources": {"$ref": "#/$defs/ids"},
+          "targetResources": {"$ref": "#/$defs/ids"}, "requires": {"$ref": "#/$defs/requirements"},
+          "requiresSource": {"$ref": "#/$defs/requirements"}, "requiresTarget": {"$ref": "#/$defs/requirements"},
+          "coverage": {"enum": ["declared", "unknown"]}
+        }
+      }
+    }
+  }
+}

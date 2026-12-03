@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:catgirl:scene-draft:1",
+  "type": "object",
+  "required": ["schemaVersion", "catalogRef", "scene", "characters", "activeCharacterIds", "interactions"],
+  "not": {"required": ["characterCount"]},
+  "properties": {
+    "schemaVersion": {"const": "catgirl.scene-draft/1"},
+    "catalogRef": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "scene": {
+      "type": "object",
+      "properties": {
+        "attributes": {"$ref": "#/$defs/attributes"},
+        "locks": {"$ref": "#/$defs/locks"},
+        "targets": {"type": "object", "additionalProperties": {"$ref": "#/$defs/target"}}
+      }
+    },
+    "characters": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"$ref": "#/$defs/character"}
+    },
+    "activeCharacterIds": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+    "interactions": {"type": "array", "items": {"$ref": "#/$defs/interaction"}},
+    "legacy": {
+      "type": "object",
+      "required": ["source", "compatibility"],
+      "properties": {"source": {"type": "object"}, "compatibility": {"type": "boolean"}, "sourceCatalogRef": {"type": "string"}}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+    "value": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "uniqueItems": true}]},
+    "attributes": {"type": "object", "additionalProperties": {"$ref": "#/$defs/value"}},
+    "locks": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "target": {
+      "type": "object", "required": ["kind"],
+      "properties": {"kind": {"enum": ["scene", "character", "interaction"]}, "id": {"$ref": "#/$defs/id"}},
+      "if": {"properties": {"kind": {"const": "scene"}}}, "then": {"not": {"required": ["id"]}}, "else": {"required": ["id"]}
+    },
+    "character": {
+      "type": "object",
+      "properties": {
+        "alias": {"type": "string"},
+        "attributes": {"$ref": "#/$defs/attributes"},
+        "outfit": {
+          "type": "object", "properties": {
+            "mode": {"type": "string"},
+            "slots": {"type": "object", "additionalProperties": {"type": "object", "properties": {
+              "pieceId": {"type": "string"}, "properties": {"$ref": "#/$defs/attributes"}
+            }}}
+          }
+        },
+        "pose": {"type": "object", "properties": {"prefabId": {"type": "string"}}},
+        "action": {
+          "type": "object",
+          "properties": {
+            "actionId": {"type": ["string", "null"]}, "action2Id": {"type": ["string", "null"]},
+            "retainedAction2": {"type": "object", "additionalProperties": {"type": "string"}}
+          }
+        },
+        "locks": {"$ref": "#/$defs/locks"},
+        "references": {"type": ["array", "object"]},
+        "custom": {"type": "object"}
+      }
+    },
+    "response": {"type": "object", "required": ["typeId"], "properties": {"typeId": {"type": "string"}}},
+    "interaction": {
+      "type": "object", "required": ["id", "sourceId", "targetId", "typeId"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "sourceId": {"$ref": "#/$defs/id"}, "targetId": {"$ref": "#/$defs/id"},
+        "typeId": {"type": "string"}, "response": {"$ref": "#/$defs/response"},
+        "retainedResponses": {"type": "object", "additionalProperties": {"$ref": "#/$defs/response"}}
+      }
+    }
+  }
+}

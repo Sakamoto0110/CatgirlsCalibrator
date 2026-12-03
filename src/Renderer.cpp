@@ -3,6 +3,7 @@
 
 #include <pixie/render/gl/Gl.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <array>
@@ -245,6 +246,33 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
     const auto vertex = [&](std::string text, Vertex target, pxColorRgba color = Accent) {
         add(text, color, Action{ActionKind::Select, target});
     };
+    if (sceneProjection_ && browser.SceneVisible()) {
+        const auto& scene = sceneProjection_->at("effectiveScene");
+        const auto& counts = sceneProjection_->at("counts");
+        add(counts.at("activeCharacters").dump() + " active / " + counts.at("storedCharacters").dump() +
+            " stored / " + counts.at("configuredRelations").dump() + " configured relations", Ink);
+        for (const auto& id : scene.at("activeCharacterIds")) {
+            const auto key = id.get<std::string>();
+            const auto alias = scene.at("characters").at(key).value("alias", std::string{});
+            section(alias.empty() ? key : alias + " / " + key);
+        }
+        for (const auto& row : scene.at("interactions"))
+            add(row.at("sourceId").get<std::string>() + " > " + row.at("targetId").get<std::string>() +
+                " / " + row.at("typeId").get<std::string>(), Accent);
+        section("Canonical selections");
+        for (const auto& row : sceneProjection_->at("fields")) {
+            const auto label = row.at("owner").get<std::string>() + " / " + row.at("field").get<std::string>() +
+                " / " + row.at("state").get<std::string>() + (row.at("locked") == true ? " [locked]" : "");
+            add(label, Muted);
+            for (const auto& value : row.at("canonicalValues"))
+                if (const auto found = graph_.ids.find(value.get<std::string>()); found != graph_.ids.end())
+                    vertex(Title(graph_.At(found->second)), found->second);
+        }
+        if (!sceneProjection_->at("diagnostics").empty()) section("Scene diagnostics");
+        for (const auto& diag : sceneProjection_->at("diagnostics"))
+            add(diag.at("owner").get<std::string>() + " / " + diag.at("code").get<std::string>(), Alert);
+        return;
+    }
     if (constraints_ && browser.RulesVisible()) {
         const auto count = constraints_->ConflictCount();
         add(std::to_string(count) + " local conflicts", count ? Alert : Ink);
@@ -746,12 +774,15 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     const auto& view = browser.View();
     const auto nodeValid = view.node != NoItem;
     const auto* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
-    const auto title = browser.RulesVisible() && constraints_ ?
+    const auto title = sceneProjection_ && browser.SceneVisible() ? std::string("Experimental scene") :
+        browser.RulesVisible() && constraints_ ?
         (search_ && search_->Visible() ? std::string("Configuration search") : std::string("Partial configuration")) :
         manual && manual->Inspected() ? std::string("Authored relation") :
         manual && manual->Library() ? std::string("Authored links") :
         nodeValid ? Title(graph_.At(view.node)) : macro ? macro->label : "Semantic explorer";
     const auto accent = macro ? MacroColor(view.macro) : Accent;
+    if (sceneProjection_) Button(browser.SceneVisible() ? "Close scene" : "Scene",
+                                 left + panel - 97, 63, 83, {ActionKind::SceneProjection});
     // Large source strings belong to the value section rather than the panel heading.
     Label(nodeValid && title.size() > 38 ? graph_.At(view.node).kind + " inspector" : title, left + 22, 67, 24, Ink);
     if (nodeValid && view.axis != NoItem && view.axis != view.node) {
@@ -954,6 +985,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const bool rulesChanged = rulesVisible != previousRulesVisible_ || ruleRevision != previousRuleRevision_ ||
         (rulesVisible && browser.RuleScope() != previousRuleScope_);
     const auto searchRevision = rulesVisible && search_ ? search_->Revision() : NoItem;
+    const auto sceneVisible = sceneProjection_ && browser.SceneVisible();
     const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
     const auto relationInputsChanged = !previousView_ || manual != previousManual_ || revision != previousManualRevision_;
     if (sceneChanged || relationInputsChanged) {
@@ -961,12 +993,14 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         previousHierarchyRevision_ = hierarchy.Revision();
     }
     if (sceneChanged || relationInputsChanged || rulesChanged || view != previousView_ || panel != previousWidth_ ||
+        sceneVisible != previousSceneVisible_ ||
         searchRevision != previousSearchRevision_) {
         BuildPanel(browser, panel, manual);
         previousRuleRevision_ = ruleRevision;
         previousRulesVisible_ = rulesVisible;
         previousRuleScope_ = browser.RuleScope();
         previousSearchRevision_ = searchRevision;
+        previousSceneVisible_ = sceneVisible;
         previousWidth_ = panel;
     }
     if (sceneChanged || relationInputsChanged || view != previousView_) {

@@ -1,0 +1,5 @@
+{
+  "owner": "a",
+  "mode": "count",
+  "scopes": [{"field": "attributes.idlePose", "values": ["front", "behind"]}]
+}

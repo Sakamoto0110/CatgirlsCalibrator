@@ -608,9 +608,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
 }
 
 std::filesystem::path DefaultOverlayPath() {
-    const auto* appData = _wgetenv(L"LOCALAPPDATA");
-    if (!appData || !*appData) throw std::runtime_error("LOCALAPPDATA is unavailable. Supply --overlay <file>.");
-    return std::filesystem::path(appData) / L"CatGirlGraphExplorer" / L"manual-links.json";
+    return ModulePath(nullptr).parent_path() / "runtime25" / "manual-links.json";
 }
 
 void KeepWindowOpen(const pixie::Window& window) {
@@ -982,7 +980,7 @@ int Run(int argc, char** argv) {
     const bool authored = mode == "--authored-evidence" && argc == 4;
     const auto executable = ModulePath(nullptr);
     auto data = executable.parent_path() / "data";
-    std::filesystem::path overlayPath, revisionPath, metricsOutput, qualificationOutput;
+    std::filesystem::path overlayPath, revisionPath, metricsOutput, qualificationOutput, sceneDraftPath, sceneSmokePath;
     bool headless = false;
     const bool legacyEvidence = smoke || capture || spatialCapture || authored;
     if (!legacyEvidence) {
@@ -991,6 +989,8 @@ int Run(int argc, char** argv) {
             const auto flag = std::string_view(argv[index]);
             const std::filesystem::path path(argv[index + 1]);
             if (flag == "--catalog") data = path;
+            else if (flag == "--scene-draft") sceneDraftPath = path;
+            else if (flag == "--scene-smoke") sceneSmokePath = path;
             else if (flag == "--overlay") overlayPath = path;
             else if (flag == "--state") revisionPath = path;
             else if (flag == "--measure") metricsOutput = path;
@@ -1001,6 +1001,11 @@ int Run(int argc, char** argv) {
             }
             else throw std::invalid_argument("Unknown catalog option");
         }
+        if (!sceneDraftPath.empty()) {
+            if (!overlayPath.empty() || !revisionPath.empty() || !qualificationOutput.empty() || !metricsOutput.empty())
+                throw std::invalid_argument("The experimental scene uses an isolated runtime directory");
+            data = executable.parent_path() / "data" / "scene25";
+        } else if (!sceneSmokePath.empty()) throw std::invalid_argument("Scene smoke requires --scene-draft");
         if (!qualificationOutput.empty()) {
             if (!metricsOutput.empty() || !overlayPath.empty() || !revisionPath.empty())
                 throw std::invalid_argument("Scale qualification uses an isolated overlay and revision ledger");
@@ -1011,6 +1016,7 @@ int Run(int argc, char** argv) {
         }
         if (overlayPath.empty()) overlayPath = metricsOutput.empty() ? DefaultOverlayPath() : metricsOutput / "isolated-links.json";
         if (revisionPath.empty()) revisionPath = overlayPath.parent_path() / "catalog-revisions.json";
+        if (overlayPath == DefaultOverlayPath()) std::filesystem::create_directories(overlayPath.parent_path());
     }
     const auto dataset = data / "graph.json";
     const auto newMap = data / "classification.json";
@@ -1025,6 +1031,16 @@ int Run(int argc, char** argv) {
     const auto afterLoad = qualify ? Memory() : Json{};
     const auto beforeHash = Clock::now();
     const auto datasetHash = FileSha256(dataset);
+    std::optional<Json> sceneProjection;
+    if (!sceneDraftPath.empty()) {
+        const auto manifest = ReadSceneJson(data / "manifest.json");
+        const auto source = data / "scene25.json";
+        if (manifest.at("graphSha256") != datasetHash || manifest.at("files").at("scene25.json") != FileSha256(source))
+            throw std::runtime_error("Experimental scene catalog checksum mismatch");
+        const auto rules = ReadSceneJson(source);
+        const SceneModel model(graph, rules, manifest.at("catalogRef"));
+        sceneProjection = model.Evaluate(ReadSceneJson(sceneDraftPath));
+    }
     const auto hashMs = Milliseconds(beforeHash);
     const auto beforeRevision = Clock::now();
     auto revision = RevisionState::Open(revisionPath);
@@ -1070,7 +1086,9 @@ int Run(int argc, char** argv) {
         windowSize.height = std::clamp(static_cast<int>(
             (windowSize.width - PanelWidth(windowSize.width)) / referenceAspect), 320, windowSize.height);
     }
-    if (!window.Create(windowSize.width, windowSize.height, std::string(Title), !smoke)) {
+    if (!window.Create(windowSize.width, windowSize.height,
+                       sceneProjection ? "Cat Girl Graph Explorer / Experimental 2.5" : std::string(Title),
+                       !smoke && sceneSmokePath.empty())) {
         throw std::runtime_error("Cannot open a Pixie OpenGL 4.5 window");
     }
     window.MakeCurrent();
@@ -1079,6 +1097,39 @@ int Run(int argc, char** argv) {
     const auto beforeRenderer = Clock::now();
     ScaleRenderTrace trace;
     Renderer renderer(graph, map, qualify ? &trace : nullptr);
+    if (sceneProjection) renderer.SetSceneProjection(*sceneProjection);
+    if (!sceneSmokePath.empty()) {
+        Navigation navigation;
+        SemanticBrowser browser;
+        const auto size = window.GetFramebufferSize();
+        navigation.Update({size.width - PanelWidth(size.width), size.height});
+        const auto pose = navigation.Pose();
+        browser.ShowScene(true);
+        renderer.Draw(navigation, browser, size);
+        if (!renderer.ControlPoint({ActionKind::SceneProjection})) throw std::runtime_error("Missing scene inspector control");
+        const auto projected = std::ranges::find_if(sceneProjection->at("fields"), [](const Json& row) {
+            return row.at("state") == "effective" && !row.at("canonicalValues").empty();
+        });
+        if (projected == sceneProjection->at("fields").end()) throw std::runtime_error("Scene smoke requires an effective selection");
+        const auto canonical = graph.ids.at(projected->at("canonicalValues").front().get<std::string>());
+        const Action select{ActionKind::Select, canonical};
+        for (int i = 0; !renderer.ControlPoint(select) && i < 64; ++i) {
+            browser.ScrollBy(6, renderer.ScrollLimit());
+            renderer.Draw(navigation, browser, size);
+        }
+        if (const auto point = renderer.ControlPoint(select)) {
+            pixie::Input input;
+            input.SyncCursor(*point);
+            input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+            ApplyInput(graph, map, renderer, navigation, browser, input, size, 1.0 / 60.0);
+        }
+        if (browser.View().node != canonical || pose != navigation.Pose() || glGetError() != GL_NO_ERROR)
+            throw std::runtime_error("Experimental scene projection did not select the canonical vertex");
+        WriteJson(sceneSmokePath, {{"status", "passed"}, {"graphics", GraphicsIdentity()}, {"datasetSha256", datasetHash},
+            {"counts", sceneProjection->at("counts")}, {"cameraStable", true}, {"sceneButtonAvailable", true},
+            {"selectedCanonicalVertex", graph.At(canonical).id}});
+        return 0;
+    }
     const auto rendererMs = Milliseconds(beforeRenderer);
     if (qualify) {
         window.PollEvents();
@@ -1141,6 +1192,7 @@ int Run(int argc, char** argv) {
     PlatformInput platformInput(window);
     Navigation navigation;
     SemanticBrowser browser;
+    if (sceneProjection) browser.ShowScene(true);
     auto previous = Clock::now();
     for (;;) {
         window.PollEvents();

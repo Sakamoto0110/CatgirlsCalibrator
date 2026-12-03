@@ -1,0 +1,271 @@
+{
+  "schemaVersion": "catgirl.scene-catalog/1",
+  "fieldScopes": {
+    "idlePose": "character",
+    "mascotPose": "character",
+    "format": "scene",
+    "background": "scene",
+    "species": "character",
+    "theme": "character",
+    "idolProp": "character",
+    "nerdProp": "character",
+    "streamProp": "character",
+    "gothProp": "character",
+    "magicProp": "character",
+    "sportProp": "character",
+    "pastelProp": "character",
+    "hairColor": "character",
+    "hairStyle": "character",
+    "hairShape": "character",
+    "hairLength": "character",
+    "hairTexture": "character",
+    "bangs": "character",
+    "hairStyling": "character",
+    "ahoge": "character",
+    "sidelocks": "character",
+    "hairDye": "character",
+    "hairDyeColor": "character",
+    "eyeColor": "character",
+    "eyeShape": "character",
+    "faceMark": "character",
+    "ears": "character",
+    "tail": "character",
+    "height": "character",
+    "build": "character",
+    "proportions": "character",
+    "accentColor": "character",
+    "hairAccessory": "character",
+    "accessory": "character",
+    "vibe": "character",
+    "focus": "scene",
+    "expression": "character",
+    "gaze": "character",
+    "camera": "scene",
+    "style": "scene",
+    "palette": "scene",
+    "sceneLighting": "scene",
+    "coastalWeather": "scene",
+    "beachProps": "scene",
+    "sceneAccentColor": "scene"
+  },
+  "sceneContext": {
+    "format": {
+      "landscape": "Landscape framing.",
+      "square": "Square framing.",
+      "wide": "Wide framing.",
+      "fhd": "Wide full-HD framing.",
+      "vertical": "Vertical framing.",
+      "portrait": {
+        "target": "character",
+        "text": "Portrait composition centered on the designated subject."
+      },
+      "mascot": {
+        "target": "character",
+        "text": "Mascot composition around the designated subject."
+      }
+    },
+    "background": {
+      "transparent": "Transparent background.",
+      "white": "Plain white background.",
+      "tint": "Simple background in {{sceneAccentColor}}.",
+      "exp2-beach-white": "White sand beach. {{coastalWeather}} {{beachProps}} {{sceneLighting}}",
+      "exp2-pool-infinity": "Infinity pool with a clear view. {{sceneLighting}}",
+      "exp2-resort-courtyard": "Resort courtyard with paved paths and shade. {{sceneLighting}}",
+      "library": "Quiet library with shelves and reading tables."
+    },
+    "focus": {
+      "face": {
+        "target": "character",
+        "text": "Emphasize the designated subject’s face."
+      },
+      "outfit": {
+        "target": "character",
+        "text": "Emphasize the designated subject’s outfit."
+      },
+      "scenery": "Emphasize the environment.",
+      "balanced": "Balance the frame."
+    },
+    "camera": {
+      "portrait": {
+        "target": "character",
+        "text": "Frame the designated subject at portrait distance."
+      },
+      "exp2-pool-eye-level": "Frame the pool and surroundings from a low viewpoint.",
+      "high": "Elevated viewpoint over the scene.",
+      "dutch": "Tilted composition."
+    },
+    "style": {
+      "ln2010": "Light-novel illustration style.",
+      "tvanime": "Television animation style.",
+      "watercolor": "Watercolor painting.",
+      "sketch": "Pencil sketch.",
+      "keyvisual": "Polished illustration with clear silhouettes."
+    },
+    "palette": {
+      "pastel": "Soft pastel palette.",
+      "warm": "Warm color palette.",
+      "cool": "Cool color palette.",
+      "night": "Deep blue evening palette.",
+      "mono": "Grayscale palette.",
+      "exp2-coastal": "Coastal blues and sandy neutrals."
+    },
+    "sceneLighting": {
+      "exp2-light-none": "",
+      "exp2-light-golden": "Warm golden light across the environment.",
+      "exp2-light-sun-diffused": "Soft diffuse sunlight.",
+      "exp2-light-overcast": "Even overcast light.",
+      "exp2-light-pool-reflect": "Reflected light from the water.",
+      "exp2-light-moon-fill": "Cool moonlit fill."
+    }
+  },
+  "backgroundFields": {
+    "coastalWeather": [
+      "exp2-beach-white"
+    ],
+    "beachProps": [
+      "exp2-beach-white"
+    ]
+  },
+  "actions": [
+    {
+      "id": "read",
+      "label": "Read",
+      "text": "Reads a book.",
+      "allowedAction2Ids": [
+        "turn-page",
+        "adjust-glasses"
+      ],
+      "resources": [
+        "hands"
+      ],
+      "requires": {
+        "idlePose": [
+          "front",
+          "neutral"
+        ]
+      },
+      "coverage": "declared"
+    },
+    {
+      "id": "photograph",
+      "label": "Photograph",
+      "text": "Takes a photograph.",
+      "allowedAction2Ids": [
+        "adjust-camera"
+      ],
+      "resources": [
+        "hands"
+      ],
+      "coverage": "declared"
+    },
+    {
+      "id": "walk",
+      "label": "Walk",
+      "text": "Walks through the scene.",
+      "allowedAction2Ids": [],
+      "resources": [],
+      "coverage": "unknown"
+    }
+  ],
+  "action2": [
+    {
+      "id": "turn-page",
+      "label": "Turn a page",
+      "text": "Turns a page."
+    },
+    {
+      "id": "adjust-glasses",
+      "label": "Adjust glasses",
+      "text": "Adjusts reading glasses."
+    },
+    {
+      "id": "adjust-camera",
+      "label": "Adjust camera",
+      "text": "Adjusts the camera."
+    }
+  ],
+  "interactionTypes": [
+    {
+      "id": "wave-to",
+      "label": "Wave to",
+      "text": "The source waves to the target.",
+      "allowedResponseIds": [
+        "wave-back",
+        "look-toward-source"
+      ],
+      "sourceResources": [
+        "hands"
+      ],
+      "coverage": "declared"
+    },
+    {
+      "id": "point-out",
+      "label": "Point out",
+      "text": "The source points out something in the scene to the target.",
+      "allowedResponseIds": [
+        "look-toward-source"
+      ],
+      "sourceResources": [
+        "hands"
+      ],
+      "coverage": "declared"
+    },
+    {
+      "id": "talk-to",
+      "label": "Talk to",
+      "text": "The source speaks to the target.",
+      "allowedResponseIds": [
+        "look-toward-source"
+      ],
+      "coverage": "declared"
+    }
+  ],
+  "responseTypes": [
+    {
+      "id": "wave-back",
+      "label": "Wave back",
+      "text": "The target waves back.",
+      "resources": [
+        "hands"
+      ]
+    },
+    {
+      "id": "look-toward-source",
+      "label": "Look toward source",
+      "text": "The target looks toward the source."
+    }
+  ],
+  "scenePresets": [
+    {
+      "id": "shore-conversation",
+      "scene": {
+        "attributes": {
+          "background": "exp2-beach-white",
+          "format": "landscape"
+        }
+      },
+      "characters": {
+        "speaker": {
+          "alias": "Speaker",
+          "attributes": {}
+        },
+        "listener": {
+          "alias": "Listener",
+          "attributes": {}
+        }
+      },
+      "activeCharacterIds": [
+        "speaker",
+        "listener"
+      ],
+      "interactions": [
+        {
+          "id": "greeting",
+          "sourceId": "speaker",
+          "targetId": "listener",
+          "typeId": "talk-to"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "prefabId": "patinha",
+  "values": {"background": "tint", "accentColor": "teal", "format": "portrait", "species": "catgirl",
+    "outfit.mode": "ready", "outfit.full": "exp2-bikini-builder", "outfit.full.exp2SwimFinish": "exp2-matte",
+    "beachProps": ["exp2-prop-parasol"]},
+  "locks": ["background", "species", "outfit.full.exp2SwimFinish"],
+  "custom": {"hairColor": "#123456"},
+  "references": ["references/legacy.png"],
+  "otherProducerMetadata": {"keep": [1, 2, 3]}
+}

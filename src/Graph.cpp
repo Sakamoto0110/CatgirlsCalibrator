@@ -140,6 +140,15 @@ Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) 
                 !graph.layoutAnnotationLeaves.insert(vertex).second)
                 throw std::runtime_error("Invalid layout annotation leaf: " + node.id);
         }
+        const auto reserved = layout->value("annotationSubtrees", Json::array());
+        if (!reserved.is_array()) throw std::runtime_error("Expected canonical annotation subtree IDs");
+        for (const auto& id : reserved) {
+            const auto vertex = graph.ids.at(id.get<std::string>());
+            const auto& node = graph.At(vertex);
+            if (node.parent != graph.root || node.type != "object" || node.children.empty() ||
+                !graph.layoutAnnotationLeaves.insert(vertex).second)
+                throw std::runtime_error("Invalid layout annotation subtree: " + node.id);
+        }
         for (const auto vertex : graph.layoutAnnotationLeaves) {
             const auto& siblings = graph.At(*graph.At(vertex).parent).children;
             if (std::ranges::all_of(siblings, [&](Vertex child) { return graph.layoutAnnotationLeaves.contains(child); }))

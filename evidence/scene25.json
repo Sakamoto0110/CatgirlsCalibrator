@@ -1,0 +1,139 @@
+{
+  "status": "passed",
+  "workstream": "2.5-A",
+  "baseCommit": "58beb3620e6d945898a6831cb3dc411671a9c2b3",
+  "drivePlanSha256": "4ce8dc0a4554df493e5a1d92822f5dc372bc3ac5df0a1287e6183f11eeffeb4e",
+  "catalog": {
+    "schemaVersion": "catgirl.scene-catalog/1",
+    "catalogRef": "sha256:0e8faedfe1d6f5a5ac3aba7440940c8c35e4b55cb320d720a81d0a4e12cc8bcf",
+    "files": {
+      "catalog.json": "1505bcba08774eb78c97be9f8f41ffd0530fca146d6132a0bea47c132640f38e",
+      "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "prefabs.json": "5dfaf8ddd373ec837a3b67fc1dbe265cebe70b13b456a19e4e3254414299538a",
+      "scene25.json": "cca485cd47b7abf2669dc81a4108951e91675cdc87318d89e40a7e8498b336b5"
+    },
+    "graphSha256": "9bcd1c14ef31c587ab09acd05a58a1f796b559c71e6b150dce7866c16b7455f1",
+    "statistics": {
+      "dimensions": 84,
+      "edges": 12942,
+      "enumeratedCardinalitySum": 1209,
+      "maximumDepth": 9,
+      "vertices": 7097
+    }
+  },
+  "sdk": {
+    "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "apiVersion": 29,
+    "version": "0.6.0.0",
+    "entityLifecycle": "passed"
+  },
+  "build": {
+    "configuration": "Release",
+    "executableSha256": "d781ff7bf77a390a417dc26768fe955a97080df79a8a8b8fef3c2978db2de2dd",
+    "cliSha256": "619f54ef4ee7845c58b7789111e7c345b1fac0690201f0957c77b4b3025c54f4"
+  },
+  "graph": {
+    "cumulativeVerticesPreserved": 6881,
+    "cumulativeEdgeIdentitiesPreserved": 12711,
+    "cumulativePlacementsPreservedExactly": 6881,
+    "unresolvedReferences": 0,
+    "ambiguousDeclarations": 0
+  },
+  "ctest": {
+    "status": "passed",
+    "targets": [
+      "graph-model-layout",
+      "authored-overlay-persistence",
+      "partial-catalog-constraints",
+      "implicit-configuration-search",
+      "experimental-scene-model"
+    ]
+  },
+  "schemaValidation": {
+    "status": "passed",
+    "validator": "jsonschema 4.25.1 / Draft 2020-12",
+    "validated": [
+      "scene25.json",
+      "scene.json",
+      "migrated legacy fixture"
+    ],
+    "negativeFixtures": [
+      "duplicate active IDs",
+      "persisted characterCount"
+    ]
+  },
+  "native": {
+    "experimental": {
+      "cameraStable": true,
+      "counts": {
+        "activeCharacters": 2,
+        "canonicalAxes": 84,
+        "configuredRelations": 2,
+        "effectiveRelations": 2,
+        "instantiatedSelections": 25,
+        "storedCharacters": 3
+      },
+      "datasetSha256": "9bcd1c14ef31c587ab09acd05a58a1f796b559c71e6b150dce7866c16b7455f1",
+      "graphics": {
+        "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+        "GL_VENDOR": "Mesa",
+        "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+        "remoteSession": true
+      },
+      "sceneButtonAvailable": true,
+      "selectedCanonicalVertex": "catalog#/k:vars/k:hairColor/k:options/id:honey",
+      "status": "passed"
+    },
+    "cumulativeSmoke": "passed",
+    "externalOverlayOverrideRejected": true,
+    "experimentalStateRoot": "runtime25 beside the experimental executable"
+  },
+  "scopedSearch": {
+    "actorAEffective": "1",
+    "actorBEffective": "2",
+    "hiddenLegwearContainment": "UNSAT",
+    "cancellation": "UNKNOWN"
+  },
+  "studioCore": {
+    "commit": "9b8ecc24fb6ac80d57f498d9b67beb7632b31c73",
+    "coreSha256": {
+      "Catalog.cs": "363081992d01fee52f3ae7e26ebe94a92a693ccf20e3de13ba548d8bc3d3519e",
+      "ColorWords.cs": "7a36c60638b33caa9c2c10918453964b81b7b8f34b6cc0de4bed321197249f72",
+      "ImageOps.cs": "e4c294016c5a9716c123eaa1244760ba80e457427761085904a4a6bf04631ebb",
+      "Npc.cs": "4289ef492e55712f8c0050ad2b1734d62f3741765b8d2f1de57f5ae2416ab53d",
+      "OutfitEngine.cs": "13157c41c1ecf6dc3cc126fb10df33bd34ec9824a0547cf71d3d4d0b5e5184a4",
+      "PromptEngine.cs": "d990a2227b158eb7bf80e8074c833739f383431225c8298c98d11266f5553f50",
+      "SceneCatalog.cs": "edd6c5d252698296838d2ef0f391d527c4c79d2acca66e1df67bec28d442bf66",
+      "SceneComposer.cs": "82e63018b6c4444b9ccae8efbdd7a662afa24a5cc86200e857152f90798ceec3",
+      "SceneDraft.cs": "bebbf9a13c72fb1eabd29307f910a36d007340f5d1c0b78759a699744c3501a2",
+      "SceneSelections.cs": "530cabfe788be5f19a2c0b8868c3d80f7998d8d9e3b07b40a3779ef77d26ca75",
+      "Selection.cs": "6ec79814b402ed12e0290aa2dada87330efbe2f98ced5fd8fca650719fc2b15d"
+    },
+    "status": "passed",
+    "catalogRef": "sha256:0e8faedfe1d6f5a5ac3aba7440940c8c35e4b55cb320d720a81d0a4e12cc8bcf",
+    "hashes": {
+      "catalog.json": "1505bcba08774eb78c97be9f8f41ffd0530fca146d6132a0bea47c132640f38e",
+      "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "prefabs.json": "5dfaf8ddd373ec837a3b67fc1dbe265cebe70b13b456a19e4e3254414299538a",
+      "scene25.json": "cca485cd47b7abf2669dc81a4108951e91675cdc87318d89e40a7e8498b336b5"
+    },
+    "checks": [
+      "the consumer derives the same cumulative catalog reference",
+      "Studio accepts the shared scene fixture",
+      "effective main actions match",
+      "directional effective interaction IDs match",
+      "response remains local to its interaction",
+      "reference stays associated with its character",
+      "zero mode omits participant data, actions, interactions and references",
+      "Studio round-trip restores the scene with the third character suspended",
+      "Studio Core reads N",
+      "Explorer migration preserves the legacy prompt through Studio's compatibility path"
+    ],
+    "fourCommittedFilesMatch": true
+  },
+  "limits": [
+    "The CSP queries one owner with the remaining scene fixed. Joint contextual searches, arbitrary prompt reachability and automatic fallbacks are outside its proof.",
+    "2.5 scene-only rendering uses the reviewed contextual choices. Other options remain inapplicable in that context.",
+    "Studio UI, persistence and production composition belong to 2.5-B. This evidence compares the committed Studio Core and the shared scene files."
+  ]
+}

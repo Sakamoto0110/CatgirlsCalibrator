@@ -24,8 +24,8 @@ target_link_libraries(baseline-sdk-consumer PRIVATE Pixie::Runtime)
 pixie_stage_runtime(baseline-sdk-consumer)
 
 add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/Navigation.cpp src/Semantic.cpp src/Revision.cpp
-    src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp src/Constraints.cpp src/ConfigurationSearch.cpp)
-target_include_directories(explorer-model PUBLIC src PRIVATE third_party)
+    src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp src/Constraints.cpp src/ConfigurationSearch.cpp src/SceneModel.cpp)
+target_include_directories(explorer-model PUBLIC src third_party)
 target_link_libraries(explorer-model PUBLIC Pixie::Render PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
 
@@ -40,11 +40,33 @@ set_target_properties(CatGirlGraphExplorer PROPERTIES
 pixie_stage_runtime(CatGirlGraphExplorer)
 set(explorer_dataset "${CMAKE_CURRENT_SOURCE_DIR}/data/graph.json")
 set(explorer_macro_map "${CMAKE_CURRENT_SOURCE_DIR}/data/mapa_macros_grafo.json")
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(explorer_scene_dir "${CMAKE_BINARY_DIR}/scene25")
+add_custom_command(OUTPUT "${explorer_scene_dir}/manifest.json"
+    BYPRODUCTS "${explorer_scene_dir}/graph.json" "${explorer_scene_dir}/scene25.json"
+        "${explorer_scene_dir}/mapa_macros_grafo.json"
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_scene25.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${explorer_scene_dir}"
+    DEPENDS tools/build_scene25.py tools/normalize.py tools/topology.py data/scene25.json
+        data/source/catalog.json data/source/outfits.json data/source/prefabs.json
+        data/graph.json data/layout-continuity.json data/mapa_macros_grafo.json VERBATIM)
+add_custom_target(explorer-scene-data ALL DEPENDS "${explorer_scene_dir}/manifest.json")
+add_executable(catgirl-scene25 src/SceneCli.cpp)
+target_link_libraries(catgirl-scene25 PRIVATE explorer-model Pixie::Runtime)
+target_compile_options(catgirl-scene25 PRIVATE /utf-8)
+pixie_stage_runtime(catgirl-scene25)
+add_dependencies(catgirl-scene25 explorer-scene-data)
 add_custom_target(explorer-data ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_dataset}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/graph.json"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_macro_map}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/mapa_macros_grafo.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/scene25"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${explorer_scene_dir}/graph.json" "${explorer_scene_dir}/mapa_macros_grafo.json"
+        "${explorer_scene_dir}/manifest.json" "${explorer_scene_dir}/scene25.json"
+        "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/scene25"
     VERBATIM)
+add_dependencies(explorer-data explorer-scene-data)
 add_dependencies(CatGirlGraphExplorer explorer-data)
 
 include(CTest)
@@ -72,4 +94,11 @@ if(BUILD_TESTING)
     target_compile_options(configuration-search-tests PRIVATE /utf-8)
     pixie_stage_runtime(configuration-search-tests)
     add_test(NAME implicit-configuration-search COMMAND configuration-search-tests "${explorer_dataset}")
+    add_executable(scene25-tests tests/SceneModelTests.cpp)
+    target_link_libraries(scene25-tests PRIVATE explorer-model Pixie::Runtime)
+    target_compile_options(scene25-tests PRIVATE /utf-8)
+    pixie_stage_runtime(scene25-tests)
+    add_dependencies(scene25-tests explorer-scene-data)
+    add_test(NAME experimental-scene-model COMMAND scene25-tests "${explorer_scene_dir}" "${explorer_dataset}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene25")
 endif()

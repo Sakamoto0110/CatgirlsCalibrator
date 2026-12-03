@@ -95,6 +95,12 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         return link ? link->id : std::string{};
     };
     const auto apply = [&](Action action) {
+        if (action.kind == ActionKind::SceneProjection) {
+            browser.ShowScene(!browser.SceneVisible());
+            browser.ShowRules(false);
+            browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
         if (action.kind >= ActionKind::SearchPanel) {
             if (!search || !constraints) return;
             switch (action.kind) {
@@ -115,6 +121,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
             if (!constraints) return;
             if (action.kind == ActionKind::RulePanel) {
                 if (manual) manual->LeaveDetails();
+                browser.ShowScene(false);
                 browser.ShowRules(!browser.RulesVisible());
                 if (search) search->Show(false);
             } else if (action.kind == ActionKind::RuleScopes || action.kind == ActionKind::RuleScope) {
