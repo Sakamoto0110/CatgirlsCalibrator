@@ -1,0 +1,4249 @@
+{
+  "status": "passed",
+  "sourceBaseCommit": "2f2cf3c657c4b974b40d4645e6870ce4a0aa43fc",
+  "instrumentedReferenceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+  "optimizedCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+  "inputs": {
+    "real": {
+      "normalization": {
+        "status": "passed",
+        "vertices": 5122,
+        "edges": 8708,
+        "structuralEdges": 5121,
+        "declaredReferenceEdges": 1522,
+        "derivedReferenceEdges": 2065,
+        "coOccurrenceEdges": 752,
+        "edgeTypes": {
+          "allows-value": 176,
+          "co-occurrence": 752,
+          "contains": 5121,
+          "covers-slot": 42,
+          "default": 107,
+          "exposes-slot": 128,
+          "includes-slot": 28,
+          "main-slot": 6,
+          "member-of": 110,
+          "piece-template-property": 766,
+          "prefab-default": 840,
+          "removes-property": 36,
+          "requires-theme": 14,
+          "selects-modesty": 68,
+          "template-condition": 68,
+          "template-input": 286,
+          "uses-list": 12,
+          "uses-property": 148
+        },
+        "vertexKinds": {
+          "category": 15,
+          "domain": 3,
+          "parameter": 68,
+          "property": 4051,
+          "root": 1,
+          "subdomain": 14,
+          "value": 970
+        },
+        "dimensions": 70,
+        "enumeratedCardinalitySum": 929,
+        "maxDimensionCardinality": 68,
+        "maximumDepth": 9,
+        "sources": {
+          "catalog": {
+            "vertices": 2365,
+            "roundTrip": true,
+            "sha256": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+            "bytes": 68440
+          },
+          "outfits": {
+            "vertices": 1846,
+            "roundTrip": true,
+            "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+            "bytes": 46122
+          },
+          "prefabs": {
+            "vertices": 910,
+            "roundTrip": true,
+            "sha256": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03",
+            "bytes": 28830
+          }
+        },
+        "ambiguousReferences": [],
+        "unresolvedReferences": [],
+        "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7"
+      },
+      "phaseMs": {
+        "hierarchyAndIndexMs": 16.841000004205853,
+        "readSourcesMs": 15.78210000297986,
+        "relationsAndDimensionsMs": 17.61350000742823,
+        "roundTripValidationMs": 8.573599974624813,
+        "serializationAndWriteMs": 27.849300007801503,
+        "totalMs": 86.6608000069391
+      }
+    },
+    "50k": {
+      "normalization": {
+        "status": "passed",
+        "vertices": 49776,
+        "edges": 87112,
+        "structuralEdges": 49775,
+        "declaredReferenceEdges": 35272,
+        "derivedReferenceEdges": 2065,
+        "coOccurrenceEdges": 752,
+        "edgeTypes": {
+          "allows-value": 176,
+          "co-occurrence": 752,
+          "contains": 49775,
+          "covers-slot": 42,
+          "default": 107,
+          "exposes-slot": 128,
+          "includes-slot": 28,
+          "main-slot": 6,
+          "member-of": 110,
+          "piece-template-property": 766,
+          "prefab-default": 840,
+          "removes-property": 36,
+          "requires-theme": 14,
+          "scale-bridge": 279,
+          "scale-hub": 8928,
+          "scale-option-cycle": 13392,
+          "scale-region-ring": 279,
+          "scale-transverse": 10872,
+          "selects-modesty": 68,
+          "template-condition": 68,
+          "template-input": 286,
+          "uses-list": 12,
+          "uses-property": 148
+        },
+        "vertexKinds": {
+          "category": 15,
+          "domain": 4,
+          "parameter": 68,
+          "property": 35311,
+          "root": 1,
+          "subdomain": 15,
+          "value": 14362
+        },
+        "dimensions": 349,
+        "enumeratedCardinalitySum": 14321,
+        "maxDimensionCardinality": 68,
+        "maximumDepth": 9,
+        "sources": {
+          "catalog": {
+            "vertices": 2365,
+            "roundTrip": true,
+            "sha256": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+            "bytes": 68440
+          },
+          "outfits": {
+            "vertices": 1846,
+            "roundTrip": true,
+            "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+            "bytes": 46122
+          },
+          "prefabs": {
+            "vertices": 910,
+            "roundTrip": true,
+            "sha256": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03",
+            "bytes": 28830
+          },
+          "scale_fixture": {
+            "vertices": 44654,
+            "roundTrip": true,
+            "sha256": "7a2ed453f3e1094688dbe378943f614157d4d6e2a9824dd397f3753ccff8c2f3",
+            "bytes": 576764
+          }
+        },
+        "ambiguousReferences": [],
+        "unresolvedReferences": [],
+        "datasetSha256": "31122e3213a4a10c9709dded0943cee78027c5e0f703e4730deeeec8f1faf9c8"
+      },
+      "phaseMs": {
+        "hierarchyAndIndexMs": 170.00899999402463,
+        "readSourcesMs": 43.23340000701137,
+        "relationsAndDimensionsMs": 154.63229999295436,
+        "roundTripValidationMs": 119.1300000064075,
+        "serializationAndWriteMs": 217.88549999473616,
+        "totalMs": 704.8924000118859
+      }
+    },
+    "500k": {
+      "normalization": {
+        "status": "passed",
+        "vertices": 496976,
+        "edges": 872482,
+        "structuralEdges": 496975,
+        "declaredReferenceEdges": 373442,
+        "derivedReferenceEdges": 2065,
+        "coOccurrenceEdges": 752,
+        "edgeTypes": {
+          "allows-value": 176,
+          "co-occurrence": 752,
+          "contains": 496975,
+          "covers-slot": 42,
+          "default": 107,
+          "exposes-slot": 128,
+          "includes-slot": 28,
+          "main-slot": 6,
+          "member-of": 110,
+          "piece-template-property": 766,
+          "prefab-default": 840,
+          "removes-property": 36,
+          "requires-theme": 14,
+          "scale-bridge": 3074,
+          "scale-hub": 98352,
+          "scale-option-cycle": 147552,
+          "scale-region-ring": 3074,
+          "scale-transverse": 119868,
+          "selects-modesty": 68,
+          "template-condition": 68,
+          "template-input": 286,
+          "uses-list": 12,
+          "uses-property": 148
+        },
+        "vertexKinds": {
+          "category": 15,
+          "domain": 4,
+          "parameter": 68,
+          "property": 348351,
+          "root": 1,
+          "subdomain": 15,
+          "value": 148522
+        },
+        "dimensions": 3144,
+        "enumeratedCardinalitySum": 148481,
+        "maxDimensionCardinality": 68,
+        "maximumDepth": 9,
+        "sources": {
+          "catalog": {
+            "vertices": 2365,
+            "roundTrip": true,
+            "sha256": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+            "bytes": 68440
+          },
+          "outfits": {
+            "vertices": 1846,
+            "roundTrip": true,
+            "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+            "bytes": 46122
+          },
+          "prefabs": {
+            "vertices": 910,
+            "roundTrip": true,
+            "sha256": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03",
+            "bytes": 28830
+          },
+          "scale_fixture": {
+            "vertices": 491854,
+            "roundTrip": true,
+            "sha256": "35559167d347183439d2745dfa0fb26e49eee8b2e81c7be5dec61beabced1666",
+            "bytes": 6356103
+          }
+        },
+        "ambiguousReferences": [],
+        "unresolvedReferences": [],
+        "datasetSha256": "3d76e29b2bcc1d4b028140337642210889262969e3ab3a729555c84e98f2882f"
+      },
+      "phaseMs": {
+        "hierarchyAndIndexMs": 2283.0323000089265,
+        "readSourcesMs": 130.39599999319762,
+        "relationsAndDimensionsMs": 2443.407099985052,
+        "roundTripValidationMs": 2154.3120999995153,
+        "serializationAndWriteMs": 2628.95660000504,
+        "totalMs": 9640.10769999004
+      }
+    }
+  },
+  "cases": {
+    "real": {
+      "model": {
+        "reference": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "sourceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "real",
+            "mode": "model",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 0.18,
+            "sampledPeakWorkingSetBytes": 0
+          },
+          "metrics": {
+            "branch": {
+              "hiddenDescendants": 2119,
+              "id": "catalog#/k:vars"
+            },
+            "datasetBytes": 3236072,
+            "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "graph": {
+              "dimensions": 70,
+              "edges": 8708,
+              "vertices": 5122
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "hub": {
+              "id": "outfits#/k:props/k:color",
+              "incident": 329
+            },
+            "layoutMs": 1.2449,
+            "loadMs": {
+              "classificationAndRevision": 16.3458,
+              "datasetHash": 4.5224,
+              "graphIndex": 19.7369,
+              "graphParse": 39.8496,
+              "graphTotal": 70.9545,
+              "openRevision": 0.1081,
+              "persistRevision": 17.7621,
+              "modelMaterializeAndRelease": 31.1049
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11534336,
+                "privateBytes": 4329472,
+                "workingSetBytes": 11358208
+              },
+              "end": {
+                "peakWorkingSetBytes": 40669184,
+                "privateBytes": 16150528,
+                "workingSetBytes": 22732800
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 40669184,
+                "privateBytes": 12791808,
+                "workingSetBytes": 18927616
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 40669184,
+                "privateBytes": 17121280,
+                "workingSetBytes": 23040000
+              }
+            },
+            "mode": "model",
+            "neighborhoods": [
+              {
+                "bounded": true,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.009,
+                    "p95": 0.0571,
+                    "p99": 0.0571,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": false,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0085,
+                    "p95": 0.0095,
+                    "p99": 0.0095,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": true,
+                "depth": 2,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0176,
+                    "p95": 0.0468,
+                    "p99": 0.0468,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 2,
+                "edges": 964,
+                "timings": {
+                  "ms": {
+                    "p50": 0.021,
+                    "p95": 0.0274,
+                    "p99": 0.0274,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 434
+              },
+              {
+                "bounded": true,
+                "depth": 4,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0173,
+                    "p95": 0.0184,
+                    "p99": 0.0184,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 4,
+                "edges": 2568,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0597,
+                    "p95": 0.1956,
+                    "p99": 0.1956,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 1262
+              }
+            ],
+            "pickHits": 100,
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "status": "passed",
+            "timing": {
+              "collapseMs": {
+                "p50": 0.0509,
+                "p95": 0.0578,
+                "p99": 0.0845,
+                "samples": 20
+              },
+              "expandMs": {
+                "p50": 0.0,
+                "p95": 0.0001,
+                "p99": 0.0001,
+                "samples": 20
+              },
+              "pickMs": {
+                "p50": 0.0083,
+                "p95": 0.0084,
+                "p99": 0.0084,
+                "samples": 100
+              }
+            },
+            "validateLayoutMs": 0.4205
+          }
+        },
+        "optimized": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "sourceCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "real",
+            "mode": "model",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 0.17,
+            "sampledPeakWorkingSetBytes": 0
+          },
+          "metrics": {
+            "branch": {
+              "hiddenDescendants": 2119,
+              "id": "catalog#/k:vars"
+            },
+            "datasetBytes": 3236072,
+            "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "graph": {
+              "dimensions": 70,
+              "edges": 8708,
+              "vertices": 5122
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "hub": {
+              "id": "outfits#/k:props/k:color",
+              "incident": 329
+            },
+            "layoutMs": 1.189,
+            "loadMs": {
+              "classificationAndRevision": 9.6465,
+              "datasetHash": 4.5703,
+              "graphIndex": 26.6177,
+              "graphParse": 41.5324,
+              "graphTotal": 68.4256,
+              "openRevision": 0.108,
+              "persistRevision": 21.0732,
+              "modelMaterializeAndRelease": 26.8932
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11501568,
+                "privateBytes": 4317184,
+                "workingSetBytes": 11362304
+              },
+              "end": {
+                "peakWorkingSetBytes": 36585472,
+                "privateBytes": 15069184,
+                "workingSetBytes": 22532096
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 36585472,
+                "privateBytes": 11571200,
+                "workingSetBytes": 18558976
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 36585472,
+                "privateBytes": 15060992,
+                "workingSetBytes": 22417408
+              }
+            },
+            "mode": "model",
+            "neighborhoods": [
+              {
+                "bounded": true,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0091,
+                    "p95": 0.0534,
+                    "p99": 0.0534,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": false,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0088,
+                    "p95": 0.0095,
+                    "p99": 0.0095,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": true,
+                "depth": 2,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0175,
+                    "p95": 0.0356,
+                    "p99": 0.0356,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 2,
+                "edges": 964,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0215,
+                    "p95": 0.0289,
+                    "p99": 0.0289,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 434
+              },
+              {
+                "bounded": true,
+                "depth": 4,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0173,
+                    "p95": 0.0188,
+                    "p99": 0.0188,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 4,
+                "edges": 2568,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0597,
+                    "p95": 0.2089,
+                    "p99": 0.2089,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 1262
+              }
+            ],
+            "pickHits": 100,
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "status": "passed",
+            "timing": {
+              "collapseMs": {
+                "p50": 0.0505,
+                "p95": 0.0553,
+                "p99": 0.101,
+                "samples": 20
+              },
+              "expandMs": {
+                "p50": 0.0001,
+                "p95": 0.0001,
+                "p99": 0.0001,
+                "samples": 20
+              },
+              "pickMs": {
+                "p50": 0.008,
+                "p95": 0.013,
+                "p99": 0.0167,
+                "samples": 100
+              }
+            },
+            "validateLayoutMs": 0.4324
+          }
+        }
+      },
+      "graphics": {
+        "reference": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "sourceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "real",
+            "mode": "graphics",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 5.07,
+            "sampledPeakWorkingSetBytes": 158060544
+          },
+          "metrics": {
+            "constructorGeometry": {
+              "hierarchyBuildMs": 2.8677,
+              "hierarchyEdges": 5121,
+              "hierarchyUploadMs": 1.3454,
+              "layoutMs": 1.2324,
+              "linksBuildMs": 0.0,
+              "linksFilterMs": 0.0,
+              "linksUploadMs": 0.0,
+              "markers": 5122,
+              "markersBuildMs": 3.1171,
+              "markersUploadMs": 1.3275000000000001,
+              "prepareMs": 0.0,
+              "sceneTriangles": 83576,
+              "semanticEdges": 0,
+              "semanticTriangles": 0,
+              "submit3dMs": 0.0,
+              "submitUiMs": 0.0
+            },
+            "datasetBytes": 3236072,
+            "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+            "discardDiagnostic": {
+              "cpuSubmit3dMs": {
+                "p50": 4.2633,
+                "p95": 4.6251,
+                "p99": 5.7352,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.2079,
+                "p95": 0.2489,
+                "p99": 0.369,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 0.1505,
+                "p95": 0.1696,
+                "p99": 0.1842,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 4.8208,
+                "p95": 5.2051,
+                "p99": 6.5108,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 4.4707,
+                "p95": 4.8401,
+                "p99": 6.0976,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.1748,
+                "p95": 0.2268,
+                "p99": 0.2337,
+                "samples": 100
+              }
+            },
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "firstPresentMs": 317.2347,
+            "foldFrames": [
+              {
+                "action": "collapse",
+                "hiddenDescendants": 2119,
+                "hierarchyBuildMs": 1.7748,
+                "hierarchyEdges": 3002,
+                "hierarchyUploadMs": 0.8845,
+                "layoutMs": 1.2324,
+                "linksBuildMs": 1.2581,
+                "linksFilterMs": 0.1099,
+                "linksUploadMs": 0.616,
+                "markers": 3003,
+                "markersBuildMs": 2.2944999999999998,
+                "markersUploadMs": 0.8893999999999999,
+                "prepareMs": 8.0666,
+                "sceneTriangles": 49672,
+                "semanticEdges": 2781,
+                "semanticTriangles": 22248,
+                "submit3dMs": 9.8051,
+                "submitUiMs": 0.7795
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 2.8152,
+                "hierarchyEdges": 5121,
+                "hierarchyUploadMs": 1.3489,
+                "layoutMs": 1.2324,
+                "linksBuildMs": 1.3956,
+                "linksFilterMs": 0.0932,
+                "linksUploadMs": 0.8105,
+                "markers": 5122,
+                "markersBuildMs": 3.4988,
+                "markersUploadMs": 1.3833,
+                "prepareMs": 11.605,
+                "sceneTriangles": 83576,
+                "semanticEdges": 3587,
+                "semanticTriangles": 28696,
+                "submit3dMs": 15.093,
+                "submitUiMs": 0.8593
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 2119,
+                "hierarchyBuildMs": 1.6938,
+                "hierarchyEdges": 3002,
+                "hierarchyUploadMs": 0.7823,
+                "layoutMs": 1.2324,
+                "linksBuildMs": 1.1409,
+                "linksFilterMs": 0.0833,
+                "linksUploadMs": 0.6059,
+                "markers": 3003,
+                "markersBuildMs": 2.13,
+                "markersUploadMs": 0.8924000000000001,
+                "prepareMs": 7.5396,
+                "sceneTriangles": 49672,
+                "semanticEdges": 2781,
+                "semanticTriangles": 22248,
+                "submit3dMs": 13.8018,
+                "submitUiMs": 0.8563
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 2.8849,
+                "hierarchyEdges": 5121,
+                "hierarchyUploadMs": 1.292,
+                "layoutMs": 1.2324,
+                "linksBuildMs": 1.3804,
+                "linksFilterMs": 0.1007,
+                "linksUploadMs": 0.7958,
+                "markers": 5122,
+                "markersBuildMs": 3.5900000000000003,
+                "markersUploadMs": 1.4,
+                "prepareMs": 11.7067,
+                "sceneTriangles": 83576,
+                "semanticEdges": 3587,
+                "semanticTriangles": 28696,
+                "submit3dMs": 13.6069,
+                "submitUiMs": 0.7899
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 2119,
+                "hierarchyBuildMs": 1.6891,
+                "hierarchyEdges": 3002,
+                "hierarchyUploadMs": 0.7911,
+                "layoutMs": 1.2324,
+                "linksBuildMs": 1.1366,
+                "linksFilterMs": 0.1312,
+                "linksUploadMs": 0.5235,
+                "markers": 3003,
+                "markersBuildMs": 2.0234,
+                "markersUploadMs": 0.7893999999999999,
+                "prepareMs": 7.2891,
+                "sceneTriangles": 49672,
+                "semanticEdges": 2781,
+                "semanticTriangles": 22248,
+                "submit3dMs": 13.6782,
+                "submitUiMs": 0.8475
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 2.7835,
+                "hierarchyEdges": 5121,
+                "hierarchyUploadMs": 1.3321,
+                "layoutMs": 1.2324,
+                "linksBuildMs": 1.3609,
+                "linksFilterMs": 0.1122,
+                "linksUploadMs": 0.7875,
+                "markers": 5122,
+                "markersBuildMs": 3.4445,
+                "markersUploadMs": 1.3611,
+                "prepareMs": 11.4305,
+                "sceneTriangles": 83576,
+                "semanticEdges": 3587,
+                "semanticTriangles": 28696,
+                "submit3dMs": 20.2802,
+                "submitUiMs": 0.7936
+              }
+            ],
+            "folding": {
+              "branchId": "catalog#/k:vars",
+              "timing": {
+                "collapseModelMs": {
+                  "p50": 0.2306,
+                  "p95": 0.2384,
+                  "p99": 0.2384,
+                  "samples": 3
+                },
+                "collapseToPresentMs": {
+                  "p50": 31.4129,
+                  "p95": 31.5105,
+                  "p99": 31.5105,
+                  "samples": 3
+                },
+                "expandModelMs": {
+                  "p50": 0.0007,
+                  "p95": 0.0008,
+                  "p99": 0.0008,
+                  "samples": 3
+                },
+                "expandToPresentMs": {
+                  "p50": 37.1588,
+                  "p95": 41.9924,
+                  "p99": 41.9924,
+                  "samples": 3
+                }
+              }
+            },
+            "framebuffer": [
+              856,
+              900
+            ],
+            "glTimerBits": 64,
+            "graph": {
+              "dimensions": 70,
+              "edges": 8708,
+              "vertices": 5122
+            },
+            "graphViewport": [
+              527,
+              900
+            ],
+            "graphics": {
+              "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+              "GL_VENDOR": "Mesa",
+              "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+              "remoteSession": true
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "initialGeometry": {
+              "hierarchyBuildMs": 0.0,
+              "hierarchyEdges": 5121,
+              "hierarchyUploadMs": 0.0,
+              "layoutMs": 1.2324,
+              "linksBuildMs": 1.6875,
+              "linksFilterMs": 0.0865,
+              "linksUploadMs": 0.8824,
+              "markers": 5122,
+              "markersBuildMs": 0.0,
+              "markersUploadMs": 0.0,
+              "prepareMs": 3.5696,
+              "sceneTriangles": 83576,
+              "semanticEdges": 3587,
+              "semanticTriangles": 28696,
+              "submit3dMs": 125.2909,
+              "submitUiMs": 187.5658
+            },
+            "loadMs": {
+              "classificationAndRevision": 9.5827,
+              "datasetHash": 4.564,
+              "graphIndex": 22.9175,
+              "graphParse": 41.0992,
+              "graphTotal": 76.3406,
+              "openRevision": 0.0591,
+              "persistRevision": 17.5471,
+              "rendererConstructor": 40.1152,
+              "modelMaterializeAndRelease": 35.2414
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11517952,
+                "privateBytes": 4321280,
+                "workingSetBytes": 11370496
+              },
+              "end": {
+                "peakWorkingSetBytes": 160870400,
+                "privateBytes": 145833984,
+                "workingSetBytes": 158896128
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 40767488,
+                "privateBytes": 12816384,
+                "workingSetBytes": 18944000
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 40767488,
+                "privateBytes": 17838080,
+                "workingSetBytes": 23048192
+              },
+              "rendererReady": {
+                "peakWorkingSetBytes": 108244992,
+                "privateBytes": 96759808,
+                "workingSetBytes": 104275968
+              }
+            },
+            "mode": "graphics",
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "selection": {
+              "followType": "template-input",
+              "followedId": "catalog#/k:vars/k:focus",
+              "pickedId": "catalog#/k:vars/k:background/k:options/id:coastal-terrace/k:en",
+              "returnedToSource": true,
+              "timing": {
+                "clickToPresentMs": {
+                  "p50": 14.1179,
+                  "p95": 14.377,
+                  "p99": 14.377,
+                  "samples": 5
+                },
+                "inputAndPickMs": {
+                  "p50": 0.0315,
+                  "p95": 0.0323,
+                  "p99": 0.0323,
+                  "samples": 5
+                },
+                "linkFilterMs": {
+                  "p50": 0.1508,
+                  "p95": 0.3432,
+                  "p99": 0.3432,
+                  "samples": 5
+                },
+                "pickMs": {
+                  "p50": 0.008,
+                  "p95": 0.0082,
+                  "p99": 0.0279,
+                  "samples": 30
+                },
+                "scenePrepareMs": {
+                  "p50": 0.1992,
+                  "p95": 0.4033,
+                  "p99": 0.4033,
+                  "samples": 5
+                }
+              }
+            },
+            "status": "passed",
+            "steadyFullScene": {
+              "cpuSubmit3dMs": {
+                "p50": 22.3834,
+                "p95": 23.6445,
+                "p99": 24.2606,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.6525,
+                "p95": 0.6903,
+                "p99": 0.7893,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 8.4815,
+                "p95": 10.2051,
+                "p99": 10.518,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 31.8919,
+                "p95": 34.2472,
+                "p99": 35.3431,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 31.4548,
+                "p95": 33.8206,
+                "p99": 34.833,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.3001,
+                "p95": 0.3543,
+                "p99": 0.3804,
+                "samples": 100
+              }
+            }
+          }
+        },
+        "optimized": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "sourceCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "real",
+            "mode": "graphics",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 4.94,
+            "sampledPeakWorkingSetBytes": 157315072
+          },
+          "metrics": {
+            "constructorGeometry": {
+              "hierarchyBuildMs": 2.9241,
+              "hierarchyEdges": 5121,
+              "hierarchyUploadMs": 1.3047,
+              "layoutMs": 1.2948,
+              "linksBuildMs": 0.0,
+              "linksFilterMs": 0.0,
+              "linksUploadMs": 0.0,
+              "markers": 5122,
+              "markersBuildMs": 3.5139,
+              "markersUploadMs": 1.4326000000000003,
+              "prepareMs": 0.0,
+              "sceneTriangles": 83576,
+              "semanticEdges": 0,
+              "semanticTriangles": 0,
+              "submit3dMs": 0.0,
+              "submitUiMs": 0.0
+            },
+            "datasetBytes": 3236072,
+            "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+            "discardDiagnostic": {
+              "cpuSubmit3dMs": {
+                "p50": 4.3043,
+                "p95": 4.5984,
+                "p99": 6.1059,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.2135,
+                "p95": 0.2423,
+                "p99": 0.3694,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 0.151,
+                "p95": 0.171,
+                "p99": 0.1779,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 4.8595,
+                "p95": 5.1543,
+                "p99": 6.8602,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 4.5089,
+                "p95": 4.7994,
+                "p99": 6.4535,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.1692,
+                "p95": 0.223,
+                "p99": 0.2486,
+                "samples": 100
+              }
+            },
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "firstPresentMs": 310.1842,
+            "foldFrames": [
+              {
+                "action": "collapse",
+                "hiddenDescendants": 2119,
+                "hierarchyBuildMs": 1.7236,
+                "hierarchyEdges": 3002,
+                "hierarchyUploadMs": 0.7899,
+                "layoutMs": 1.2948,
+                "linksBuildMs": 1.2403,
+                "linksFilterMs": 0.1014,
+                "linksUploadMs": 0.5879,
+                "markers": 3003,
+                "markersBuildMs": 1.9276999999999997,
+                "markersUploadMs": 0.8098000000000002,
+                "prepareMs": 7.4022,
+                "sceneTriangles": 49672,
+                "semanticEdges": 2781,
+                "semanticTriangles": 22248,
+                "submit3dMs": 13.4494,
+                "submitUiMs": 0.823
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 2.9232,
+                "hierarchyEdges": 5121,
+                "hierarchyUploadMs": 1.4853,
+                "layoutMs": 1.2948,
+                "linksBuildMs": 1.5068,
+                "linksFilterMs": 0.1033,
+                "linksUploadMs": 0.8761,
+                "markers": 5122,
+                "markersBuildMs": 3.2898000000000005,
+                "markersUploadMs": 1.3357999999999999,
+                "prepareMs": 11.7512,
+                "sceneTriangles": 83576,
+                "semanticEdges": 3587,
+                "semanticTriangles": 28696,
+                "submit3dMs": 19.4263,
+                "submitUiMs": 0.7945
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 2119,
+                "hierarchyBuildMs": 1.9977,
+                "hierarchyEdges": 3002,
+                "hierarchyUploadMs": 0.7917,
+                "layoutMs": 1.2948,
+                "linksBuildMs": 1.1627,
+                "linksFilterMs": 0.1265,
+                "linksUploadMs": 0.5955,
+                "markers": 3003,
+                "markersBuildMs": 2.2496,
+                "markersUploadMs": 0.8331000000000001,
+                "prepareMs": 7.965,
+                "sceneTriangles": 49672,
+                "semanticEdges": 2781,
+                "semanticTriangles": 22248,
+                "submit3dMs": 14.7539,
+                "submitUiMs": 0.8422
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 2.9495,
+                "hierarchyEdges": 5121,
+                "hierarchyUploadMs": 1.2996,
+                "layoutMs": 1.2948,
+                "linksBuildMs": 1.3541,
+                "linksFilterMs": 0.1316,
+                "linksUploadMs": 0.7695,
+                "markers": 5122,
+                "markersBuildMs": 3.3001999999999994,
+                "markersUploadMs": 1.3688,
+                "prepareMs": 11.4332,
+                "sceneTriangles": 83576,
+                "semanticEdges": 3587,
+                "semanticTriangles": 28696,
+                "submit3dMs": 20.2305,
+                "submitUiMs": 0.783
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 2119,
+                "hierarchyBuildMs": 1.9341,
+                "hierarchyEdges": 3002,
+                "hierarchyUploadMs": 0.7907,
+                "layoutMs": 1.2948,
+                "linksBuildMs": 1.1892,
+                "linksFilterMs": 0.1266,
+                "linksUploadMs": 0.4781,
+                "markers": 3003,
+                "markersBuildMs": 2.1551,
+                "markersUploadMs": 0.9233,
+                "prepareMs": 7.8107,
+                "sceneTriangles": 49672,
+                "semanticEdges": 2781,
+                "semanticTriangles": 22248,
+                "submit3dMs": 13.7717,
+                "submitUiMs": 0.8308
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 2.9152,
+                "hierarchyEdges": 5121,
+                "hierarchyUploadMs": 1.2972,
+                "layoutMs": 1.2948,
+                "linksBuildMs": 1.4014,
+                "linksFilterMs": 0.0951,
+                "linksUploadMs": 0.8013,
+                "markers": 5122,
+                "markersBuildMs": 3.2239,
+                "markersUploadMs": 1.3935,
+                "prepareMs": 11.385,
+                "sceneTriangles": 83576,
+                "semanticEdges": 3587,
+                "semanticTriangles": 28696,
+                "submit3dMs": 19.1771,
+                "submitUiMs": 0.7718
+              }
+            ],
+            "folding": {
+              "branchId": "catalog#/k:vars",
+              "timing": {
+                "collapseModelMs": {
+                  "p50": 0.2337,
+                  "p95": 0.2406,
+                  "p99": 0.2406,
+                  "samples": 3
+                },
+                "collapseToPresentMs": {
+                  "p50": 31.6601,
+                  "p95": 32.7617,
+                  "p99": 32.7617,
+                  "samples": 3
+                },
+                "expandModelMs": {
+                  "p50": 0.0006,
+                  "p95": 0.0009,
+                  "p99": 0.0009,
+                  "samples": 3
+                },
+                "expandToPresentMs": {
+                  "p50": 41.2713,
+                  "p95": 41.5919,
+                  "p99": 41.5919,
+                  "samples": 3
+                }
+              }
+            },
+            "framebuffer": [
+              856,
+              900
+            ],
+            "glTimerBits": 64,
+            "graph": {
+              "dimensions": 70,
+              "edges": 8708,
+              "vertices": 5122
+            },
+            "graphViewport": [
+              527,
+              900
+            ],
+            "graphics": {
+              "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+              "GL_VENDOR": "Mesa",
+              "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+              "remoteSession": true
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "initialGeometry": {
+              "hierarchyBuildMs": 0.0,
+              "hierarchyEdges": 5121,
+              "hierarchyUploadMs": 0.0,
+              "layoutMs": 1.2948,
+              "linksBuildMs": 1.5349,
+              "linksFilterMs": 0.0861,
+              "linksUploadMs": 0.866,
+              "markers": 5122,
+              "markersBuildMs": 0.0,
+              "markersUploadMs": 0.0,
+              "prepareMs": 3.5545,
+              "sceneTriangles": 83576,
+              "semanticEdges": 3587,
+              "semanticTriangles": 28696,
+              "submit3dMs": 125.5614,
+              "submitUiMs": 180.5
+            },
+            "loadMs": {
+              "classificationAndRevision": 9.3419,
+              "datasetHash": 4.5119,
+              "graphIndex": 26.2563,
+              "graphParse": 41.1504,
+              "graphTotal": 67.682,
+              "openRevision": 0.0438,
+              "persistRevision": 17.5666,
+              "rendererConstructor": 40.6558,
+              "modelMaterializeAndRelease": 26.5316
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11509760,
+                "privateBytes": 4329472,
+                "workingSetBytes": 11370496
+              },
+              "end": {
+                "peakWorkingSetBytes": 160002048,
+                "privateBytes": 144867328,
+                "workingSetBytes": 158642176
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 36618240,
+                "privateBytes": 11759616,
+                "workingSetBytes": 18722816
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 36618240,
+                "privateBytes": 15745024,
+                "workingSetBytes": 22519808
+              },
+              "rendererReady": {
+                "peakWorkingSetBytes": 107859968,
+                "privateBytes": 95621120,
+                "workingSetBytes": 103923712
+              }
+            },
+            "mode": "graphics",
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "selection": {
+              "followType": "template-input",
+              "followedId": "catalog#/k:vars/k:focus",
+              "pickedId": "catalog#/k:vars/k:background/k:options/id:coastal-terrace/k:en",
+              "returnedToSource": true,
+              "timing": {
+                "clickToPresentMs": {
+                  "p50": 13.9372,
+                  "p95": 14.211,
+                  "p99": 14.211,
+                  "samples": 5
+                },
+                "inputAndPickMs": {
+                  "p50": 0.026,
+                  "p95": 0.0308,
+                  "p99": 0.0308,
+                  "samples": 5
+                },
+                "linkFilterMs": {
+                  "p50": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "samples": 5
+                },
+                "pickMs": {
+                  "p50": 0.008,
+                  "p95": 0.0082,
+                  "p99": 0.0236,
+                  "samples": 30
+                },
+                "scenePrepareMs": {
+                  "p50": 0.0471,
+                  "p95": 0.0552,
+                  "p99": 0.0552,
+                  "samples": 5
+                }
+              }
+            },
+            "status": "passed",
+            "steadyFullScene": {
+              "cpuSubmit3dMs": {
+                "p50": 20.8571,
+                "p95": 22.0634,
+                "p99": 23.1608,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.5931,
+                "p95": 0.7457,
+                "p99": 0.9012,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 8.3922,
+                "p95": 10.1077,
+                "p99": 10.3766,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 30.2938,
+                "p95": 32.5178,
+                "p99": 33.3596,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 29.892,
+                "p95": 31.9727,
+                "p99": 32.8742,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.2835,
+                "p95": 0.3402,
+                "p99": 0.3909,
+                "samples": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    "50k": {
+      "model": {
+        "reference": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "sourceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "50k",
+            "mode": "model",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 1.23,
+            "sampledPeakWorkingSetBytes": 269692928
+          },
+          "metrics": {
+            "branch": {
+              "hiddenDescendants": 3840,
+              "id": "scale_fixture#/k:regions/k:region-00"
+            },
+            "datasetBytes": 33850217,
+            "datasetSha256": "31122e3213a4a10c9709dded0943cee78027c5e0f703e4730deeeec8f1faf9c8",
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "graph": {
+              "dimensions": 349,
+              "edges": 87112,
+              "vertices": 49776
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "hub": {
+              "id": "outfits#/k:props/k:color",
+              "incident": 329
+            },
+            "layoutMs": 11.9081,
+            "loadMs": {
+              "classificationAndRevision": 116.7084,
+              "datasetHash": 42.2407,
+              "graphIndex": 220.6793,
+              "graphParse": 378.4222,
+              "graphTotal": 713.4193,
+              "openRevision": 0.1229,
+              "persistRevision": 222.055,
+              "modelMaterializeAndRelease": 334.9971
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11513856,
+                "privateBytes": 4313088,
+                "workingSetBytes": 11341824
+              },
+              "end": {
+                "peakWorkingSetBytes": 269692928,
+                "privateBytes": 118583296,
+                "workingSetBytes": 117293056
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 269692928,
+                "privateBytes": 75292672,
+                "workingSetBytes": 74829824
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 269692928,
+                "privateBytes": 115544064,
+                "workingSetBytes": 114511872
+              }
+            },
+            "mode": "model",
+            "neighborhoods": [
+              {
+                "bounded": true,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0091,
+                    "p95": 0.0598,
+                    "p99": 0.0598,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": false,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0087,
+                    "p95": 0.0089,
+                    "p99": 0.0089,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": true,
+                "depth": 2,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0177,
+                    "p95": 0.0592,
+                    "p99": 0.0592,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 2,
+                "edges": 964,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0214,
+                    "p95": 0.0349,
+                    "p99": 0.0349,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 434
+              },
+              {
+                "bounded": true,
+                "depth": 4,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0175,
+                    "p95": 0.0183,
+                    "p99": 0.0183,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 4,
+                "edges": 2568,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0661,
+                    "p95": 0.2031,
+                    "p99": 0.2031,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 1262
+              }
+            ],
+            "pickHits": 100,
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "status": "passed",
+            "timing": {
+              "collapseMs": {
+                "p50": 0.6485,
+                "p95": 0.678,
+                "p99": 1.1411,
+                "samples": 20
+              },
+              "expandMs": {
+                "p50": 0.0,
+                "p95": 0.0001,
+                "p99": 0.0001,
+                "samples": 20
+              },
+              "pickMs": {
+                "p50": 0.0799,
+                "p95": 0.0864,
+                "p99": 0.0945,
+                "samples": 100
+              }
+            },
+            "validateLayoutMs": 4.6069
+          }
+        },
+        "optimized": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "sourceCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "50k",
+            "mode": "model",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 1.18,
+            "sampledPeakWorkingSetBytes": 237854720
+          },
+          "metrics": {
+            "branch": {
+              "hiddenDescendants": 3840,
+              "id": "scale_fixture#/k:regions/k:region-00"
+            },
+            "datasetBytes": 33850217,
+            "datasetSha256": "31122e3213a4a10c9709dded0943cee78027c5e0f703e4730deeeec8f1faf9c8",
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "graph": {
+              "dimensions": 349,
+              "edges": 87112,
+              "vertices": 49776
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "hub": {
+              "id": "outfits#/k:props/k:color",
+              "incident": 329
+            },
+            "layoutMs": 11.3434,
+            "loadMs": {
+              "classificationAndRevision": 108.905,
+              "datasetHash": 41.9838,
+              "graphIndex": 297.8059,
+              "graphParse": 374.4618,
+              "graphTotal": 675.0532,
+              "openRevision": 0.1366,
+              "persistRevision": 220.0938,
+              "modelMaterializeAndRelease": 300.5914
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11505664,
+                "privateBytes": 4321280,
+                "workingSetBytes": 11362304
+              },
+              "end": {
+                "peakWorkingSetBytes": 237854720,
+                "privateBytes": 112713728,
+                "workingSetBytes": 117506048
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 237854720,
+                "privateBytes": 67952640,
+                "workingSetBytes": 74072064
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 237854720,
+                "privateBytes": 110940160,
+                "workingSetBytes": 115093504
+              }
+            },
+            "mode": "model",
+            "neighborhoods": [
+              {
+                "bounded": true,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0089,
+                    "p95": 0.0647,
+                    "p99": 0.0647,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": false,
+                "depth": 1,
+                "edges": 329,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0086,
+                    "p95": 0.0094,
+                    "p99": 0.0094,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 324
+              },
+              {
+                "bounded": true,
+                "depth": 2,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0177,
+                    "p95": 0.0565,
+                    "p99": 0.0565,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 2,
+                "edges": 964,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0211,
+                    "p95": 0.0294,
+                    "p99": 0.0294,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 434
+              },
+              {
+                "bounded": true,
+                "depth": 4,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0175,
+                    "p95": 0.0208,
+                    "p99": 0.0208,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 430
+              },
+              {
+                "bounded": false,
+                "depth": 4,
+                "edges": 2568,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0597,
+                    "p95": 0.1943,
+                    "p99": 0.1943,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 1262
+              }
+            ],
+            "pickHits": 100,
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "status": "passed",
+            "timing": {
+              "collapseMs": {
+                "p50": 0.6368,
+                "p95": 0.6576,
+                "p99": 1.1675,
+                "samples": 20
+              },
+              "expandMs": {
+                "p50": 0.0,
+                "p95": 0.0001,
+                "p99": 0.0002,
+                "samples": 20
+              },
+              "pickMs": {
+                "p50": 0.0787,
+                "p95": 0.0818,
+                "p99": 0.0855,
+                "samples": 100
+              }
+            },
+            "validateLayoutMs": 4.7932
+          }
+        }
+      },
+      "graphics": {
+        "reference": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "sourceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "50k",
+            "mode": "graphics",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 29.58,
+            "sampledPeakWorkingSetBytes": 430657536
+          },
+          "metrics": {
+            "constructorGeometry": {
+              "hierarchyBuildMs": 32.4891,
+              "hierarchyEdges": 49775,
+              "hierarchyUploadMs": 14.3574,
+              "layoutMs": 12.7127,
+              "linksBuildMs": 0.0,
+              "linksFilterMs": 0.0,
+              "linksUploadMs": 0.0,
+              "markers": 49776,
+              "markersBuildMs": 36.9454,
+              "markersUploadMs": 14.03,
+              "prepareMs": 0.0,
+              "sceneTriangles": 798232,
+              "semanticEdges": 0,
+              "semanticTriangles": 0,
+              "submit3dMs": 0.0,
+              "submitUiMs": 0.0
+            },
+            "datasetBytes": 33850217,
+            "datasetSha256": "31122e3213a4a10c9709dded0943cee78027c5e0f703e4730deeeec8f1faf9c8",
+            "discardDiagnostic": {
+              "cpuSubmit3dMs": {
+                "p50": 39.5928,
+                "p95": 42.0634,
+                "p99": 44.5084,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.2627,
+                "p95": 0.2907,
+                "p99": 0.3102,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 0.1777,
+                "p95": 0.337,
+                "p99": 0.3791,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 40.3643,
+                "p95": 42.8876,
+                "p99": 45.371,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 39.8416,
+                "p95": 42.3236,
+                "p99": 44.7858,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.2954,
+                "p95": 0.349,
+                "p99": 0.3861,
+                "samples": 100
+              }
+            },
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "firstPresentMs": 542.4657,
+            "foldFrames": [
+              {
+                "action": "collapse",
+                "hiddenDescendants": 3840,
+                "hierarchyBuildMs": 32.1585,
+                "hierarchyEdges": 45935,
+                "hierarchyUploadMs": 13.178,
+                "layoutMs": 12.7127,
+                "linksBuildMs": 25.1595,
+                "linksFilterMs": 1.9363,
+                "linksUploadMs": 10.2437,
+                "markers": 45936,
+                "markersBuildMs": 34.4594,
+                "markersUploadMs": 13.4821,
+                "prepareMs": 133.2302,
+                "sceneTriangles": 736888,
+                "semanticEdges": 36185,
+                "semanticTriangles": 289480,
+                "submit3dMs": 144.2715,
+                "submitUiMs": 0.5491
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 32.9982,
+                "hierarchyEdges": 49775,
+                "hierarchyUploadMs": 14.1881,
+                "layoutMs": 12.7127,
+                "linksBuildMs": 25.1343,
+                "linksFilterMs": 1.8383,
+                "linksUploadMs": 11.028,
+                "markers": 49776,
+                "markersBuildMs": 41.3821,
+                "markersUploadMs": 14.428899999999999,
+                "prepareMs": 143.4122,
+                "sceneTriangles": 798232,
+                "semanticEdges": 37337,
+                "semanticTriangles": 298696,
+                "submit3dMs": 175.3212,
+                "submitUiMs": 1.2233
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 3840,
+                "hierarchyBuildMs": 33.8596,
+                "hierarchyEdges": 45935,
+                "hierarchyUploadMs": 14.1872,
+                "layoutMs": 12.7127,
+                "linksBuildMs": 25.5129,
+                "linksFilterMs": 1.8608,
+                "linksUploadMs": 11.6571,
+                "markers": 45936,
+                "markersBuildMs": 39.4379,
+                "markersUploadMs": 14.5929,
+                "prepareMs": 143.5641,
+                "sceneTriangles": 736888,
+                "semanticEdges": 36185,
+                "semanticTriangles": 289480,
+                "submit3dMs": 163.3921,
+                "submitUiMs": 0.8349
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 34.3465,
+                "hierarchyEdges": 49775,
+                "hierarchyUploadMs": 16.0236,
+                "layoutMs": 12.7127,
+                "linksBuildMs": 28.6337,
+                "linksFilterMs": 2.0688,
+                "linksUploadMs": 12.6093,
+                "markers": 49776,
+                "markersBuildMs": 42.8344,
+                "markersUploadMs": 14.615100000000002,
+                "prepareMs": 153.7868,
+                "sceneTriangles": 798232,
+                "semanticEdges": 37337,
+                "semanticTriangles": 298696,
+                "submit3dMs": 155.6623,
+                "submitUiMs": 0.9509
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 3840,
+                "hierarchyBuildMs": 32.1592,
+                "hierarchyEdges": 45935,
+                "hierarchyUploadMs": 13.0328,
+                "layoutMs": 12.7127,
+                "linksBuildMs": 25.1221,
+                "linksFilterMs": 1.9497,
+                "linksUploadMs": 10.4323,
+                "markers": 45936,
+                "markersBuildMs": 33.9133,
+                "markersUploadMs": 13.743000000000002,
+                "prepareMs": 132.8341,
+                "sceneTriangles": 736888,
+                "semanticEdges": 36185,
+                "semanticTriangles": 289480,
+                "submit3dMs": 145.0913,
+                "submitUiMs": 0.6209
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 32.9314,
+                "hierarchyEdges": 49775,
+                "hierarchyUploadMs": 14.2034,
+                "layoutMs": 12.7127,
+                "linksBuildMs": 25.1575,
+                "linksFilterMs": 1.8846,
+                "linksUploadMs": 10.4846,
+                "markers": 49776,
+                "markersBuildMs": 42.8566,
+                "markersUploadMs": 14.698400000000001,
+                "prepareMs": 144.7003,
+                "sceneTriangles": 798232,
+                "semanticEdges": 37337,
+                "semanticTriangles": 298696,
+                "submit3dMs": 177.1284,
+                "submitUiMs": 1.0649
+              }
+            ],
+            "folding": {
+              "branchId": "scale_fixture#/k:regions/k:region-00",
+              "timing": {
+                "collapseModelMs": {
+                  "p50": 2.7919,
+                  "p95": 3.0059,
+                  "p99": 3.0059,
+                  "samples": 3
+                },
+                "collapseToPresentMs": {
+                  "p50": 292.2362,
+                  "p95": 320.549,
+                  "p99": 320.549,
+                  "samples": 3
+                },
+                "expandModelMs": {
+                  "p50": 0.0008,
+                  "p95": 0.0009,
+                  "p99": 0.0009,
+                  "samples": 3
+                },
+                "expandToPresentMs": {
+                  "p50": 325.6968,
+                  "p95": 329.1676,
+                  "p99": 329.1676,
+                  "samples": 3
+                }
+              }
+            },
+            "framebuffer": [
+              856,
+              900
+            ],
+            "glTimerBits": 64,
+            "graph": {
+              "dimensions": 349,
+              "edges": 87112,
+              "vertices": 49776
+            },
+            "graphViewport": [
+              527,
+              900
+            ],
+            "graphics": {
+              "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+              "GL_VENDOR": "Mesa",
+              "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+              "remoteSession": true
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "initialGeometry": {
+              "hierarchyBuildMs": 0.0,
+              "hierarchyEdges": 49775,
+              "hierarchyUploadMs": 0.0,
+              "layoutMs": 12.7127,
+              "linksBuildMs": 23.9485,
+              "linksFilterMs": 1.2949,
+              "linksUploadMs": 10.449,
+              "markers": 49776,
+              "markersBuildMs": 0.0,
+              "markersUploadMs": 0.0,
+              "prepareMs": 37.5152,
+              "sceneTriangles": 798232,
+              "semanticEdges": 37337,
+              "semanticTriangles": 298696,
+              "submit3dMs": 321.4598,
+              "submitUiMs": 182.6143
+            },
+            "loadMs": {
+              "classificationAndRevision": 110.7189,
+              "datasetHash": 42.7752,
+              "graphIndex": 221.6137,
+              "graphParse": 375.0944,
+              "graphTotal": 712.7387,
+              "openRevision": 0.1262,
+              "persistRevision": 222.3255,
+              "rendererConstructor": 141.5107,
+              "modelMaterializeAndRelease": 337.6443
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11522048,
+                "privateBytes": 4329472,
+                "workingSetBytes": 11366400
+              },
+              "end": {
+                "peakWorkingSetBytes": 430657536,
+                "privateBytes": 389787648,
+                "workingSetBytes": 394489856
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 268763136,
+                "privateBytes": 74891264,
+                "workingSetBytes": 74227712
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 268763136,
+                "privateBytes": 115585024,
+                "workingSetBytes": 114450432
+              },
+              "rendererReady": {
+                "peakWorkingSetBytes": 319156224,
+                "privateBytes": 274915328,
+                "workingSetBytes": 276144128
+              }
+            },
+            "mode": "graphics",
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "selection": {
+              "followType": "scale-transverse",
+              "followedId": "scale_fixture#/k:regions/k:region-01/k:axis-00145/k:options/id:choice-14",
+              "pickedId": "scale_fixture#/k:regions/k:region-02/k:axis-00146/k:options/id:choice-15",
+              "returnedToSource": true,
+              "timing": {
+                "clickToPresentMs": {
+                  "p50": 43.163,
+                  "p95": 43.4202,
+                  "p99": 43.4202,
+                  "samples": 5
+                },
+                "inputAndPickMs": {
+                  "p50": 0.2659,
+                  "p95": 0.2925,
+                  "p99": 0.2925,
+                  "samples": 5
+                },
+                "linkFilterMs": {
+                  "p50": 2.415,
+                  "p95": 3.0748,
+                  "p99": 3.0748,
+                  "samples": 5
+                },
+                "pickMs": {
+                  "p50": 0.1037,
+                  "p95": 0.1404,
+                  "p99": 0.2086,
+                  "samples": 30
+                },
+                "scenePrepareMs": {
+                  "p50": 2.6122,
+                  "p95": 3.3166,
+                  "p99": 3.3166,
+                  "samples": 5
+                }
+              }
+            },
+            "status": "passed",
+            "steadyFullScene": {
+              "cpuSubmit3dMs": {
+                "p50": 178.1011,
+                "p95": 217.149,
+                "p99": 223.5335,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.7028,
+                "p95": 1.0761,
+                "p99": 1.2545,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 6.5109,
+                "p95": 7.3522,
+                "p99": 7.573,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 186.804,
+                "p95": 224.5073,
+                "p99": 232.125,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 185.381,
+                "p95": 223.2858,
+                "p99": 230.3637,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.3317,
+                "p95": 0.3737,
+                "p99": 0.4119,
+                "samples": 100
+              }
+            }
+          }
+        },
+        "optimized": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "sourceCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "50k",
+            "mode": "graphics",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 29.3,
+            "sampledPeakWorkingSetBytes": 429473792
+          },
+          "metrics": {
+            "constructorGeometry": {
+              "hierarchyBuildMs": 32.5976,
+              "hierarchyEdges": 49775,
+              "hierarchyUploadMs": 13.9471,
+              "layoutMs": 11.0375,
+              "linksBuildMs": 0.0,
+              "linksFilterMs": 0.0,
+              "linksUploadMs": 0.0,
+              "markers": 49776,
+              "markersBuildMs": 36.684,
+              "markersUploadMs": 13.7655,
+              "prepareMs": 0.0,
+              "sceneTriangles": 798232,
+              "semanticEdges": 0,
+              "semanticTriangles": 0,
+              "submit3dMs": 0.0,
+              "submitUiMs": 0.0
+            },
+            "datasetBytes": 33850217,
+            "datasetSha256": "31122e3213a4a10c9709dded0943cee78027c5e0f703e4730deeeec8f1faf9c8",
+            "discardDiagnostic": {
+              "cpuSubmit3dMs": {
+                "p50": 39.9515,
+                "p95": 42.5627,
+                "p99": 44.3058,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.2824,
+                "p95": 0.3404,
+                "p99": 0.5439,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 0.1901,
+                "p95": 0.2826,
+                "p99": 0.3348,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 40.7311,
+                "p95": 43.4338,
+                "p99": 45.1959,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 40.2165,
+                "p95": 42.863,
+                "p99": 44.6036,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.2895,
+                "p95": 0.3766,
+                "p99": 0.6766,
+                "samples": 100
+              }
+            },
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "firstPresentMs": 524.0611,
+            "foldFrames": [
+              {
+                "action": "collapse",
+                "hiddenDescendants": 3840,
+                "hierarchyBuildMs": 31.9188,
+                "hierarchyEdges": 45935,
+                "hierarchyUploadMs": 12.7058,
+                "layoutMs": 11.0375,
+                "linksBuildMs": 25.3781,
+                "linksFilterMs": 1.9996,
+                "linksUploadMs": 10.459,
+                "markers": 45936,
+                "markersBuildMs": 34.5277,
+                "markersUploadMs": 13.2847,
+                "prepareMs": 132.6891,
+                "sceneTriangles": 736888,
+                "semanticEdges": 36185,
+                "semanticTriangles": 289480,
+                "submit3dMs": 137.5466,
+                "submitUiMs": 0.8285
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 33.0997,
+                "hierarchyEdges": 49775,
+                "hierarchyUploadMs": 14.1901,
+                "layoutMs": 11.0375,
+                "linksBuildMs": 25.1161,
+                "linksFilterMs": 2.079,
+                "linksUploadMs": 11.0275,
+                "markers": 49776,
+                "markersBuildMs": 45.3193,
+                "markersUploadMs": 14.3824,
+                "prepareMs": 147.7725,
+                "sceneTriangles": 798232,
+                "semanticEdges": 37337,
+                "semanticTriangles": 298696,
+                "submit3dMs": 164.0798,
+                "submitUiMs": 0.8203
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 3840,
+                "hierarchyBuildMs": 31.5497,
+                "hierarchyEdges": 45935,
+                "hierarchyUploadMs": 13.749,
+                "layoutMs": 11.0375,
+                "linksBuildMs": 25.3443,
+                "linksFilterMs": 1.98,
+                "linksUploadMs": 10.769,
+                "markers": 45936,
+                "markersBuildMs": 35.851600000000005,
+                "markersUploadMs": 13.344499999999998,
+                "prepareMs": 134.9897,
+                "sceneTriangles": 736888,
+                "semanticEdges": 36185,
+                "semanticTriangles": 289480,
+                "submit3dMs": 142.8284,
+                "submitUiMs": 0.799
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 33.0526,
+                "hierarchyEdges": 49775,
+                "hierarchyUploadMs": 14.381,
+                "layoutMs": 11.0375,
+                "linksBuildMs": 25.4563,
+                "linksFilterMs": 2.3652,
+                "linksUploadMs": 10.9191,
+                "markers": 49776,
+                "markersBuildMs": 45.3104,
+                "markersUploadMs": 14.773,
+                "prepareMs": 149.4309,
+                "sceneTriangles": 798232,
+                "semanticEdges": 37337,
+                "semanticTriangles": 298696,
+                "submit3dMs": 153.4131,
+                "submitUiMs": 0.8282
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 3840,
+                "hierarchyBuildMs": 31.9437,
+                "hierarchyEdges": 45935,
+                "hierarchyUploadMs": 12.9079,
+                "layoutMs": 11.0375,
+                "linksBuildMs": 24.757,
+                "linksFilterMs": 2.3514,
+                "linksUploadMs": 10.398,
+                "markers": 45936,
+                "markersBuildMs": 34.8386,
+                "markersUploadMs": 13.5126,
+                "prepareMs": 133.1195,
+                "sceneTriangles": 736888,
+                "semanticEdges": 36185,
+                "semanticTriangles": 289480,
+                "submit3dMs": 145.8849,
+                "submitUiMs": 0.7935
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 33.0276,
+                "hierarchyEdges": 49775,
+                "hierarchyUploadMs": 14.0548,
+                "layoutMs": 11.0375,
+                "linksBuildMs": 25.6977,
+                "linksFilterMs": 2.1141,
+                "linksUploadMs": 10.721,
+                "markers": 49776,
+                "markersBuildMs": 41.3877,
+                "markersUploadMs": 14.2337,
+                "prepareMs": 144.0515,
+                "sceneTriangles": 798232,
+                "semanticEdges": 37337,
+                "semanticTriangles": 298696,
+                "submit3dMs": 162.996,
+                "submitUiMs": 0.8196
+              }
+            ],
+            "folding": {
+              "branchId": "scale_fixture#/k:regions/k:region-00",
+              "timing": {
+                "collapseModelMs": {
+                  "p50": 2.6456,
+                  "p95": 2.6708,
+                  "p99": 2.6708,
+                  "samples": 3
+                },
+                "collapseToPresentMs": {
+                  "p50": 290.1965,
+                  "p95": 293.9408,
+                  "p99": 293.9408,
+                  "samples": 3
+                },
+                "expandModelMs": {
+                  "p50": 0.0008,
+                  "p95": 0.0009,
+                  "p99": 0.0009,
+                  "samples": 3
+                },
+                "expandToPresentMs": {
+                  "p50": 314.5271,
+                  "p95": 320.7245,
+                  "p99": 320.7245,
+                  "samples": 3
+                }
+              }
+            },
+            "framebuffer": [
+              856,
+              900
+            ],
+            "glTimerBits": 64,
+            "graph": {
+              "dimensions": 349,
+              "edges": 87112,
+              "vertices": 49776
+            },
+            "graphViewport": [
+              527,
+              900
+            ],
+            "graphics": {
+              "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+              "GL_VENDOR": "Mesa",
+              "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+              "remoteSession": true
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "initialGeometry": {
+              "hierarchyBuildMs": 0.0,
+              "hierarchyEdges": 49775,
+              "hierarchyUploadMs": 0.0,
+              "layoutMs": 11.0375,
+              "linksBuildMs": 23.9828,
+              "linksFilterMs": 1.4016,
+              "linksUploadMs": 10.6129,
+              "markers": 49776,
+              "markersBuildMs": 0.0,
+              "markersUploadMs": 0.0,
+              "prepareMs": 38.0903,
+              "sceneTriangles": 798232,
+              "semanticEdges": 37337,
+              "semanticTriangles": 298696,
+              "submit3dMs": 299.4157,
+              "submitUiMs": 186.0676
+            },
+            "loadMs": {
+              "classificationAndRevision": 108.8826,
+              "datasetHash": 42.2919,
+              "graphIndex": 296.3083,
+              "graphParse": 374.6239,
+              "graphTotal": 673.7714,
+              "openRevision": 0.1773,
+              "persistRevision": 216.9515,
+              "rendererConstructor": 138.7247,
+              "modelMaterializeAndRelease": 299.1475
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11517952,
+                "privateBytes": 4329472,
+                "workingSetBytes": 11378688
+              },
+              "end": {
+                "peakWorkingSetBytes": 429473792,
+                "privateBytes": 383905792,
+                "workingSetBytes": 393703424
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 237785088,
+                "privateBytes": 67981312,
+                "workingSetBytes": 74063872
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 237785088,
+                "privateBytes": 111128576,
+                "workingSetBytes": 114724864
+              },
+              "rendererReady": {
+                "peakWorkingSetBytes": 319078400,
+                "privateBytes": 269742080,
+                "workingSetBytes": 276017152
+              }
+            },
+            "mode": "graphics",
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "selection": {
+              "followType": "scale-transverse",
+              "followedId": "scale_fixture#/k:regions/k:region-01/k:axis-00145/k:options/id:choice-14",
+              "pickedId": "scale_fixture#/k:regions/k:region-02/k:axis-00146/k:options/id:choice-15",
+              "returnedToSource": true,
+              "timing": {
+                "clickToPresentMs": {
+                  "p50": 39.9784,
+                  "p95": 40.0555,
+                  "p99": 40.0555,
+                  "samples": 5
+                },
+                "inputAndPickMs": {
+                  "p50": 0.2327,
+                  "p95": 0.2732,
+                  "p99": 0.2732,
+                  "samples": 5
+                },
+                "linkFilterMs": {
+                  "p50": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "samples": 5
+                },
+                "pickMs": {
+                  "p50": 0.103,
+                  "p95": 0.1181,
+                  "p99": 0.2049,
+                  "samples": 30
+                },
+                "scenePrepareMs": {
+                  "p50": 0.0857,
+                  "p95": 0.0959,
+                  "p99": 0.0959,
+                  "samples": 5
+                }
+              }
+            },
+            "status": "passed",
+            "steadyFullScene": {
+              "cpuSubmit3dMs": {
+                "p50": 193.9803,
+                "p95": 203.1847,
+                "p99": 211.5078,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.6429,
+                "p95": 0.9629,
+                "p99": 1.0687,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 6.3724,
+                "p95": 7.5872,
+                "p99": 7.747,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 202.8881,
+                "p95": 212.9067,
+                "p99": 221.0294,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 200.9433,
+                "p95": 210.7905,
+                "p99": 218.9916,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.3178,
+                "p95": 0.3783,
+                "p99": 0.4022,
+                "samples": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    "500k": {
+      "model": {
+        "reference": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "sourceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "500k",
+            "mode": "model",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 13.33,
+            "sampledPeakWorkingSetBytes": 2599378944
+          },
+          "metrics": {
+            "branch": {
+              "hiddenDescendants": 41120,
+              "id": "scale_fixture#/k:regions/k:region-00"
+            },
+            "datasetBytes": 340514005,
+            "datasetSha256": "3d76e29b2bcc1d4b028140337642210889262969e3ab3a729555c84e98f2882f",
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "graph": {
+              "dimensions": 3144,
+              "edges": 872482,
+              "vertices": 496976
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "hub": {
+              "id": "catalog#/k:vars/k:camera",
+              "incident": 3075
+            },
+            "layoutMs": 139.4115,
+            "loadMs": {
+              "classificationAndRevision": 1323.5956,
+              "datasetHash": 417.2301,
+              "graphIndex": 2482.9964,
+              "graphParse": 3756.0201,
+              "graphTotal": 7439.1723,
+              "openRevision": 0.1968,
+              "persistRevision": 2323.5067,
+              "modelMaterializeAndRelease": 3683.1522
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11522048,
+                "privateBytes": 4325376,
+                "workingSetBytes": 11370496
+              },
+              "end": {
+                "peakWorkingSetBytes": 2599378944,
+                "privateBytes": 1173266432,
+                "workingSetBytes": 1034412032
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 2599378944,
+                "privateBytes": 748232704,
+                "workingSetBytes": 627474432
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 2599378944,
+                "privateBytes": 1165561856,
+                "workingSetBytes": 1026863104
+              }
+            },
+            "mode": "model",
+            "neighborhoods": [
+              {
+                "bounded": true,
+                "depth": 1,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.038,
+                    "p95": 0.2186,
+                    "p99": 0.2186,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 768
+              },
+              {
+                "bounded": false,
+                "depth": 1,
+                "edges": 3075,
+                "timings": {
+                  "ms": {
+                    "p50": 0.2127,
+                    "p95": 0.3142,
+                    "p99": 0.3142,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 3075
+              },
+              {
+                "bounded": true,
+                "depth": 2,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0318,
+                    "p95": 0.0563,
+                    "p99": 0.0563,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 768
+              },
+              {
+                "bounded": false,
+                "depth": 2,
+                "edges": 104518,
+                "timings": {
+                  "ms": {
+                    "p50": 8.5128,
+                    "p95": 10.135,
+                    "p99": 10.135,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 101444
+              },
+              {
+                "bounded": true,
+                "depth": 4,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0314,
+                    "p95": 0.2013,
+                    "p99": 0.2013,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 768
+              },
+              {
+                "bounded": false,
+                "depth": 4,
+                "edges": 372438,
+                "timings": {
+                  "ms": {
+                    "p50": 42.7975,
+                    "p95": 43.2571,
+                    "p99": 43.2571,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 150985
+              }
+            ],
+            "pickHits": 100,
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "status": "passed",
+            "timing": {
+              "collapseMs": {
+                "p50": 21.5782,
+                "p95": 25.7288,
+                "p99": 26.977,
+                "samples": 20
+              },
+              "expandMs": {
+                "p50": 0.0001,
+                "p95": 0.0003,
+                "p99": 0.0005,
+                "samples": 20
+              },
+              "pickMs": {
+                "p50": 1.5996,
+                "p95": 1.736,
+                "p99": 1.8402,
+                "samples": 100
+              }
+            },
+            "validateLayoutMs": 53.8305
+          }
+        },
+        "optimized": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "sourceCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "500k",
+            "mode": "model",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 12.9,
+            "sampledPeakWorkingSetBytes": 2249240576
+          },
+          "metrics": {
+            "branch": {
+              "hiddenDescendants": 41120,
+              "id": "scale_fixture#/k:regions/k:region-00"
+            },
+            "datasetBytes": 340514005,
+            "datasetSha256": "3d76e29b2bcc1d4b028140337642210889262969e3ab3a729555c84e98f2882f",
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "graph": {
+              "dimensions": 3144,
+              "edges": 872482,
+              "vertices": 496976
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "hub": {
+              "id": "catalog#/k:vars/k:camera",
+              "incident": 3075
+            },
+            "layoutMs": 140.4626,
+            "loadMs": {
+              "classificationAndRevision": 1291.5683,
+              "datasetHash": 413.6869,
+              "graphIndex": 3223.0538,
+              "graphParse": 3807.4645,
+              "graphTotal": 7079.6796,
+              "openRevision": 0.1934,
+              "persistRevision": 2326.4208,
+              "modelMaterializeAndRelease": 3272.2151
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11509760,
+                "privateBytes": 4321280,
+                "workingSetBytes": 11354112
+              },
+              "end": {
+                "peakWorkingSetBytes": 2249240576,
+                "privateBytes": 1055100928,
+                "workingSetBytes": 1033404416
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 2249240576,
+                "privateBytes": 629256192,
+                "workingSetBytes": 625905664
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 2249240576,
+                "privateBytes": 1049198592,
+                "workingSetBytes": 1028038656
+              }
+            },
+            "mode": "model",
+            "neighborhoods": [
+              {
+                "bounded": true,
+                "depth": 1,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.0336,
+                    "p95": 0.2383,
+                    "p99": 0.2383,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 768
+              },
+              {
+                "bounded": false,
+                "depth": 1,
+                "edges": 3075,
+                "timings": {
+                  "ms": {
+                    "p50": 0.2108,
+                    "p95": 0.3803,
+                    "p99": 0.3803,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 3075
+              },
+              {
+                "bounded": true,
+                "depth": 2,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.029,
+                    "p95": 0.0395,
+                    "p99": 0.0395,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 768
+              },
+              {
+                "bounded": false,
+                "depth": 2,
+                "edges": 104518,
+                "timings": {
+                  "ms": {
+                    "p50": 8.4609,
+                    "p95": 9.6291,
+                    "p99": 9.6291,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 101444
+              },
+              {
+                "bounded": true,
+                "depth": 4,
+                "edges": 768,
+                "timings": {
+                  "ms": {
+                    "p50": 0.03,
+                    "p95": 0.175,
+                    "p99": 0.175,
+                    "samples": 10
+                  }
+                },
+                "truncated": true,
+                "vertices": 768
+              },
+              {
+                "bounded": false,
+                "depth": 4,
+                "edges": 372438,
+                "timings": {
+                  "ms": {
+                    "p50": 42.3613,
+                    "p95": 43.1744,
+                    "p99": 43.1744,
+                    "samples": 10
+                  }
+                },
+                "truncated": false,
+                "vertices": 150985
+              }
+            ],
+            "pickHits": 100,
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "status": "passed",
+            "timing": {
+              "collapseMs": {
+                "p50": 20.7115,
+                "p95": 25.5189,
+                "p99": 26.3289,
+                "samples": 20
+              },
+              "expandMs": {
+                "p50": 0.0001,
+                "p95": 0.0003,
+                "p99": 0.0005,
+                "samples": 20
+              },
+              "pickMs": {
+                "p50": 1.5658,
+                "p95": 1.6707,
+                "p99": 1.8145,
+                "samples": 100
+              }
+            },
+            "validateLayoutMs": 52.6489
+          }
+        }
+      },
+      "graphics": {
+        "reference": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "sourceCommit": "9fbfe54398fdbfc0d9e3a0aa98e35ee3d545ccc3",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "500k",
+            "mode": "graphics",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 227.31,
+            "sampledPeakWorkingSetBytes": 2861101056
+          },
+          "metrics": {
+            "constructorGeometry": {
+              "hierarchyBuildMs": 305.2668,
+              "hierarchyEdges": 496975,
+              "hierarchyUploadMs": 147.3013,
+              "layoutMs": 137.5888,
+              "linksBuildMs": 0.0,
+              "linksFilterMs": 0.0,
+              "linksUploadMs": 0.0,
+              "markers": 496976,
+              "markersBuildMs": 336.89639999999997,
+              "markersUploadMs": 145.49400000000003,
+              "prepareMs": 0.0,
+              "sceneTriangles": 7953432,
+              "semanticEdges": 0,
+              "semanticTriangles": 0,
+              "submit3dMs": 0.0,
+              "submitUiMs": 0.0
+            },
+            "datasetBytes": 340514005,
+            "datasetSha256": "3d76e29b2bcc1d4b028140337642210889262969e3ab3a729555c84e98f2882f",
+            "discardDiagnostic": {
+              "cpuSubmit3dMs": {
+                "p50": 444.919,
+                "p95": 451.0152,
+                "p99": 460.0741,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.3119,
+                "p95": 0.3253,
+                "p99": 0.3502,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 0.1894,
+                "p95": 0.3212,
+                "p99": 0.3892,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 445.8317,
+                "p95": 451.9108,
+                "p99": 460.8579,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 445.2328,
+                "p95": 451.3145,
+                "p99": 460.3475,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.3203,
+                "p95": 0.3838,
+                "p99": 0.426,
+                "samples": 100
+              }
+            },
+            "executableSha256": "ab63830a897547c17745d17896b858d092d7153324971b404984c2a497ac1ac4",
+            "firstPresentMs": 2091.6263,
+            "foldFrames": [
+              {
+                "action": "collapse",
+                "hiddenDescendants": 41120,
+                "hierarchyBuildMs": 289.8681,
+                "hierarchyEdges": 455855,
+                "hierarchyUploadMs": 143.2332,
+                "layoutMs": 137.5888,
+                "linksBuildMs": 276.3145,
+                "linksFilterMs": 25.1109,
+                "linksUploadMs": 106.247,
+                "markers": 455856,
+                "markersBuildMs": 352.09770000000003,
+                "markersUploadMs": 133.0738,
+                "prepareMs": 1349.2167,
+                "sceneTriangles": 7295608,
+                "semanticEdges": 363171,
+                "semanticTriangles": 2905368,
+                "submit3dMs": 1239.6034,
+                "submitUiMs": 0.574
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 305.138,
+                "hierarchyEdges": 496975,
+                "hierarchyUploadMs": 186.7983,
+                "layoutMs": 137.5888,
+                "linksBuildMs": 328.2581,
+                "linksFilterMs": 28.3328,
+                "linksUploadMs": 154.5178,
+                "markers": 496976,
+                "markersBuildMs": 379.32759999999996,
+                "markersUploadMs": 146.47740000000002,
+                "prepareMs": 1553.6529,
+                "sceneTriangles": 7953432,
+                "semanticEdges": 375507,
+                "semanticTriangles": 3004056,
+                "submit3dMs": 1332.4593,
+                "submitUiMs": 1.0133
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 41120,
+                "hierarchyBuildMs": 304.2712,
+                "hierarchyEdges": 455855,
+                "hierarchyUploadMs": 158.1432,
+                "layoutMs": 137.5888,
+                "linksBuildMs": 370.0657,
+                "linksFilterMs": 27.4245,
+                "linksUploadMs": 154.6613,
+                "markers": 455856,
+                "markersBuildMs": 364.31550000000004,
+                "markersUploadMs": 133.75919999999996,
+                "prepareMs": 1545.309,
+                "sceneTriangles": 7295608,
+                "semanticEdges": 363171,
+                "semanticTriangles": 2905368,
+                "submit3dMs": 1233.8417,
+                "submitUiMs": 0.5576
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 305.4728,
+                "hierarchyEdges": 496975,
+                "hierarchyUploadMs": 178.9484,
+                "layoutMs": 137.5888,
+                "linksBuildMs": 335.518,
+                "linksFilterMs": 29.9203,
+                "linksUploadMs": 141.9925,
+                "markers": 496976,
+                "markersBuildMs": 379.72869999999995,
+                "markersUploadMs": 144.66410000000002,
+                "prepareMs": 1542.5311,
+                "sceneTriangles": 7953432,
+                "semanticEdges": 375507,
+                "semanticTriangles": 3004056,
+                "submit3dMs": 1307.6073,
+                "submitUiMs": 0.9819
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 41120,
+                "hierarchyBuildMs": 295.1069,
+                "hierarchyEdges": 455855,
+                "hierarchyUploadMs": 143.5982,
+                "layoutMs": 137.5888,
+                "linksBuildMs": 370.5556,
+                "linksFilterMs": 28.111,
+                "linksUploadMs": 135.8157,
+                "markers": 455856,
+                "markersBuildMs": 361.898,
+                "markersUploadMs": 134.2819,
+                "prepareMs": 1500.5366,
+                "sceneTriangles": 7295608,
+                "semanticEdges": 363171,
+                "semanticTriangles": 2905368,
+                "submit3dMs": 1158.2017,
+                "submitUiMs": 0.5739
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 303.8151,
+                "hierarchyEdges": 496975,
+                "hierarchyUploadMs": 147.9251,
+                "layoutMs": 137.5888,
+                "linksBuildMs": 281.9342,
+                "linksFilterMs": 24.4371,
+                "linksUploadMs": 109.1841,
+                "markers": 496976,
+                "markersBuildMs": 368.3402,
+                "markersUploadMs": 148.88769999999997,
+                "prepareMs": 1413.0259,
+                "sceneTriangles": 7953432,
+                "semanticEdges": 375507,
+                "semanticTriangles": 3004056,
+                "submit3dMs": 1235.1645,
+                "submitUiMs": 0.5498
+              }
+            ],
+            "folding": {
+              "branchId": "scale_fixture#/k:regions/k:region-00",
+              "timing": {
+                "collapseModelMs": {
+                  "p50": 27.8321,
+                  "p95": 28.5815,
+                  "p99": 28.5815,
+                  "samples": 3
+                },
+                "collapseToPresentMs": {
+                  "p50": 2691.9146,
+                  "p95": 2813.8689,
+                  "p99": 2813.8689,
+                  "samples": 3
+                },
+                "expandModelMs": {
+                  "p50": 0.0008,
+                  "p95": 0.001,
+                  "p99": 0.001,
+                  "samples": 3
+                },
+                "expandToPresentMs": {
+                  "p50": 2859.0779,
+                  "p95": 2895.1366,
+                  "p99": 2895.1366,
+                  "samples": 3
+                }
+              }
+            },
+            "framebuffer": [
+              856,
+              900
+            ],
+            "glTimerBits": 64,
+            "graph": {
+              "dimensions": 3144,
+              "edges": 872482,
+              "vertices": 496976
+            },
+            "graphViewport": [
+              527,
+              900
+            ],
+            "graphics": {
+              "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+              "GL_VENDOR": "Mesa",
+              "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+              "remoteSession": true
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "initialGeometry": {
+              "hierarchyBuildMs": 0.0,
+              "hierarchyEdges": 496975,
+              "hierarchyUploadMs": 0.0,
+              "layoutMs": 137.5888,
+              "linksBuildMs": 287.1379,
+              "linksFilterMs": 21.3446,
+              "linksUploadMs": 121.8712,
+              "markers": 496976,
+              "markersBuildMs": 0.0,
+              "markersUploadMs": 0.0,
+              "prepareMs": 447.3306,
+              "sceneTriangles": 7953432,
+              "semanticEdges": 375507,
+              "semanticTriangles": 3004056,
+              "submit3dMs": 1447.8015,
+              "submitUiMs": 195.9734
+            },
+            "loadMs": {
+              "classificationAndRevision": 1431.1789,
+              "datasetHash": 504.6621,
+              "graphIndex": 2477.9755,
+              "graphParse": 3729.6745,
+              "graphTotal": 7444.3094,
+              "openRevision": 0.1206,
+              "persistRevision": 2322.9425,
+              "rendererConstructor": 1118.7734,
+              "modelMaterializeAndRelease": 3714.6349
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11522048,
+                "privateBytes": 4329472,
+                "workingSetBytes": 11374592
+              },
+              "end": {
+                "peakWorkingSetBytes": 2861101056,
+                "privateBytes": 2569068544,
+                "workingSetBytes": 2434412544
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 2599723008,
+                "privateBytes": 748322816,
+                "workingSetBytes": 628183040
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 2599723008,
+                "privateBytes": 1167376384,
+                "workingSetBytes": 1026207744
+              },
+              "rendererReady": {
+                "peakWorkingSetBytes": 2599723008,
+                "privateBytes": 2143817728,
+                "workingSetBytes": 1999773696
+              }
+            },
+            "mode": "graphics",
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "selection": {
+              "followType": "scale-transverse",
+              "followedId": "scale_fixture#/k:regions/k:region-11/k:axis-00491/k:options/id:choice-30",
+              "pickedId": "scale_fixture#/k:regions/k:region-00/k:axis-00492/k:options/id:choice-41",
+              "returnedToSource": true,
+              "timing": {
+                "clickToPresentMs": {
+                  "p50": 441.7377,
+                  "p95": 454.0488,
+                  "p99": 454.0488,
+                  "samples": 5
+                },
+                "inputAndPickMs": {
+                  "p50": 2.1616,
+                  "p95": 2.301,
+                  "p99": 2.301,
+                  "samples": 5
+                },
+                "linkFilterMs": {
+                  "p50": 30.2454,
+                  "p95": 30.5015,
+                  "p99": 30.5015,
+                  "samples": 5
+                },
+                "pickMs": {
+                  "p50": 1.5639,
+                  "p95": 1.7993,
+                  "p99": 2.1724,
+                  "samples": 30
+                },
+                "scenePrepareMs": {
+                  "p50": 30.9989,
+                  "p95": 31.2409,
+                  "p99": 31.2409,
+                  "samples": 5
+                }
+              }
+            },
+            "status": "passed",
+            "steadyFullScene": {
+              "cpuSubmit3dMs": {
+                "p50": 1328.4411,
+                "p95": 1340.4448,
+                "p99": 1348.92,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.7286,
+                "p95": 0.8571,
+                "p99": 1.0046,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 7.5182,
+                "p95": 8.2578,
+                "p99": 8.441,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 1337.7318,
+                "p95": 1350.0711,
+                "p99": 1359.2533,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 1336.3065,
+                "p95": 1348.7039,
+                "p99": 1357.8387,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.3089,
+                "p95": 0.3555,
+                "p99": 0.384,
+                "samples": 100
+              }
+            }
+          }
+        },
+        "optimized": {
+          "session": {
+            "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+            "logicalProcessors": 16,
+            "operatingSystem": "Microsoft Windows 11 Pro",
+            "totalRamBytes": 34278871040,
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "sourceCommit": "c292c6092c5fb0d9f58deeef9bd127ca3f645ecb",
+            "timeoutSeconds": 480,
+            "residentLimitGiB": 12
+          },
+          "watchdog": {
+            "case": "500k",
+            "mode": "graphics",
+            "exitCode": 0,
+            "limitReason": null,
+            "elapsedSeconds": 216.58,
+            "sampledPeakWorkingSetBytes": 2862551040
+          },
+          "metrics": {
+            "constructorGeometry": {
+              "hierarchyBuildMs": 310.0153,
+              "hierarchyEdges": 496975,
+              "hierarchyUploadMs": 167.6921,
+              "layoutMs": 145.3868,
+              "linksBuildMs": 0.0,
+              "linksFilterMs": 0.0,
+              "linksUploadMs": 0.0,
+              "markers": 496976,
+              "markersBuildMs": 337.9479,
+              "markersUploadMs": 145.4447,
+              "prepareMs": 0.0,
+              "sceneTriangles": 7953432,
+              "semanticEdges": 0,
+              "semanticTriangles": 0,
+              "submit3dMs": 0.0,
+              "submitUiMs": 0.0
+            },
+            "datasetBytes": 340514005,
+            "datasetSha256": "3d76e29b2bcc1d4b028140337642210889262969e3ab3a729555c84e98f2882f",
+            "discardDiagnostic": {
+              "cpuSubmit3dMs": {
+                "p50": 426.5231,
+                "p95": 435.0591,
+                "p99": 437.0017,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.3064,
+                "p95": 0.3514,
+                "p99": 0.3879,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 0.1968,
+                "p95": 0.2579,
+                "p99": 0.3335,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 427.3334,
+                "p95": 435.8462,
+                "p99": 437.8815,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 426.8177,
+                "p95": 435.3517,
+                "p99": 437.3046,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.2895,
+                "p95": 0.3622,
+                "p99": 0.4245,
+                "samples": 100
+              }
+            },
+            "executableSha256": "ae11735dc90ba62ea980591b2a13124a6cdbc5321d9317415a83cc66b098ed2a",
+            "firstPresentMs": 2233.8568,
+            "foldFrames": [
+              {
+                "action": "collapse",
+                "hiddenDescendants": 41120,
+                "hierarchyBuildMs": 292.0591,
+                "hierarchyEdges": 455855,
+                "hierarchyUploadMs": 132.915,
+                "layoutMs": 145.3868,
+                "linksBuildMs": 272.4584,
+                "linksFilterMs": 24.9462,
+                "linksUploadMs": 113.2026,
+                "markers": 455856,
+                "markersBuildMs": 370.6667,
+                "markersUploadMs": 133.62810000000002,
+                "prepareMs": 1363.6284,
+                "sceneTriangles": 7295608,
+                "semanticEdges": 363171,
+                "semanticTriangles": 2905368,
+                "submit3dMs": 1167.4282,
+                "submitUiMs": 0.5471
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 304.805,
+                "hierarchyEdges": 496975,
+                "hierarchyUploadMs": 145.9281,
+                "layoutMs": 145.3868,
+                "linksBuildMs": 277.0011,
+                "linksFilterMs": 24.9774,
+                "linksUploadMs": 109.6667,
+                "markers": 496976,
+                "markersBuildMs": 368.6156,
+                "markersUploadMs": 145.67510000000001,
+                "prepareMs": 1406.9755,
+                "sceneTriangles": 7953432,
+                "semanticEdges": 375507,
+                "semanticTriangles": 3004056,
+                "submit3dMs": 1236.3553,
+                "submitUiMs": 0.8746
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 41120,
+                "hierarchyBuildMs": 297.4026,
+                "hierarchyEdges": 455855,
+                "hierarchyUploadMs": 132.1986,
+                "layoutMs": 145.3868,
+                "linksBuildMs": 274.9015,
+                "linksFilterMs": 24.6928,
+                "linksUploadMs": 105.9383,
+                "markers": 455856,
+                "markersBuildMs": 352.0522,
+                "markersUploadMs": 133.3517,
+                "prepareMs": 1344.281,
+                "sceneTriangles": 7295608,
+                "semanticEdges": 363171,
+                "semanticTriangles": 2905368,
+                "submit3dMs": 1112.201,
+                "submitUiMs": 0.5498
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 308.0338,
+                "hierarchyEdges": 496975,
+                "hierarchyUploadMs": 146.5424,
+                "layoutMs": 145.3868,
+                "linksBuildMs": 277.5477,
+                "linksFilterMs": 25.6104,
+                "linksUploadMs": 108.185,
+                "markers": 496976,
+                "markersBuildMs": 365.724,
+                "markersUploadMs": 144.8648,
+                "prepareMs": 1403.3961,
+                "sceneTriangles": 7953432,
+                "semanticEdges": 375507,
+                "semanticTriangles": 3004056,
+                "submit3dMs": 1170.338,
+                "submitUiMs": 0.5493
+              },
+              {
+                "action": "collapse",
+                "hiddenDescendants": 41120,
+                "hierarchyBuildMs": 296.4891,
+                "hierarchyEdges": 455855,
+                "hierarchyUploadMs": 132.8041,
+                "layoutMs": 145.3868,
+                "linksBuildMs": 277.174,
+                "linksFilterMs": 24.7904,
+                "linksUploadMs": 106.8954,
+                "markers": 455856,
+                "markersBuildMs": 360.1696,
+                "markersUploadMs": 142.21790000000001,
+                "prepareMs": 1364.2799,
+                "sceneTriangles": 7295608,
+                "semanticEdges": 363171,
+                "semanticTriangles": 2905368,
+                "submit3dMs": 1123.1903,
+                "submitUiMs": 0.542
+              },
+              {
+                "action": "expand",
+                "hiddenDescendants": 0,
+                "hierarchyBuildMs": 308.1035,
+                "hierarchyEdges": 496975,
+                "hierarchyUploadMs": 149.7786,
+                "layoutMs": 145.3868,
+                "linksBuildMs": 323.4022,
+                "linksFilterMs": 30.063,
+                "linksUploadMs": 145.5936,
+                "markers": 496976,
+                "markersBuildMs": 364.15319999999997,
+                "markersUploadMs": 155.63049999999998,
+                "prepareMs": 1503.0741,
+                "sceneTriangles": 7953432,
+                "semanticEdges": 375507,
+                "semanticTriangles": 3004056,
+                "submit3dMs": 1187.8996,
+                "submitUiMs": 0.5363
+              }
+            ],
+            "folding": {
+              "branchId": "scale_fixture#/k:regions/k:region-00",
+              "timing": {
+                "collapseModelMs": {
+                  "p50": 26.6586,
+                  "p95": 29.3241,
+                  "p99": 29.3241,
+                  "samples": 3
+                },
+                "collapseToPresentMs": {
+                  "p50": 2523.8116,
+                  "p95": 2564.6456,
+                  "p99": 2564.6456,
+                  "samples": 3
+                },
+                "expandModelMs": {
+                  "p50": 0.0009,
+                  "p95": 0.0011,
+                  "p99": 0.0011,
+                  "samples": 3
+                },
+                "expandToPresentMs": {
+                  "p50": 2652.0671,
+                  "p95": 2699.0699,
+                  "p99": 2699.0699,
+                  "samples": 3
+                }
+              }
+            },
+            "framebuffer": [
+              856,
+              900
+            ],
+            "glTimerBits": 64,
+            "graph": {
+              "dimensions": 3144,
+              "edges": 872482,
+              "vertices": 496976
+            },
+            "graphViewport": [
+              527,
+              900
+            ],
+            "graphics": {
+              "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+              "GL_VENDOR": "Mesa",
+              "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+              "remoteSession": true
+            },
+            "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+            "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+            "initialGeometry": {
+              "hierarchyBuildMs": 0.0,
+              "hierarchyEdges": 496975,
+              "hierarchyUploadMs": 0.0,
+              "layoutMs": 145.3868,
+              "linksBuildMs": 375.8927,
+              "linksFilterMs": 29.1795,
+              "linksUploadMs": 169.574,
+              "markers": 496976,
+              "markersBuildMs": 0.0,
+              "markersUploadMs": 0.0,
+              "prepareMs": 591.5987,
+              "sceneTriangles": 7953432,
+              "semanticEdges": 375507,
+              "semanticTriangles": 3004056,
+              "submit3dMs": 1447.583,
+              "submitUiMs": 194.142
+            },
+            "loadMs": {
+              "classificationAndRevision": 1287.5263,
+              "datasetHash": 417.253,
+              "graphIndex": 3165.3304,
+              "graphParse": 3768.7099,
+              "graphTotal": 6983.8845,
+              "openRevision": 0.1906,
+              "persistRevision": 2320.6394,
+              "rendererConstructor": 1157.2331,
+              "modelMaterializeAndRelease": 3215.1746
+            },
+            "memory": {
+              "beforeGraph": {
+                "peakWorkingSetBytes": 11497472,
+                "privateBytes": 4321280,
+                "workingSetBytes": 11354112
+              },
+              "end": {
+                "peakWorkingSetBytes": 2862551040,
+                "privateBytes": 2453565440,
+                "workingSetBytes": 2435760128
+              },
+              "loadedGraph": {
+                "peakWorkingSetBytes": 2249121792,
+                "privateBytes": 629141504,
+                "workingSetBytes": 626049024
+              },
+              "loadedModel": {
+                "peakWorkingSetBytes": 2249121792,
+                "privateBytes": 1049047040,
+                "workingSetBytes": 1028018176
+              },
+              "rendererReady": {
+                "peakWorkingSetBytes": 2428174336,
+                "privateBytes": 2022772736,
+                "workingSetBytes": 1998761984
+              }
+            },
+            "mode": "graphics",
+            "runtime": {
+              "architecture": "x64",
+              "cApiVersion": 29,
+              "capabilities": {
+                "candidateAuthoring": true,
+                "moduleLoading": true,
+                "nativeAutomation": false
+              },
+              "capabilityBits": 5,
+              "compilerId": "MSVC",
+              "compilerVersion": "19.51.36260.0",
+              "configuration": "Release",
+              "cppStandard": 20,
+              "cpuFeatures": [
+                "avx2",
+                "fma",
+                "f16c"
+              ],
+              "crt": "MD",
+              "dependencyInventorySha256": "08aca0d8d4ca02bccbc7b9030145ec030eddf6d443cbd19dda0a66a0201cd732",
+              "distributionClass": "public",
+              "exceptions": true,
+              "iteratorDebugLevel": 0,
+              "moduleIdentityContract": 1,
+              "msvcFullVersion": 195136260,
+              "platform": "windows",
+              "productVersion": "0.6.0.0",
+              "profile": "authoring",
+              "rtti": true,
+              "schemaVersion": 1,
+              "sdkBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+              "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+              "stlUpdate": 202604,
+              "stlVersion": 145,
+              "windowsSdkVersion": "10.0.26100.0"
+            },
+            "selection": {
+              "followType": "scale-transverse",
+              "followedId": "scale_fixture#/k:regions/k:region-11/k:axis-00491/k:options/id:choice-30",
+              "pickedId": "scale_fixture#/k:regions/k:region-00/k:axis-00492/k:options/id:choice-41",
+              "returnedToSource": true,
+              "timing": {
+                "clickToPresentMs": {
+                  "p50": 404.455,
+                  "p95": 407.3384,
+                  "p99": 407.3384,
+                  "samples": 5
+                },
+                "inputAndPickMs": {
+                  "p50": 2.0502,
+                  "p95": 2.2254,
+                  "p99": 2.2254,
+                  "samples": 5
+                },
+                "linkFilterMs": {
+                  "p50": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "samples": 5
+                },
+                "pickMs": {
+                  "p50": 1.6027,
+                  "p95": 2.1183,
+                  "p99": 2.1779,
+                  "samples": 30
+                },
+                "scenePrepareMs": {
+                  "p50": 0.1024,
+                  "p95": 0.1057,
+                  "p99": 0.1057,
+                  "samples": 5
+                }
+              }
+            },
+            "status": "passed",
+            "steadyFullScene": {
+              "cpuSubmit3dMs": {
+                "p50": 1262.895,
+                "p95": 1281.9128,
+                "p99": 1287.879,
+                "samples": 100
+              },
+              "cpuSubmitUiMs": {
+                "p50": 0.6851,
+                "p95": 0.8208,
+                "p99": 0.8969,
+                "samples": 100
+              },
+              "finishWaitMs": {
+                "p50": 7.545,
+                "p95": 8.4309,
+                "p99": 8.6469,
+                "samples": 100
+              },
+              "frameMs": {
+                "p50": 1272.4087,
+                "p95": 1290.8924,
+                "p99": 1297.5855,
+                "samples": 100
+              },
+              "glElapsedMs": {
+                "p50": 1271.1824,
+                "p95": 1289.7243,
+                "p99": 1296.3104,
+                "samples": 100
+              },
+              "swapMs": {
+                "p50": 0.3312,
+                "p95": 0.3721,
+                "p99": 0.4167,
+                "samples": 100
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "comparisonMethod": {
+    "frames": "Five warmups and 100 timed frames per sweep. Percentiles use nearest rank.",
+    "steadyFullScene": "Every marker and stored edge is submitted in the unchanged overview at the native framebuffer size.",
+    "discardDiagnostic": "Same draw and view with rasterizer discard. Driver scheduling and synchronous software processing also affect the difference.",
+    "cpuSubmit": "Wall time of host draw calls. llvmpipe can process fragments synchronously, so this includes driver execution.",
+    "glElapsed": "OpenGL elapsed query for the draw. It overlaps submission and completion wait.",
+    "modelMaterializeAndRelease": "Graph total minus parse. The optimized loader releases JSON arrays during indexing, so this includes destructor work in both builds.",
+    "memory": "Resident, peak resident, and private process bytes from GetProcessMemoryInfo.",
+    "normalization": "One reconstruction from unchanged source per catalog. Outputs are local fixtures.",
+    "renderingComparison": "Both builds use the same installed Pixie SDK, Mesa DLLs, framebuffer, scene counts, and fully open scene."
+  },
+  "validation": {
+    "sdkBuildAndProbe": "passed for both builds",
+    "ctest": "2/2 for both builds",
+    "vawOperations": {
+      "baseline": [
+        "op-342ac175467c4c13a88eb1e038904b19",
+        "op-a06f1504973b49efa636400bd3b0452c"
+      ],
+      "optimized": [
+        "op-0c7beffb8b89462fb306b486628d76b5",
+        "op-e9af88c750a3416181e560d521489d51"
+      ]
+    },
+    "nativeCoOccurrenceSmoke": {
+      "destination": "catalog#/k:vars/k:camera/k:options/id:knees",
+      "direction": "undirected",
+      "frequency": 2,
+      "prefabs": [
+        "prefabs#/k:prefabs/id:ed-lapel",
+        "prefabs#/k:prefabs/id:ed-lobby"
+      ],
+      "returnedToSource": true,
+      "source": "outfits#/k:slots/k:full/k:pieces/id:office"
+    },
+    "identicalRealPlacementsAndVolumes": 5122,
+    "productionDataUnchanged": true
+  },
+  "discardedLoaderExperiment": {
+    "commit": "5206b383efa8f297342857596f9c35b0f045e503",
+    "change": "Moving decoded strings out of the DOM reduced peak model memory but raised memory resident after model load.",
+    "loadMs": {
+      "classificationAndRevision": 1340.9476,
+      "datasetHash": 572.5277,
+      "graphIndex": 2885.3884,
+      "graphParse": 3829.3475,
+      "graphTotal": 6777.1469,
+      "openRevision": 0.1189,
+      "persistRevision": 2281.2286
+    },
+    "memory": {
+      "beforeGraph": {
+        "peakWorkingSetBytes": 11522048,
+        "privateBytes": 4317184,
+        "workingSetBytes": 11350016
+      },
+      "end": {
+        "peakWorkingSetBytes": 2390188032,
+        "privateBytes": 1885585408,
+        "workingSetBytes": 1815535616
+      },
+      "loadedGraph": {
+        "peakWorkingSetBytes": 2390188032,
+        "privateBytes": 1528995840,
+        "workingSetBytes": 1484087296
+      },
+      "loadedModel": {
+        "peakWorkingSetBytes": 2390188032,
+        "privateBytes": 1879597056,
+        "workingSetBytes": 1809453056
+      }
+    },
+    "decision": "Reserve graph capacity and release parsed sections while copying strings to the graph heap."
+  }
+}
