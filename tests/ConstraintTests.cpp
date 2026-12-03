@@ -27,7 +27,7 @@ const std::string Idol = Theme + "/k:options/id:idol";
 const std::string Fabric = Props + "fabric";
 const std::string Beige = "catalog#/k:lists/k:colors/id:beige";
 const std::string Blouse = Top + "/k:pieces/id:buildblouse";
-const std::string Gown = Top + "/k:pieces/id:nightgowncami";
+const std::string Gown = Top + "/k:pieces/id:nightgownlong";
 const std::string Pleated = Bottom + "/k:pieces/id:pleated";
 const std::string Wool = Fabric + "/k:options/id:wool";
 
@@ -175,16 +175,25 @@ void ConsumerEdgeCases(Graph graph) {
     Fixture f(graph);
     f.Toggle(Mode, Pieces);
     f.Toggle(Top, Blouse);
+    const auto trousers = Bottom + "/k:pieces/id:trousers";
+    f.Toggle(Bottom, trousers);
     Check(f.Option(Fabric, Wool, Top).state == OptionState::Available &&
           f.Option(Fabric, Fabric + "/k:options/id:cotton", Top).state == OptionState::Blocked,
           "Fixed property must override picker allow list");
     f.Toggle(Top, Blouse);
     f.Toggle(Top, Gown);
+    f.Toggle(Bottom, trousers);
     f.Toggle(Bottom, Pleated);
     Check(f.Read(Top).applicability == OptionState::Inapplicable && f.Read(Bottom).applicability == OptionState::Inapplicable,
           "Mutual coverage incorrectly discarded the cover from a hidden piece");
     f.Toggle(Bottom, Pleated);
     Check(f.Read(Top).applicability != OptionState::Inapplicable, "Removing reciprocal coverage did not restore the slot");
+    f.Toggle(Top, Gown);
+    f.Toggle(Top, Top + "/k:pieces/id:none");
+    const auto underTop = Outfit + "underTop";
+    f.Toggle(underTop, underTop + "/k:pieces/id:none");
+    Check(f.Read(Props + "color", underTop).applicability == OptionState::Unknown,
+          "A concrete wardrobe fallback was treated as a definite removal");
     std::cout << "PASS fixed precedence and mutual coverage on controlled graph variants\n";
 }
 }  // namespace

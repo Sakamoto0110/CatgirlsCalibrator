@@ -378,7 +378,16 @@ void ConstraintSession::Model::EvaluateProperty(std::size_t index) {
         ? candidates.front() : nullptr;
     const PropertyRule* rule = nullptr;
     if (context.state == OptionState::Available) {
-        if (!piece) {
+        const auto top = slotIndex.find("top");
+        const bool mayFallback = piece && axes.at(scope.slot)->name == "outfits.slot.underTop" &&
+            ChoiceKey(graph, piece->piece) == "none" && top != slotIndex.end() &&
+            std::ranges::any_of(possible[top->second], [&](const PieceRule* candidate) {
+                return ChoiceKey(graph, candidate->piece) == "none";
+            });
+        if (mayFallback) {
+            context = {OptionState::Unknown, Reason(RuleRole::Applicability, piece->piece,
+                "The concrete consumer may supply its under-top fallback")};
+        } else if (!piece) {
             context = {OptionState::Unknown, Reason(RuleRole::Applicability, scope.slot,
                 "The effective property depends on the piece selected in this slot")};
         } else if (const auto property = piece->properties.find(scope.axis); property != piece->properties.end()) {
