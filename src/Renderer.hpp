@@ -17,9 +17,20 @@ inline constexpr int GraphFooterHeight = 47;
 int PanelWidth(int framebufferWidth);
 pxColorRgba RelationColor(std::string_view type);
 
+struct ScaleRenderTrace {
+    double layoutMs = 0;
+    double markersBuildMs = 0, markersUploadMs = 0;
+    double hierarchyBuildMs = 0, hierarchyUploadMs = 0;
+    double linksFilterMs = 0, linksBuildMs = 0, linksUploadMs = 0;
+    double prepareMs = 0, submit3dMs = 0, submitUiMs = 0;
+    std::size_t markers = 0, hierarchyEdges = 0, semanticEdges = 0;
+    std::size_t sceneTriangles = 0, semanticTriangles = 0;
+    void ResetFrame();
+};
+
 class Renderer {
 public:
-    Renderer(const Graph& graph, const SemanticMap& map);
+    Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace* trace = nullptr);
     ~Renderer();
     void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
               const ManualEditor* manual = nullptr);
@@ -58,6 +69,7 @@ private:
 
     const Graph& graph_;
     const SemanticMap& map_;
+    ScaleRenderTrace* trace_;
     const std::vector<Placement> layout_;
     const std::size_t derivedCount_;
     pixie::MeshRenderer3D meshRenderer_;

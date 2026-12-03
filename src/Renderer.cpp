@@ -7,6 +7,7 @@
 #include <array>
 #include <charconv>
 #include <cstdlib>
+#include <chrono>
 #include <fstream>
 #include <map>
 #include <ranges>
@@ -14,6 +15,19 @@
 
 namespace explorer {
 namespace {
+using TraceClock = std::chrono::steady_clock;
+
+double TraceElapsed(TraceClock::time_point since) {
+    return std::chrono::duration<double, std::milli>(TraceClock::now() - since).count();
+}
+
+std::vector<Placement> ArrangeForRender(const Graph& graph, ScaleRenderTrace* trace) {
+    const auto start = TraceClock::now();
+    auto layout = Arrange(graph);
+    if (trace) trace->layoutMs = TraceElapsed(start);
+    return layout;
+}
+
 const pxColorRgba Ink{231, 238, 248};
 const pxColorRgba Muted{160, 176, 198};
 const pxColorRgba Accent{120, 224, 221};
@@ -207,8 +221,13 @@ pxColorRgba RelationColor(std::string_view type) {
     return {179, 197, 222};
 }
 
-Renderer::Renderer(const Graph& graph, const SemanticMap& map)
-    : graph_(graph), map_(map), layout_(Arrange(graph)),
+void ScaleRenderTrace::ResetFrame() {
+    markersBuildMs = markersUploadMs = hierarchyBuildMs = hierarchyUploadMs = 0;
+    linksFilterMs = linksBuildMs = linksUploadMs = prepareMs = submit3dMs = submitUiMs = 0;
+}
+
+Renderer::Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace* trace)
+    : graph_(graph), map_(map), trace_(trace), layout_(ArrangeForRender(graph, trace)),
       derivedCount_(std::ranges::count_if(graph.edges, [](const Edge& edge) { return edge.derivation.has_value(); })) {
     std::string error;
     const auto* windowsRoot = std::getenv("WINDIR");
@@ -223,14 +242,21 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map)
 }
 
 void Renderer::UpdateScene(const SceneHierarchy& hierarchy) {
+    const auto start = TraceClock::now();
+    if (trace_) trace_->markers = trace_->hierarchyEdges = trace_->sceneTriangles = 0;
     for (auto& mesh : sceneMeshes_) mesh.Destroy();
     sceneMeshes_.clear();
     sceneDraws_.clear();
-    const auto upload = [&](const pixie::Mesh3D& mesh, pxVec3f color) {
+    const auto upload = [&](const pixie::Mesh3D& mesh, pxVec3f color, bool structural = false) {
         if (mesh.triangles.empty()) return;
+        const auto beforeUpload = TraceClock::now();
         auto& buffer = sceneMeshes_.emplace_back();
         if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload a spatial graph batch");
         sceneDraws_.push_back(DrawMesh(buffer, color));
+        if (trace_) {
+            trace_->sceneTriangles += mesh.triangles.size();
+            (structural ? trace_->hierarchyUploadMs : trace_->markersUploadMs) += TraceElapsed(beforeUpload);
+        }
     };
     const auto& sources = graph_.At(graph_.root).children;
     pixie::Mesh3D folded;
@@ -243,6 +269,7 @@ void Renderer::UpdateScene(const SceneHierarchy& hierarchy) {
             const auto& node = graph_.At(vertex);
             const auto& place = Place(vertex);
             Marker(markers, place.position, place.radius);
+            if (trace_) ++trace_->markers;
             if (hierarchy.Collapsed(vertex)) {
                 Outline(folded, place.volume, 0.065);
                 continue;
@@ -257,14 +284,19 @@ void Renderer::UpdateScene(const SceneHierarchy& hierarchy) {
     }
     pixie::Mesh3D root, structural;
     Marker(root, Place(graph_.root).position, Place(graph_.root).radius);
+    if (trace_) ++trace_->markers;
     upload(root, {0.65f, 0.76f, 0.87f});
     if (hierarchy.Collapsed(graph_.root)) Outline(folded, Place(graph_.root).volume, 0.065);
+    const auto hierarchyStart = TraceClock::now();
+    if (trace_) trace_->markersBuildMs = TraceElapsed(start) - trace_->markersUploadMs;
     for (const auto& edge : graph_.edges) {
         if (edge.type == "contains" && hierarchy.Visible(edge.to)) {
             Beam(structural, Place(edge.from).position, Place(edge.to).position, 0.043);
+            if (trace_) ++trace_->hierarchyEdges;
         }
     }
-    upload(structural, {0.048f, 0.090f, 0.15f});
+    if (trace_) trace_->hierarchyBuildMs = TraceElapsed(hierarchyStart);
+    upload(structural, {0.048f, 0.090f, 0.15f}, true);
     upload(folded, {0.65f, 0.48f, 0.24f});
 }
 
@@ -853,6 +885,7 @@ void Renderer::UpdateOverlay(std::optional<VisibleRelation> highlight, const Sce
 }
 
 void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy& hierarchy, bool sceneChanged) {
+    const auto beforeFilter = TraceClock::now();
     const auto query = manual ? manual->Query() : RelationQuery{};
     std::vector<VisibleRelation> next;
     if (query.origin != LinkFilter::Authored) {
@@ -871,17 +904,22 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
             if (Includes(map_, query, relation)) next.push_back(relation);
         }
     }
-    if (!sceneChanged && connections_ == next) return;
+    const bool unchanged = !sceneChanged && connections_ == next;
+    if (trace_) trace_->linksFilterMs = TraceElapsed(beforeFilter);
+    if (unchanged) return;
 
+    const auto beforeBuild = TraceClock::now();
     for (auto& mesh : connectionMeshes_) mesh.Destroy();
     connectionMeshes_.clear();
     connectionDraws_.clear();
     connections_ = std::move(next);
     std::map<std::pair<RelationOrigin, std::string_view>, pixie::Mesh3D> batches;
+    if (trace_) trace_->semanticEdges = trace_->semanticTriangles = 0;
     for (const auto& link : connections_) {
         const auto visibleFrom = hierarchy.Representative(link.from);
         const auto visibleTo = hierarchy.Representative(link.to);
         if (visibleFrom == visibleTo && (link.from != link.to || link.from != visibleFrom)) continue;
+        if (trace_) ++trace_->semanticEdges;
         const auto from = Place(visibleFrom).position;
         const auto to = Place(visibleTo).position;
         const auto authored = link.origin == RelationOrigin::Authored;
@@ -897,6 +935,8 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
             Beam(mesh, from, to, width);
         }
     }
+    if (trace_) trace_->linksBuildMs = TraceElapsed(beforeBuild);
+    const auto beforeUpload = TraceClock::now();
     for (const auto& [source, mesh] : batches) {
         if (mesh.triangles.empty()) continue;
         auto& buffer = connectionMeshes_.emplace_back();
@@ -907,7 +947,9 @@ void Renderer::UpdateSceneLinks(const ManualEditor* manual, const SceneHierarchy
         if (type == "co-occurrence") color = {0.47f, 0.34f, 0.16f};
         if (origin == RelationOrigin::Authored) color = ToMeshColor(RelationColor(type)) * 0.7f;
         connectionDraws_.push_back(DrawMesh(buffer, color));
+        if (trace_) trace_->semanticTriangles += mesh.triangles.size();
     }
+    if (trace_) trace_->linksUploadMs = TraceElapsed(beforeUpload);
 }
 
 void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy) {
@@ -943,6 +985,8 @@ void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual, con
 
 void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
                     const ManualEditor* manual) {
+    const auto beforePrepare = TraceClock::now();
+    if (trace_) trace_->ResetFrame();
     const auto viewport = navigation.Camera().Viewport();
     const auto panel = PanelWidth(size.width);
     const auto& view = browser.View();
@@ -984,6 +1028,8 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         previousWidth_ = panel;
         previousManualRevision_ = revision;
     }
+    const auto before3d = TraceClock::now();
+    if (trace_) trace_->prepareMs = TraceElapsed(beforePrepare);
     hits_.clear();
     glViewport(0, 0, viewport.width, viewport.height);
     glClearColor(0.029f, 0.045f, 0.070f, 1.0f);
@@ -1010,6 +1056,8 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         }
     }
 
+    const auto beforeUi = TraceClock::now();
+    if (trace_) trace_->submit3dMs = TraceElapsed(before3d);
     glViewport(0, 0, size.width, size.height);
     glDisable(GL_DEPTH_TEST);
     const pixie::View screen(pxMat4(1.0),
@@ -1052,6 +1100,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     DrawPanel(browser, size, manual);
     shapes_.Flush(screen);
     sprites_.Flush(screen);
+    if (trace_) trace_->submitUiMs = TraceElapsed(beforeUi);
 }
 
 void CaptureFrame(const std::filesystem::path& file, pixie::FramebufferSize size) {

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import quote
+from time import perf_counter
 
 from topology import prefab_co_occurrences, project_relations
 
@@ -434,7 +435,17 @@ def main():
     parser.add_argument("--declarations", type=Path, help="Explicit extension axes and imported relations")
     parser.add_argument("--output", type=Path, default=Path("data/graph.json"))
     parser.add_argument("--evidence", type=Path, default=Path("evidence/dataset-validation.json"))
+    parser.add_argument("--timings", type=Path, help="Write phase timings separately from the dataset")
     args = parser.parse_args()
+    start = phase = perf_counter()
+    timings = {}
+
+    def lap(name):
+        nonlocal phase
+        now = perf_counter()
+        timings[name] = (now - phase) * 1000
+        phase = now
+
     documents, provenance = {}, {}
     paths = {name: args.source / (name + ".json") for name in SOURCES}
     for extra in args.extra:
@@ -446,9 +457,11 @@ def main():
         raw = file.read_bytes()
         documents[source] = json.loads(raw, object_pairs_hook=unique_object)
         provenance[source] = {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}
+    lap("readSourcesMs")
     graph = GraphBuilder(documents)
     for source, document in documents.items():
         graph.add_document(source, document)
+    lap("hierarchyAndIndexMs")
     declaration_start = len(graph.edges)
     graph.add_declared_relations()
     declarations_to_project = graph.edges[declaration_start:]
@@ -459,7 +472,9 @@ def main():
         graph.connect(*projection)
     for association in prefab_co_occurrences(graph.index, graph.dimensions, documents["outfits"], projections):
         graph.connect(*association)
+    lap("relationsAndDimensionsMs")
     evidence = graph.validate(provenance)
+    lap("roundTripValidationMs")
     dataset = {"contract": "catgirl.graph/1", "root": "dataset", "vertices": graph.nodes,
                "edges": graph.edges, "dimensions": graph.dimensions,
                "sources": provenance, "statistics": {
@@ -479,6 +494,10 @@ def main():
     evidence["datasetSha256"] = sha256(encoded).hexdigest()
     args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     args.output.write_bytes(encoded)
+    lap("serializationAndWriteMs")
+    timings["totalMs"] = (perf_counter() - start) * 1000
+    if args.timings:
+        args.timings.write_bytes(json_bytes(timings) + b"\n")
     print(json.dumps(dataset["statistics"], sort_keys=True))
     print(f"Unresolved references: {len(graph.unresolved)}. Ambiguous declarations: {len(graph.ambiguous)}.")
 

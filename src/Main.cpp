@@ -1,5 +1,6 @@
 #include "Interaction.hpp"
 #include "PlatformInput.hpp"
+#include "ScaleBenchmark.hpp"
 
 #include <pixie/render/gl/Gl.hpp>
 #include <pixie/render/gl/GlLoader.hpp>
@@ -895,7 +896,8 @@ int Run(int argc, char** argv) {
     const bool authored = mode == "--authored-evidence" && argc == 4;
     const auto executable = ModulePath(nullptr);
     auto data = executable.parent_path() / "data";
-    std::filesystem::path overlayPath, revisionPath, metricsOutput;
+    std::filesystem::path overlayPath, revisionPath, metricsOutput, qualificationOutput;
+    bool headless = false;
     const bool legacyEvidence = smoke || capture || spatialCapture || authored;
     if (!legacyEvidence) {
         for (int index = 1; index < argc; index += 2) {
@@ -906,7 +908,20 @@ int Run(int argc, char** argv) {
             else if (flag == "--overlay") overlayPath = path;
             else if (flag == "--state") revisionPath = path;
             else if (flag == "--measure") metricsOutput = path;
+            else if (flag == "--scale-model" || flag == "--scale-graphics") {
+                if (!qualificationOutput.empty()) throw std::invalid_argument("Choose one scale benchmark mode");
+                qualificationOutput = path;
+                headless = flag == "--scale-model";
+            }
             else throw std::invalid_argument("Unknown catalog option");
+        }
+        if (!qualificationOutput.empty()) {
+            if (!metricsOutput.empty() || !overlayPath.empty() || !revisionPath.empty())
+                throw std::invalid_argument("Scale qualification uses an isolated overlay and revision ledger");
+            if (!std::filesystem::create_directories(qualificationOutput))
+                throw std::runtime_error("Choose a fresh output directory for scale qualification");
+            overlayPath = qualificationOutput / "isolated-links.json";
+            revisionPath = qualificationOutput / "catalog-revisions.json";
         }
         if (overlayPath.empty()) overlayPath = metricsOutput.empty() ? DefaultOverlayPath() : metricsOutput / "isolated-links.json";
         if (revisionPath.empty()) revisionPath = overlayPath.parent_path() / "catalog-revisions.json";
@@ -914,13 +929,20 @@ int Run(int argc, char** argv) {
     const auto dataset = data / "graph.json";
     const auto newMap = data / "classification.json";
     const auto overlay = std::filesystem::exists(newMap) ? newMap : data / "mapa_macros_grafo.json";
-    ConfigureLocalOpenGl(executable.parent_path());
+    const bool qualify = !qualificationOutput.empty();
+    if (!headless) ConfigureLocalOpenGl(executable.parent_path());
     const auto start = Clock::now();
-    const auto beforeLoad = metricsOutput.empty() ? Json{} : Memory();
-    const auto graph = Graph::Load(dataset);
+    const auto beforeLoad = !qualify && metricsOutput.empty() ? Json{} : Memory();
+    GraphLoadTimings graphTimings;
+    const auto graph = Graph::Load(dataset, qualify ? &graphTimings : nullptr);
     const auto graphMs = Milliseconds(start);
+    const auto afterLoad = qualify ? Memory() : Json{};
+    const auto beforeHash = Clock::now();
     const auto datasetHash = FileSha256(dataset);
+    const auto hashMs = Milliseconds(beforeHash);
+    const auto beforeRevision = Clock::now();
     auto revision = RevisionState::Open(revisionPath);
+    const auto revisionMs = Milliseconds(beforeRevision);
     const auto beforeMap = Clock::now();
     const auto map = SemanticMap::Load(graph, overlay, datasetHash, &revision);
     const auto& revisionChanges = map.Changes();
@@ -928,7 +950,32 @@ int Run(int argc, char** argv) {
     const auto beforeSave = Clock::now();
     revision.Save();
     const auto saveMs = Milliseconds(beforeSave);
-    const auto afterModel = metricsOutput.empty() ? Json{} : Memory();
+    const auto afterModel = !qualify && metricsOutput.empty() ? Json{} : Memory();
+    Json qualification;
+    if (qualify) {
+        qualification = identity;
+        qualification["status"] = "model-loaded";
+        qualification["mode"] = headless ? "model" : "graphics";
+        qualification["datasetSha256"] = datasetHash;
+        qualification["datasetBytes"] = std::filesystem::file_size(dataset);
+        qualification["executableSha256"] = FileSha256(executable);
+        qualification["graph"] = {{"vertices", graph.nodes.size()}, {"edges", graph.edges.size()},
+                                   {"dimensions", graph.dimensions.size()}};
+        qualification["loadMs"] = {{"graphTotal", graphMs}, {"graphParse", graphTimings.parseMs},
+            {"graphIndex", graphTimings.indexMs}, {"datasetHash", hashMs}, {"openRevision", revisionMs},
+            {"classificationAndRevision", mapMs}, {"persistRevision", saveMs}};
+        qualification["memory"] = {{"beforeGraph", beforeLoad}, {"loadedGraph", afterLoad}, {"loadedModel", afterModel}};
+        WriteJson(qualificationOutput / "result.json", qualification);
+        std::cout << "Model loaded: " << graph.nodes.size() << " vertices, " << graph.edges.size() << " edges" << std::endl;
+    }
+    if (headless) {
+        auto links = LinkOverlay::Open(overlayPath, datasetHash, graph);
+        BenchmarkModel(graph, map, links, qualification);
+        qualification["status"] = "passed";
+        qualification["memory"]["end"] = Memory();
+        WriteJson(qualificationOutput / "result.json", qualification);
+        return 0;
+    }
     pixie::Window window;
     auto windowSize = InitialWindowSize();
     if (spatialCapture) {
@@ -942,10 +989,25 @@ int Run(int argc, char** argv) {
     }
     window.MakeCurrent();
     if (!pixie::LoadGl()) throw std::runtime_error("Cannot initialize Pixie OpenGL");
-    window.SetVsync(!smoke && metricsOutput.empty());
+    window.SetVsync(!smoke && !qualify && metricsOutput.empty());
     const auto beforeRenderer = Clock::now();
-    Renderer renderer(graph, map);
+    ScaleRenderTrace trace;
+    Renderer renderer(graph, map, qualify ? &trace : nullptr);
     const auto rendererMs = Milliseconds(beforeRenderer);
+    if (qualify) {
+        window.PollEvents();
+        qualification["graphics"] = GraphicsIdentity();
+        qualification["loadMs"]["rendererConstructor"] = rendererMs;
+        qualification["memory"]["rendererReady"] = Memory();
+        auto links = LinkOverlay::Open(overlayPath, datasetHash, graph);
+        BenchmarkGraphics(graph, map, links, window, renderer, trace, qualification);
+        const auto error = glGetError();
+        if (error != GL_NO_ERROR) throw std::runtime_error("OpenGL scale benchmark error: " + std::to_string(error));
+        qualification["status"] = "passed";
+        qualification["memory"]["end"] = Memory();
+        WriteJson(qualificationOutput / "result.json", qualification);
+        return 0;
+    }
     if (spatialCapture) {
         window.PollEvents();
         const auto size = window.GetFramebufferSize();

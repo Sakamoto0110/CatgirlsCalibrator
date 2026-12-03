@@ -53,9 +53,14 @@ struct Dimension {
     std::optional<Vertex> domain;
 };
 
+struct GraphLoadTimings {
+    double parseMs = 0;
+    double indexMs = 0;
+};
+
 class Graph {
 public:
-    static Graph Load(const std::filesystem::path& file);
+    static Graph Load(const std::filesystem::path& file, GraphLoadTimings* timings = nullptr);
 
     // Non-hierarchical edges may connect any pair, including vertices from different domains.
     void AddRelation(Edge edge);

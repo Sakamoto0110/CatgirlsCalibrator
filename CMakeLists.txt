@@ -29,7 +29,7 @@ target_link_libraries(explorer-model PUBLIC Pixie::Render PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
 
 add_executable(CatGirlGraphExplorer
-    src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp)
+    src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp src/ScaleBenchmark.cpp)
 target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
 target_include_directories(CatGirlGraphExplorer PRIVATE third_party)
 target_compile_options(CatGirlGraphExplorer PRIVATE /utf-8)

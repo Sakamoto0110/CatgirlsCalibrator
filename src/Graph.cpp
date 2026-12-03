@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <chrono>
 #include <fstream>
 #include <stdexcept>
 #include <unordered_set>
@@ -45,10 +46,14 @@ CoOccurrence ReadCoOccurrence(const Graph& graph, const Json& row) {
 }
 }
 
-Graph Graph::Load(const std::filesystem::path& file) {
+Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) {
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
     std::ifstream stream(file, std::ios::binary);
     if (!stream) throw std::runtime_error("Cannot read the graph dataset: " + file.string());
     auto document = Json::parse(stream);
+    const auto parsed = Clock::now();
+    if (timings) timings->parseMs = std::chrono::duration<double, std::milli>(parsed - start).count();
     if (document.at("contract").get<std::string>() != Contract) throw std::runtime_error("Unsupported graph dataset");
     Graph graph;
     for (const auto& row : document.at("vertices")) {
@@ -137,6 +142,7 @@ Graph Graph::Load(const std::filesystem::path& file) {
         }
         graph.dimensions.push_back(std::move(axis));
     }
+    if (timings) timings->indexMs = std::chrono::duration<double, std::milli>(Clock::now() - parsed).count();
     return graph;
 }
 
