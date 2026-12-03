@@ -1,0 +1,75 @@
+{
+  "status": "passed",
+  "implementationCommit": "4cf632f4e8a52e32b54c7452b9522178d0e26b62",
+  "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+  "executableSha256": "a9fca88f105e1be022525219b609ab469c46aae7c3f1bb9f8b5d8275cb26c572",
+  "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+  "baselineGeneration": 4,
+  "governedSdkOperations": [
+    "op-b25c72eebf33469594ef7ab060d81beb",
+    "op-e888d510ce9c48dc8d52f3e2d8ffa59a"
+  ],
+  "graphics": {
+    "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+    "GL_VENDOR": "Mesa",
+    "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+    "remoteSession": true
+  },
+  "consumerComparison": {
+    "status": "passed",
+    "consumerCommit": "472377504998365a8b514754806969d0d0e57953",
+    "sourceSha256": {
+      "catalog.json": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+      "outfits.json": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+      "prefabs.json": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03"
+    },
+    "checks": [
+      "theme offer uses the selected theme",
+      "theme mismatch in the concrete consumer falls back",
+      "null removes an inherited property",
+      "covers suppresses a slot and retains its selection",
+      "mode membership excludes the other wardrobe slots",
+      "the piece covering main controls legwear",
+      "piece allow lists expose different domains",
+      "chosen allowed value takes precedence over a default",
+      "slot inheritance and local override preserve canonical shared choices",
+      "catalog reference supplies an optional default",
+      "fixed value precedes chosen value and allow list in a controlled variant",
+      "mutual coverage includes both hidden pieces in a controlled variant",
+      "desktop multi-picker enforces declared exclusion slots",
+      "core import and desktop picker have separate policies",
+      "the concrete consumer has a wardrobe fallback when top and underTop are none",
+      "prefab defaults are applied by the desktop action outside the outfit rules"
+    ]
+  },
+  "tests": {
+    "ctest": [
+      "graph-model-layout",
+      "authored-overlay-persistence",
+      "partial-catalog-constraints"
+    ],
+    "nativeRuleInteraction": {
+      "cameraStable": true,
+      "conflictingTheme": "catalog#/k:vars/k:theme/k:options/id:gothic",
+      "piece": "outfits#/k:slots/k:full/k:pieces/id:theme-idol",
+      "reportedConflicts": 2,
+      "themeDomainRestored": true
+    },
+    "equivalentPositionsAndVolumes": 5122,
+    "productionDataAndAuthoredFixturesUnchanged": true,
+    "authoredReplay": {
+      "createEdit": "passed",
+      "reopenRemove": "passed",
+      "reopenEmpty": "passed",
+      "sameRelationId": true,
+      "separateProcesses": true
+    }
+  },
+  "coverageLimits": [
+    "The desktop multi-picker exclusion was verified in Workbench source. The core import behavior was executed separately.",
+    "Fixed precedence and reciprocal coverage were verified on controlled in-memory variants of the real catalog.",
+    "Template branch execution and prompt reachability are outside the local evaluator.",
+    "Raw custom values, automatic consumer fallback, and prefab application to locked fields are outside the draft solver.",
+    "Local propagation determines only the applicable scope restrictions."
+  ]
+}

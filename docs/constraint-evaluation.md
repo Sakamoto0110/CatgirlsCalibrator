@@ -30,6 +30,7 @@ Independent edits update their own domains. An edit to a mode, piece or theme re
 The C# comparison tool links the local consumer's core sources directly, accepts the Explorer input directory, and runs locally with no package dependencies. Use a local empty NuGet source for restore when running it offline. Pass the path to the Catgirl Prompt Builder checkout as the `ConsumerRoot` build property and as the second application argument. The third application argument records that checkout's commit.
 
 ```powershell
+New-Item -ItemType Directory -Force .local/empty-nuget | Out-Null
 dotnet restore tools/ConstraintOracle/ConstraintOracle.csproj --source .local/empty-nuget "-p:ConsumerRoot=$consumer"
 dotnet run --project tools/ConstraintOracle/ConstraintOracle.csproj --no-restore "-p:ConsumerRoot=$consumer" -- data/source $consumer $commit
 ```
