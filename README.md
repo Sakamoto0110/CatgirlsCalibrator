@@ -65,6 +65,10 @@ The catalog launcher accepts an external dataset, classification and revision le
 
 Use **Filters** to distinguish explicit, derived and authored relations and set the semantic neighborhood depth. Select a relation to inspect its evidence and press **T** to follow it in 3D. See the [semantic connectivity rules](docs/data-contract.md#semantic-connectivity).
 
+## Configuration search
+
+Open **Rules** to set draft choices, then **Explore configurations** to find, enumerate, sample or count completions in selected scopes. See [configuration search](docs/configuration-search.md) for the scope rules and the meaning of each result.
+
 ## Data and validation
 
 The three source documents are held under data/source with their verified byte lengths and hashes. Run the normalizer after replacing them with a compatible catalog revision.

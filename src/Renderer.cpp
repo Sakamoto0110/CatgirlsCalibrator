@@ -263,6 +263,52 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
                 add(FieldContext(graph_, value) + "  /  " + graph_.At(value).id, Muted,
                     Action{ActionKind::RuleSource, value});
         };
+        if (search_) add(search_->Visible() ? "Back to draft" : "Explore configurations", Accent,
+                         Action{ActionKind::SearchPanel});
+        if (search_ && search_->Visible()) {
+            const auto current = browser.RuleScope();
+            if (current < domains.size() && constraints_->Kind(current) != ConstraintKind::Action) {
+                if (!search_->Includes(current))
+                    add("Include " + scopeLabel(domains[current].scope), Accent, Action{ActionKind::SearchScope, current});
+            }
+            for (const auto scope : search_->Scopes())
+                add("Remove scope  /  " + scopeLabel(domains[scope].scope), Accent, Action{ActionKind::SearchScope, scope});
+            const auto locks = DraftLocks(*constraints_);
+            add(std::to_string(locks.size()) + (search_->EffectiveOnly() ? " required effective values" : " locked draft values"),
+                Accent, Action{ActionKind::SearchEffective});
+            const auto* report = search_->Report();
+            if (!report || report->stop != SearchStop::Running) {
+                add("Find a configuration", Accent, Action{ActionKind::SearchRun, static_cast<std::size_t>(SearchMode::Find)});
+                add("Enumerate up to 24", Accent, Action{ActionKind::SearchRun, static_cast<std::size_t>(SearchMode::Enumerate)});
+                add("Sample up to 24", Accent, Action{ActionKind::SearchRun, static_cast<std::size_t>(SearchMode::Sample)});
+                add("Change sample seed  /  " + std::to_string(search_->Seed()), Muted, Action{ActionKind::SearchSeed});
+                add("Count configurations", Accent, Action{ActionKind::SearchRun, static_cast<std::size_t>(SearchMode::Count)});
+            } else add("Cancel search", Alert, Action{ActionKind::SearchCancel});
+            if (!search_->Error().empty()) add(search_->Error(), Alert);
+            if (!report) return;
+            if (search_->DraftRevision() != constraints_->Revision()) add("Result uses an earlier draft", Alert);
+            section(std::string(SearchStatusName(report->status)) + "  /  " + std::string(SearchStopName(report->stop)));
+            add(std::string(report->countExact ? "Exact" : "Lower bounds") + "  /  effective " + report->effectiveCount +
+                "  /  raw " + report->rawCount, Ink);
+            if (report->independentCardinality) add("Independent cardinality  /  " + *report->independentCardinality, Ink);
+            add(std::to_string(report->states) + " states  /  " + std::to_string(report->pruned) + " pruned  /  " +
+                std::to_string(report->unresolved) + " unresolved", Muted);
+            if (!report->witnesses.empty()) {
+                const auto shown = search_->Witness();
+                section("Witness " + std::to_string(shown + 1) + " of " + std::to_string(report->witnesses.size()));
+                if (shown > 0) add("Previous witness", Accent, Action{ActionKind::SearchWitness, shown - 1});
+                if (shown + 1 < report->witnesses.size())
+                    add("Next witness", Accent, Action{ActionKind::SearchWitness, shown + 1});
+                for (const auto& row : report->witnesses[shown].raw) {
+                    const auto use = row.use == ValueUse::Effective ? "Effective" :
+                                     row.use == ValueUse::Hidden ? "Hidden" : "Inapplicable";
+                    vertex(scopeLabel(row.choice.scope) + "  /  " + Title(graph_.At(row.choice.value)) + "  /  " + use +
+                           (row.locked ? "  /  locked" : ""), row.choice.value);
+                }
+            }
+            if (report->firstConflict) showReason(*report->firstConflict);
+            return;
+        }
         if (browser.RuleScope() >= domains.size()) {
             const auto relevant = [&](const ConstraintDomain& domain) {
                 return domain.scope.axis == view.node || domain.scope.slot == view.node ||
@@ -686,7 +732,8 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     const auto& view = browser.View();
     const auto nodeValid = view.node != NoItem;
     const auto* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
-    const auto title = browser.RulesVisible() && constraints_ ? std::string("Partial configuration") :
+    const auto title = browser.RulesVisible() && constraints_ ?
+        (search_ && search_->Visible() ? std::string("Configuration search") : std::string("Partial configuration")) :
         manual && manual->Inspected() ? std::string("Authored relation") :
         manual && manual->Library() ? std::string("Authored links") :
         nodeValid ? Title(graph_.At(view.node)) : macro ? macro->label : "Semantic explorer";
@@ -892,14 +939,23 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto ruleRevision = rulesVisible ? constraints_->Revision() : NoItem;
     const bool rulesChanged = rulesVisible != previousRulesVisible_ || ruleRevision != previousRuleRevision_ ||
         (rulesVisible && browser.RuleScope() != previousRuleScope_);
+    const auto searchRevision = rulesVisible && search_ ? search_->Revision() : NoItem;
     const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
     const auto relationInputsChanged = !previousView_ || manual != previousManual_ || revision != previousManualRevision_;
     if (sceneChanged || relationInputsChanged) {
         geometry_->Update(hierarchy, manual, relationInputsChanged);
         previousHierarchyRevision_ = hierarchy.Revision();
     }
-    if (sceneChanged || relationInputsChanged || rulesChanged || view != previousView_ || panel != previousWidth_) {
+    if (sceneChanged || relationInputsChanged || rulesChanged || view != previousView_ || panel != previousWidth_ ||
+        searchRevision != previousSearchRevision_) {
         BuildPanel(browser, panel, manual);
+        previousRuleRevision_ = ruleRevision;
+        previousRulesVisible_ = rulesVisible;
+        previousRuleScope_ = browser.RuleScope();
+        previousSearchRevision_ = searchRevision;
+        previousWidth_ = panel;
+    }
+    if (sceneChanged || relationInputsChanged || view != previousView_) {
         if (!previousView_ || view.node != previousView_->node) {
             selectionVolume_.Destroy();
             if (view.node != NoItem && !graph_.At(view.node).children.empty()) {
@@ -926,11 +982,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         UpdateNeighborhood(view.node, manual, hierarchy);
         previousView_ = view;
         previousManual_ = manual;
-        previousWidth_ = panel;
         previousManualRevision_ = revision;
-        previousRulesVisible_ = rulesVisible;
-        previousRuleRevision_ = ruleRevision;
-        previousRuleScope_ = browser.RuleScope();
     }
     const auto before3d = TraceClock::now();
     if (trace_) trace_->prepareMs = TraceElapsed(beforePrepare);

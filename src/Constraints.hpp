@@ -11,6 +11,7 @@ namespace explorer {
 inline constexpr Vertex NoConstraintVertex = std::numeric_limits<Vertex>::max();
 enum class OptionState { Available, Blocked, Inapplicable, Unknown };
 enum class RuleRole { Required, Applicability, DefaultValue, Structural, Association };
+enum class ConstraintKind { Independent, Theme, Mode, Piece, Property, Action };
 std::string_view OptionStateName(OptionState state);
 std::string_view RuleRoleName(RuleRole role);
 RuleRole RelationRole(std::string_view type);
@@ -66,6 +67,13 @@ public:
     std::size_t LastPasses() const;
     std::size_t LastDomains() const;
     std::size_t ConflictCount() const;
+    ConstraintKind Kind(std::size_t domain) const;
+    bool Multiple(std::size_t domain) const;
+    std::optional<std::string_view> ExclusionSlot(std::size_t domain, Vertex value) const;
+    // Empty means a mode declaration could not be resolved.
+    std::optional<bool> ModeIncludes(Vertex mode, std::size_t domain) const;
+    OptionState PieceOffer(std::size_t domain, Vertex piece, Vertex theme) const;
+    bool HasUnmodeledFallback(Vertex mode) const;
 
 private:
     struct Model;

@@ -163,6 +163,54 @@ std::size_t ConstraintSession::Model::AddDomain(const Dimension& axis, Vertex sl
     return index;
 }
 
+ConstraintKind ConstraintSession::Kind(std::size_t domain) const {
+    if (domain == model_->mode) return ConstraintKind::Mode;
+    if (domain == model_->theme) return ConstraintKind::Theme;
+    if (model_->domains.at(domain).scope.slot != Missing) return ConstraintKind::Property;
+    const auto& axis = model_->Axis(domain);
+    if (IsSlot(axis)) return ConstraintKind::Piece;
+    if (axis.name == "prefabs.selection") return ConstraintKind::Action;
+    return ConstraintKind::Independent;
+}
+
+bool ConstraintSession::Multiple(std::size_t domain) const { return model_->Axis(domain).multiple; }
+
+std::optional<std::string_view> ConstraintSession::ExclusionSlot(std::size_t domain, Vertex value) const {
+    if (!Multiple(domain) || !model_->Axis(domain).name.starts_with("catalog.")) return std::nullopt;
+    const auto group = Child(model_->graph, value, "slot");
+    if (group == Missing || model_->graph.At(group).type != "string") return std::nullopt;
+    return Value(model_->graph, group);
+}
+
+std::optional<bool> ConstraintSession::ModeIncludes(Vertex mode, std::size_t domain) const {
+    const auto rule = std::ranges::find(model_->modes, mode, &ModeRule::mode);
+    if (rule == model_->modes.end()) return std::nullopt;
+    const auto scope = model_->domains.at(domain).scope;
+    return std::ranges::any_of(rule->slots, [&](std::size_t slot) {
+        const auto pieceDomain = model_->slots[slot].domain;
+        return pieceDomain == domain || model_->domains[pieceDomain].scope.axis == scope.slot;
+    });
+}
+
+OptionState ConstraintSession::PieceOffer(std::size_t domain, Vertex piece, Vertex theme) const {
+    const auto slot = std::ranges::find(model_->slots, domain, &SlotRule::domain);
+    const auto& rule = slot->pieces.at(piece);
+    if (rule.theme == Missing) return OptionState::Available;
+    if (rule.requiredTheme == Missing || theme == Missing) return OptionState::Unknown;
+    return theme == rule.requiredTheme ? OptionState::Available : OptionState::Blocked;
+}
+
+bool ConstraintSession::HasUnmodeledFallback(Vertex mode) const {
+    if (ChoiceKey(model_->graph, mode) != "pieces") return false;
+    const auto isNone = [&](std::string_view name) {
+        const auto slot = model_->slotIndex.find(name);
+        if (slot == model_->slotIndex.end()) return false;
+        const auto& selected = model_->selections[model_->slots[slot->second].domain];
+        return selected.size() == 1 && ChoiceKey(model_->graph, *selected.begin()) == "none";
+    };
+    return isNone("top") && isNone("underTop");
+}
+
 void ConstraintSession::Model::BuildOutfits() {
     for (auto& slot : slots) {
         const auto& axis = Axis(slot.domain);

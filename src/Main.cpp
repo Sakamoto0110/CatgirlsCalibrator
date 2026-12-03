@@ -153,13 +153,14 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
     pixie::Input input;
     ManualEditor* activeEditor = nullptr;
     ConstraintSession* activeConstraints = nullptr;
+    ConfigurationPanel* activeSearch = nullptr;
     Json states = Json::array();
     const auto frame = [&] {
         camera.Update({size.width - PanelWidth(size.width), size.height});
         renderer.Draw(camera, browser, size, activeEditor);
     };
     const auto apply = [&] {
-        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor, {}, activeConstraints);
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor, {}, activeConstraints, activeSearch);
     };
     const auto mouse = [&](pxPoint point) {
         input.SyncCursor(point);
@@ -512,8 +513,11 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
                 {"returnedToSource", true}};
         }
         ConstraintSession partial(graph);
+        ConfigurationPanel search;
         renderer.SetConstraints(partial);
+        renderer.SetSearch(search);
         activeConstraints = &partial;
+        activeSearch = &search;
         const auto modeAxis = id("outfits#/k:modes");
         const auto ready = id("outfits#/k:modes/id:ready");
         const auto full = id("outfits#/k:slots/k:full");
@@ -542,6 +546,26 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
             })) throw std::runtime_error("Removing the piece did not restore the theme domain");
         identity["constraintInteraction"] = {{"piece", graph.At(idolPiece).id}, {"conflictingTheme", graph.At(gothic).id},
             {"reportedConflicts", conflicts}, {"cameraStable", true}, {"themeDomainRestored", true}};
+        rulesSelect(full, idolPiece);
+        const auto draftRevision = partial.Revision();
+        click({ActionKind::SearchPanel});
+        click({ActionKind::SearchScope, partial.Find({full}).value()});
+        click({ActionKind::SearchRun, static_cast<std::size_t>(SearchMode::Find)});
+        while (search.Report() && search.Report()->stop == SearchStop::Running) search.Advance();
+        const auto* searchReport = search.Report();
+        const auto idol = id("catalog#/k:vars/k:theme/k:options/id:idol");
+        if (!searchReport || searchReport->status != SearchStatus::Sat ||
+            !std::ranges::any_of(searchReport->witnesses.front().raw, [&](const auto& row) {
+                return row.choice.value == idol && row.use == ValueUse::Effective;
+            }) || camera.Pose() != initialDraftPose || partial.Revision() != draftRevision)
+            throw std::runtime_error("Configuration search did not produce the expected witness on a stable draft and camera");
+        click({ActionKind::Select, idol});
+        if (browser.View().node != idol || camera.Pose() != initialDraftPose)
+            throw std::runtime_error("Witness navigation did not preserve the camera");
+        identity["configurationSearch"] = {{"status", "SAT"}, {"includedScope", graph.At(full).id},
+            {"witnessVertex", graph.At(idol).id}, {"states", searchReport->states},
+            {"elapsedMs", searchReport->elapsedMs}, {"cameraStable", true}, {"draftPreserved", true}};
+        activeSearch = nullptr;
         activeConstraints = nullptr;
         activeEditor = nullptr;
     }
@@ -1083,7 +1107,9 @@ int Run(int argc, char** argv) {
     auto overlayState = LinkOverlay::Open(overlayPath, datasetHash, graph);
     ManualEditor manual(overlayState, graph);
     ConstraintSession constraints(graph);
+    ConfigurationPanel search;
     renderer.SetConstraints(constraints);
+    renderer.SetSearch(search);
     PlatformInput platformInput(window);
     Navigation navigation;
     SemanticBrowser browser;
@@ -1104,7 +1130,8 @@ int Run(int argc, char** argv) {
         const auto elapsed = std::chrono::duration<double>(now - previous).count();
         previous = now;
         const auto& input = platformInput.Poll(size);
-        ApplyInput(graph, map, renderer, navigation, browser, input, size, elapsed, &manual, platformInput.Text(), &constraints);
+        ApplyInput(graph, map, renderer, navigation, browser, input, size, elapsed, &manual, platformInput.Text(), &constraints, &search);
+        search.Advance();
         renderer.Draw(navigation, browser, size, &manual);
         window.Present();
     }

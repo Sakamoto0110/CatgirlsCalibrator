@@ -1,0 +1,240 @@
+{
+  "status": "passed",
+  "sourceBase": "ba24e15",
+  "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+  "executableSha256": "9e4f15bcc93ca26698b84132450ae009cd9278d409a1716d0c7e425f195d180e",
+  "hardware": "AMD Ryzen 7 5700X, Windows x64",
+  "baseline": {
+    "generation": 4,
+    "snapshotId": "42c0244c46600ac1651c9d42b992014b2025bc88bc7fe6438314355d37ba3dc3",
+    "productVersion": "0.6.0.0",
+    "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "catalogSha256": "2024e2987c628fe870bc970704cccbd5043e2ee17e1a94c8c2ebcf90edd2b472",
+    "profile": "authoring",
+    "configuration": "Release"
+  },
+  "sdkReceipts": {
+    "configureConsumer": "op-b7287f218acd42b9a8e986546cc89798",
+    "testConsumer": "op-a934413559cb467891d3cb4c38caa551"
+  },
+  "deterministicNormalization": {
+    "sha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7",
+    "vertices": 5122,
+    "edges": 8708,
+    "dimensions": 70
+  },
+  "ctest": [
+    "graph-model-layout",
+    "authored-overlay-persistence",
+    "partial-catalog-constraints",
+    "implicit-configuration-search"
+  ],
+  "search": {
+    "conditional": {
+      "conflicts": 8,
+      "effective": "32",
+      "elapsedMs": 2.8005,
+      "exact": true,
+      "exhaustive": {
+        "combinations": 64,
+        "effective": 32,
+        "raw": 48
+      },
+      "independentCardinality": "",
+      "propagationPasses": 78,
+      "pruned": 8,
+      "raw": "48",
+      "states": 96,
+      "status": "SAT",
+      "stop": "Search exhausted",
+      "unresolved": 0
+    },
+    "conflictingTheme": {
+      "conflicts": 1,
+      "effective": "0",
+      "elapsedMs": 0.499,
+      "exact": true,
+      "independentCardinality": "",
+      "propagationPasses": 4,
+      "pruned": 1,
+      "raw": "0",
+      "states": 3,
+      "status": "UNSAT",
+      "stop": "Search exhausted",
+      "unresolved": 0
+    },
+    "hiddenLock": {
+      "conflicts": 0,
+      "effective": "4",
+      "elapsedMs": 0.9366,
+      "exact": true,
+      "independentCardinality": "",
+      "propagationPasses": 22,
+      "pruned": 0,
+      "raw": "8",
+      "states": 32,
+      "status": "SAT",
+      "stop": "Search exhausted",
+      "unresolved": 0
+    },
+    "independentProduct": {
+      "conflicts": 0,
+      "effective": "98082881257227411839776299417600000",
+      "elapsedMs": 0.7729,
+      "exact": true,
+      "independentCardinality": "98082881257227411839776299417600000",
+      "propagationPasses": 0,
+      "pruned": 0,
+      "raw": "98082881257227411839776299417600000",
+      "states": 40,
+      "status": "SAT",
+      "stop": "Search exhausted",
+      "unresolved": 0,
+      "dimensions": 39,
+      "pythonBigIntegerMatch": true
+    },
+    "pickerExclusion": {
+      "conflicts": 0,
+      "effective": "6",
+      "elapsedMs": 0.3326,
+      "exact": true,
+      "independentCardinality": "6",
+      "propagationPasses": 0,
+      "pruned": 0,
+      "raw": "6",
+      "states": 9,
+      "status": "SAT",
+      "stop": "Search exhausted",
+      "unresolved": 0
+    },
+    "seed42": {
+      "conflicts": 0,
+      "effective": "3",
+      "elapsedMs": 0.2776,
+      "exact": false,
+      "independentCardinality": "6",
+      "propagationPasses": 0,
+      "pruned": 0,
+      "raw": "3",
+      "states": 5,
+      "status": "SAT",
+      "stop": "Result limit",
+      "unresolved": 0,
+      "repeatedOrderMatched": true,
+      "seed212OrderDiffered": true
+    },
+    "cancelled": {
+      "conflicts": 0,
+      "effective": "0",
+      "elapsedMs": 0.3376,
+      "exact": false,
+      "independentCardinality": "",
+      "propagationPasses": 0,
+      "pruned": 0,
+      "raw": "0",
+      "states": 0,
+      "status": "UNKNOWN",
+      "stop": "Cancelled",
+      "unresolved": 0
+    },
+    "fallback": {
+      "conflicts": 0,
+      "effective": "0",
+      "elapsedMs": 0.8141,
+      "exact": false,
+      "independentCardinality": "",
+      "propagationPasses": 18,
+      "pruned": 0,
+      "raw": "0",
+      "states": 12,
+      "status": "UNKNOWN",
+      "stop": "Search exhausted",
+      "unresolved": 1
+    },
+    "shared": {
+      "conflicts": 0,
+      "effective": "1",
+      "elapsedMs": 0.7031,
+      "exact": false,
+      "independentCardinality": "",
+      "propagationPasses": 9,
+      "pruned": 0,
+      "raw": "1",
+      "states": 15,
+      "status": "SAT",
+      "stop": "Witness found",
+      "unresolved": 0
+    },
+    "stateLimit": {
+      "conflicts": 0,
+      "effective": "0",
+      "elapsedMs": 0.3069,
+      "exact": false,
+      "independentCardinality": "",
+      "propagationPasses": 1,
+      "pruned": 0,
+      "raw": "0",
+      "states": 1,
+      "status": "UNKNOWN",
+      "stop": "State limit",
+      "unresolved": 0
+    },
+    "timeLimit": {
+      "conflicts": 0,
+      "effective": "0",
+      "elapsedMs": 0.276,
+      "exact": false,
+      "independentCardinality": "",
+      "propagationPasses": 0,
+      "pruned": 0,
+      "raw": "0",
+      "states": 0,
+      "status": "UNKNOWN",
+      "stop": "Time limit",
+      "unresolved": 0
+    }
+  },
+  "consumer": {
+    "commit": "472377504998365a8b514754806969d0d0e57953",
+    "sourceSha256": {
+      "catalog.json": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+      "outfits.json": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+      "prefabs.json": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03"
+    },
+    "exhaustiveStates": 64,
+    "raw": 48,
+    "effective": 32,
+    "witnessesReplayed": 33,
+    "rowsReplayed": 200
+  },
+  "nativeReplay": {
+    "renderer": {
+      "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+      "GL_VENDOR": "Mesa",
+      "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+      "remoteSession": true
+    },
+    "window": {
+      "dpi": 96,
+      "framebuffer": [
+        856,
+        900
+      ],
+      "maximized": false,
+      "visible": false
+    },
+    "configurationSearch": {
+      "cameraStable": true,
+      "draftPreserved": true,
+      "elapsedMs": 5.5055,
+      "includedScope": "outfits#/k:slots/k:full",
+      "states": 13,
+      "status": "SAT",
+      "witnessVertex": "catalog#/k:vars/k:theme/k:options/id:idol"
+    },
+    "note": "Normal UI hit targets and rendering exercised in the hidden smoke window."
+  },
+  "dataAndGeometryFilesUnchanged": true,
+  "defaultUserOverlay": "Absent before and after the checks. The authored overlay CTest used its own fixture.",
+  "scope": "Finite canonical options and the verified wardrobe and picker rules. Prompt execution and the verified under-top fallback remain outside the solver model."
+}

@@ -4,7 +4,7 @@ Open **Rules** in the Explorer inspector. Select an axis or a slot-scoped proper
 
 A scope consists of a canonical axis ID and, for an outfit property, a canonical slot ID. Two fields can share the same option vertex and hold independent selections. Adding another value to a single-choice scope preserves both explicit values and reports the conflict. A selection in a hidden slot remains in the draft. The rules layer is session-local.
 
-**Available** means the option passes the rules established in its scope. **Blocked** means an applicable rule excludes it. **Inapplicable** means the slot or property is absent in the established context. **Unknown** means more information is needed to determine the applicable rule. The evaluator reports a local fixed point. Global satisfiability and completion enumeration are outside this contract.
+**Available** means the option passes the rules established in its scope. **Blocked** means an applicable rule excludes it. **Inapplicable** means the slot or property is absent in the established context. **Unknown** means more information is needed to determine the applicable rule. The evaluator reports a local fixed point. [Implicit configuration search](configuration-search.md) uses this evaluator to check completions in a separately scoped model.
 
 ## Consumer rules
 
@@ -34,3 +34,5 @@ New-Item -ItemType Directory -Force .local/empty-nuget | Out-Null
 dotnet restore tools/ConstraintOracle/ConstraintOracle.csproj --source .local/empty-nuget "-p:ConsumerRoot=$consumer"
 dotnet run --project tools/ConstraintOracle/ConstraintOracle.csproj --no-restore "-p:ConsumerRoot=$consumer" -- data/source $consumer $commit
 ```
+
+Pass the C++ search evidence JSON as a fourth application argument to include the exhaustive CSP comparison and witness replay.

@@ -3,7 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CatgirlStudio.Core;
 
-if (args.Length != 3) throw new ArgumentException("Expected source directory, consumer directory, and consumer commit");
+if (args.Length is < 3 or > 4)
+    throw new ArgumentException("Expected source directory, consumer directory, consumer commit, and optional CSP evidence");
 string Read(string file) => File.ReadAllText(Path.Combine(args[0], file));
 var catalog = Catalog.Load(Read("catalog.json"), Read("prefabs.json"));
 var outfitJson = Read("outfits.json");
@@ -82,5 +83,91 @@ Check("prefab defaults are applied by the desktop action outside the outfit rule
 
 var digests = new[] { "catalog.json", "outfits.json", "prefabs.json" }.ToDictionary(
     file => file, file => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(args[0], file)))).ToLowerInvariant());
-Console.WriteLine(JsonSerializer.Serialize(new { status = "passed", consumerCommit = args[2], sourceSha256 = digests, checks },
+object? configurationSearch = args.Length == 4 ? CheckConfigurationSearch(args[3]) : null;
+Console.WriteLine(JsonSerializer.Serialize(new { status = "passed", consumerCommit = args[2], sourceSha256 = digests,
+    checks, configurationSearch },
     new JsonSerializerOptions { WriteIndented = true }));
+
+object CheckConfigurationSearch(string path)
+{
+    using var evidence = JsonDocument.Parse(File.ReadAllText(path));
+    var conditional = evidence.RootElement.GetProperty("conditional");
+    var shared = evidence.RootElement.GetProperty("scopesAndLimits").GetProperty("shared");
+    var consumerKeys = new HashSet<string>();
+    var raw = 0;
+    var states = 0;
+    foreach (var theme in new[] { "idol", "gothic" })
+    foreach (var full in new[] { "cardigan", "street", "theme-idol", "theme-gothic" })
+    foreach (var legs in new[] { "none", "striped" })
+    foreach (var feet in new[] { "none", "loafers" })
+    foreach (var accent in new[] { "beige", "cream" })
+    {
+        ++states;
+        var selection = Select(("outfit.mode", "ready"), ("theme", theme), ("outfit.full", full),
+            ("outfit.legs", legs), ("outfit.feet", feet), ("outfit.full.accent", accent));
+        if (!outfits.Offered(outfits.Slots["full"].Find(full)!, selection)) continue;
+        var visible = outfits.State(selection).ToDictionary(s => s.Slot.Id);
+        var property = visible["full"].Props.SingleOrDefault(p => p.Key == "accent");
+        if (property is not null && outfits.PropValue("full", property, selection) != accent) continue;
+        ++raw;
+        consumerKeys.Add(string.Join("|", theme, full, visible.GetValueOrDefault("legs")?.Piece.Id ?? "",
+            visible.GetValueOrDefault("feet")?.Piece.Id ?? "",
+            property is null ? "" : outfits.PropValue("full", property, selection)));
+    }
+
+    static string Id(string path) => path[(path.LastIndexOf(':') + 1)..];
+    static string Field(string axis, string slot) =>
+        slot.Length > 0 ? $"outfit.{Id(slot)}.{Id(axis)}" :
+        axis.StartsWith("catalog#") ? Id(axis) :
+        axis == "outfits#/k:modes" ? "outfit.mode" : $"outfit.{Id(axis)}";
+
+    var rowsReplayed = 0;
+    var witnessesReplayed = 0;
+    var witnessKeys = new HashSet<string>();
+    foreach (var (result, trackProjection) in new[] { (conditional, true), (shared, false) })
+    foreach (var witness in result.GetProperty("witnesses").EnumerateArray())
+    {
+        var assignments = witness.EnumerateArray().Select(row =>
+        {
+            var axis = row.GetProperty("axis").GetString()!;
+            var slot = row.GetProperty("slot").GetString()!;
+            return (Field: Field(axis, slot), Id: Id(row.GetProperty("id").GetString()!),
+                Use: row.GetProperty("use").GetString()!, Slot: slot.Length > 0 ? Id(slot) : "");
+        }).ToArray();
+        var selection = Select(assignments.Select(row => (row.Field, row.Id)).ToArray());
+        var visible = outfits.State(selection).ToDictionary(s => s.Slot.Id);
+        foreach (var row in assignments)
+        {
+            if (row.Slot.Length > 0)
+            {
+                var key = row.Field[(row.Field.LastIndexOf('.') + 1)..];
+                var prop = visible.GetValueOrDefault(row.Slot)?.Props.SingleOrDefault(p => p.Key == key);
+                if (row.Use == "effective" ? prop is null || outfits.PropValue(row.Slot, prop, selection) != row.Id :
+                    prop is not null) throw new InvalidOperationException($"Property witness mismatch: {row.Field}");
+            }
+            else if (row.Field.StartsWith("outfit.") && row.Field != "outfit.mode")
+            {
+                var slot = row.Field["outfit.".Length..];
+                var piece = visible.GetValueOrDefault(slot)?.Piece;
+                if (row.Use == "effective" ? piece?.Id != row.Id : piece is not null)
+                    throw new InvalidOperationException($"Piece witness mismatch: {slot}");
+            }
+            else if (row.Field == "outfit.mode" && outfits.Mode(selection).Id != row.Id)
+                throw new InvalidOperationException($"Mode witness mismatch: {row.Id}");
+            else if (!row.Field.StartsWith("outfit.") && catalog.Vars[row.Field].Find(row.Id) is null)
+                throw new InvalidOperationException($"Unknown catalog witness value: {row.Field}/{row.Id}");
+            ++rowsReplayed;
+        }
+        if (trackProjection)
+        {
+            var effective = assignments.Where(row => row.Use == "effective").ToDictionary(row => row.Field, row => row.Id);
+            witnessKeys.Add(string.Join("|", new[] { "theme", "outfit.full", "outfit.legs", "outfit.feet", "outfit.full.accent" }
+                .Select(field => effective.GetValueOrDefault(field, ""))));
+        }
+        ++witnessesReplayed;
+    }
+    Check("consumer exhaustive conditional counts and witness projections match",
+        consumerKeys.SetEquals(witnessKeys) && conditional.GetProperty("raw").GetString() == raw.ToString() &&
+        conditional.GetProperty("effective").GetString() == consumerKeys.Count.ToString());
+    return new { exhaustiveStates = states, raw, effective = consumerKeys.Count, witnessesReplayed, rowsReplayed };
+}

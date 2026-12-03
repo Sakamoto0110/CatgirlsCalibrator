@@ -2,7 +2,7 @@
 
 #include "Navigation.hpp"
 #include "ManualEditor.hpp"
-#include "Constraints.hpp"
+#include "ConfigurationPanel.hpp"
 
 #include <pixie/render/2d/ShapeRenderer.hpp>
 #include <pixie/render/2d/TextRenderer.hpp>
@@ -41,6 +41,7 @@ public:
     Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace* trace = nullptr);
     ~Renderer();
     void SetConstraints(const ConstraintSession& session) { constraints_ = &session; }
+    void SetSearch(const ConfigurationPanel& search) { search_ = &search; }
     void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
               const ManualEditor* manual = nullptr);
     std::optional<Action> Target(pxPoint point) const;
@@ -94,8 +95,10 @@ private:
     std::optional<BrowseView> previousView_;
     const ManualEditor* previousManual_ = nullptr;
     const ConstraintSession* constraints_ = nullptr;
+    const ConfigurationPanel* search_ = nullptr;
     bool previousRulesVisible_ = false;
     std::size_t previousRuleScope_ = NoItem, previousRuleRevision_ = NoItem;
+    std::size_t previousSearchRevision_ = NoItem;
     std::size_t previousHierarchyRevision_ = NoItem;
     std::size_t previousManualRevision_ = NoItem;
     std::optional<VisibleRelation> highlighted_;

@@ -3,12 +3,75 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 namespace explorer {
+void ConfigurationPanel::Show(bool visible) {
+    visible_ = visible;
+    ++revision_;
+}
+
+bool ConfigurationPanel::Includes(std::size_t domain) const {
+    return std::ranges::find(scopes_, domain) != scopes_.end();
+}
+
+void ConfigurationPanel::ToggleScope(std::size_t domain) {
+    if (!std::erase(scopes_, domain)) scopes_.push_back(domain);
+    ++revision_;
+}
+
+void ConfigurationPanel::ToggleEffective() {
+    effective_ = !effective_;
+    ++revision_;
+}
+
+void ConfigurationPanel::IncrementSeed() {
+    ++seed_;
+    ++revision_;
+}
+
+void ConfigurationPanel::Run(const Graph& graph, const ConstraintSession& draft, SearchMode mode) {
+    SearchQuery query;
+    query.mode = mode;
+    query.seed = seed_;
+    if (mode == SearchMode::Count) query.maxResults = 50'000;
+    for (const auto scope : scopes_) query.scopes.push_back({draft.Domains()[scope].scope, {}});
+    if (effective_) query.contains = DraftLocks(draft);
+    else query.locks = DraftLocks(draft);
+    search_.reset();
+    error_.clear();
+    try {
+        search_ = std::make_unique<ConfigurationSearch>(graph, std::move(query));
+    } catch (const std::invalid_argument& error) {
+        error_ = error.what();
+    }
+    draftRevision_ = draft.Revision();
+    witness_ = 0;
+    ++revision_;
+}
+
+void ConfigurationPanel::Advance() {
+    if (!search_ || search_->Report().stop != SearchStop::Running) return;
+    search_->Advance(std::chrono::milliseconds(3));
+    ++revision_;
+}
+
+void ConfigurationPanel::Cancel() {
+    if (search_) search_->Cancel();
+    ++revision_;
+}
+
+void ConfigurationPanel::Choose(std::size_t witness) {
+    if (search_ && witness < search_->Report().witnesses.size()) {
+        witness_ = witness;
+        ++revision_;
+    }
+}
+
 void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& renderer,
                 Navigation& navigation, SemanticBrowser& browser, const pixie::Input& input,
                 pixie::FramebufferSize size, double elapsed, ManualEditor* manual, std::u32string_view text,
-                ConstraintSession* constraints) {
+                ConstraintSession* constraints, ConfigurationPanel* search) {
     using pixie::Key;
     using pixie::MouseButton;
     const auto width = size.width - PanelWidth(size.width);
@@ -32,11 +95,28 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         return link ? link->id : std::string{};
     };
     const auto apply = [&](Action action) {
+        if (action.kind >= ActionKind::SearchPanel) {
+            if (!search || !constraints) return;
+            switch (action.kind) {
+            case ActionKind::SearchPanel: search->Show(!search->Visible()); break;
+            case ActionKind::SearchScope: search->ToggleScope(action.index); break;
+            case ActionKind::SearchEffective: search->ToggleEffective(); break;
+            case ActionKind::SearchSeed: search->IncrementSeed(); break;
+            case ActionKind::SearchRun: search->Run(graph, *constraints, static_cast<SearchMode>(action.index)); break;
+            case ActionKind::SearchCancel: search->Cancel(); break;
+            case ActionKind::SearchWitness: search->Choose(action.index); break;
+            default: break;
+            }
+            if (action.kind == ActionKind::SearchPanel || action.kind == ActionKind::SearchRun ||
+                action.kind == ActionKind::SearchWitness) browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
         if (action.kind >= ActionKind::RulePanel) {
             if (!constraints) return;
             if (action.kind == ActionKind::RulePanel) {
                 if (manual) manual->LeaveDetails();
                 browser.ShowRules(!browser.RulesVisible());
+                if (search) search->Show(false);
             } else if (action.kind == ActionKind::RuleScopes || action.kind == ActionKind::RuleScope) {
                 browser.SetRuleScope(action.kind == ActionKind::RuleScopes ? NoItem : action.index);
             } else if (action.kind == ActionKind::RuleToggle) {
