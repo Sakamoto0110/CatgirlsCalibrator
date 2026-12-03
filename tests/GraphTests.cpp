@@ -28,11 +28,14 @@ void VerifyRetainedVolumes(const explorer::Graph& previous, const explorer::Grap
     const auto reference = explorer::Arrange(previous);
     explorer::ValidateLayout(previous, reference);
     std::vector<bool> changedChildren(previous.nodes.size());
+    const auto layoutChildren = [](const explorer::Graph& graph, const auto& children) {
+        return std::ranges::count_if(children, [&](Vertex child) { return !graph.layoutAnnotationLeaves.contains(child); });
+    };
     for (Vertex original = 0; original < previous.nodes.size(); ++original) {
         const auto& old = previous.At(original);
         const auto currentVertex = expanded.ids.at(old.id);
         const auto& now = expanded.At(currentVertex);
-        changedChildren[original] = old.children.size() != now.children.size() ||
+        changedChildren[original] = layoutChildren(previous, old.children) != layoutChildren(expanded, now.children) ||
             std::ranges::any_of(old.children, [&](Vertex child) {
                 return expanded.At(expanded.ids.at(previous.At(child).id)).parent != currentVertex;
             });

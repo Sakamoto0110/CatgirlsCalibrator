@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace explorer {
@@ -71,6 +72,7 @@ public:
     std::vector<Dimension> dimensions;
     std::unordered_map<std::string, Vertex> ids;
     std::unordered_map<Vertex, std::size_t> layoutLeafCounts;
+    std::unordered_set<Vertex> layoutAnnotationLeaves;
     Vertex root = 0;
 };
 }  // namespace explorer

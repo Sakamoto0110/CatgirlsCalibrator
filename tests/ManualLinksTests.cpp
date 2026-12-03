@@ -32,7 +32,7 @@ void Write(const std::filesystem::path& path, const std::string& bytes) {
 
 int main(int argc, char** argv) {
     try {
-        Require(argc == 4, "Expected dataset path, map path and hash");
+        Require(argc == 4 || argc == 6, "Expected dataset, map and hash, with optional prior dataset and hash");
         const auto graph = Graph::Load(argv[1]);
         const auto map = SemanticMap::Load(graph, argv[2], argv[3]);
         const std::string digest = argv[3];
@@ -48,6 +48,29 @@ int main(int argc, char** argv) {
         const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
         const auto path = std::filesystem::temp_directory_path() /
             ("catgirl-overlay-test-" + std::to_string(now) + ".json");
+        if (argc == 6) {
+            const auto previous = Graph::Load(argv[4]);
+            const std::string noteId = "catalog#/k:notes/i:11";
+            const auto historicalNote = previous.ids.at(noteId);
+            const auto retainedNote = graph.ids.at(noteId);
+            Require(previous.At(historicalNote).value == graph.At(retainedNote).value,
+                    "A retained note ID points to different content");
+            auto migrationPath = path;
+            migrationPath += ".migration";
+            auto original = LinkOverlay::Open(migrationPath, argv[5], previous);
+            const auto link = original.Create({noteId, species, "TEST FIXTURE: note endpoint", "", LinkDirection::Directed});
+            Require(original.Save(), "Could not save the historical overlay fixture");
+            const auto bytes = Read(migrationPath);
+            auto current = LinkOverlay::Open(migrationPath, digest, graph);
+            const auto* loaded = current.Find(link);
+            Require(current.Writable() && current.DifferentRevision() && current.UnresolvedCount() == 0 &&
+                    loaded && loaded->datasetSha256 == argv[5] && current.Resolve(loaded->fields).from == retainedNote &&
+                    Read(migrationPath) == bytes, "Opening the cumulative revision changed the historical overlay");
+            std::filesystem::remove(migrationPath);
+            migrationPath += ".lock";
+            std::filesystem::remove(migrationPath);
+            std::cout << "Historical note overlay resolved to the same vertex ID and content.\n";
+        }
         auto overlay = LinkOverlay::Open(path, digest, graph);
         Require(overlay.Writable() && overlay.Links().empty() && !std::filesystem::exists(path), "Opening a new overlay wrote a file");
         const auto id = overlay.Create({fromId, species, "TEST FIXTURE: cross-domain", "", LinkDirection::Directed});

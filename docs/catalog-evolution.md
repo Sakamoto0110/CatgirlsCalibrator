@@ -32,6 +32,12 @@ the parent's child membership is unchanged. Subdivide the edited child lists
 within their own volumes, using current subtree sizes for the children. The
 reference dataset hash identifies the revision used to derive the hints.
 
+An optional `annotations` object maps a canonical string-array ID to its
+new documentary strings. The normalizer retains their source pointers and
+identifies the resulting leaves in `layout.annotationLeaves`. The arranger
+places those leaves in the parent's reserved margin and retains the existing
+subdivision and its weights.
+
 The ledger retains missing records and positions for later reinsertion. The authored overlay independently retains the original IDs and creation revision on unresolved links. It never matches by name or replaces an unresolved endpoint automatically. Open Issues to inspect the unresolved records and explicitly edit an endpoint if appropriate. Open retained catalogs with the same overlay to check recovery.
 
 ## Measuring growth

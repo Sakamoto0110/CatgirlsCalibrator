@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "vertices": 6880,
-  "edges": 12710,
-  "structuralEdges": 6879,
+  "vertices": 6881,
+  "edges": 12711,
+  "structuralEdges": 6880,
   "declaredReferenceEdges": 2228,
   "derivedReferenceEdges": 3603,
   "coOccurrenceEdges": 1631,
   "edgeTypes": {
     "allows-value": 176,
     "co-occurrence": 1631,
-    "contains": 6879,
+    "contains": 6880,
     "covers-slot": 126,
     "default": 115,
     "exposes-slot": 150,
@@ -33,7 +33,7 @@
     "property": 5510,
     "root": 1,
     "subdomain": 14,
-    "value": 1256
+    "value": 1257
   },
   "dimensions": 79,
   "enumeratedCardinalitySum": 1169,
@@ -41,10 +41,10 @@
   "maximumDepth": 9,
   "sources": {
     "catalog": {
-      "vertices": 2940,
+      "vertices": 2941,
       "roundTrip": true,
-      "sha256": "90a6600153420bf00cd8b0c524744c2068a683c351c615947385b37668db7b8d",
-      "bytes": 117523
+      "sha256": "1505bcba08774eb78c97be9f8f41ffd0530fca146d6132a0bea47c132640f38e",
+      "bytes": 117630
     },
     "outfits": {
       "vertices": 2396,
@@ -61,5 +61,5 @@
   },
   "ambiguousReferences": [],
   "unresolvedReferences": [],
-  "datasetSha256": "dbae0acb59fcb24f683e9098879d47397ca5dc6530eae6455f3d922de3145678"
+  "datasetSha256": "7f88ec7a51b551485831b9389a34baf7ba56e52693d2fa7477c852057d56b6f8"
 }

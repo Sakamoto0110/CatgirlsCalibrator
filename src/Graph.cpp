@@ -1,6 +1,7 @@
 #include "Graph.hpp"
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <chrono>
 #include <fstream>
@@ -129,6 +130,20 @@ Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) 
                 throw std::runtime_error("Invalid layout leaf count for " + row.key());
             }
             graph.layoutLeafCounts.emplace(vertex, row.value().get<std::size_t>());
+        }
+        const auto annotations = layout->value("annotationLeaves", Json::array());
+        if (!annotations.is_array()) throw std::runtime_error("Expected canonical annotation leaf IDs");
+        for (const auto& id : annotations) {
+            const auto vertex = graph.ids.at(id.get<std::string>());
+            const auto& node = graph.At(vertex);
+            if (!node.parent || node.type != "string" || !node.children.empty() ||
+                !graph.layoutAnnotationLeaves.insert(vertex).second)
+                throw std::runtime_error("Invalid layout annotation leaf: " + node.id);
+        }
+        for (const auto vertex : graph.layoutAnnotationLeaves) {
+            const auto& siblings = graph.At(*graph.At(vertex).parent).children;
+            if (std::ranges::all_of(siblings, [&](Vertex child) { return graph.layoutAnnotationLeaves.contains(child); }))
+                throw std::runtime_error("A layout annotation needs a retained sibling");
         }
     }
     std::unordered_set<std::string> dimensionNames;

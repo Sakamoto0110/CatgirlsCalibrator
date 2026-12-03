@@ -33,7 +33,12 @@ def pointer_segment(key):
     return str(key).replace("~", "~0").replace("/", "~1")
 
 
-def branch_entries(value):
+def branch_entries(value, annotations=()):
+    if annotations and (not isinstance(value, list) or
+                        not all(isinstance(child, str) for child in value) or
+                        len(value) <= len(annotations) or
+                        any(value.count(note) != 1 for note in annotations)):
+        raise ValueError("An annotation must identify a unique string in an existing string array")
     if isinstance(value, dict):
         yield from ((key, child, "k:" + quote(key, safe="")) for key, child in value.items())
     elif isinstance(value, list):
@@ -41,9 +46,14 @@ def branch_entries(value):
             child.get("id") for child in value if isinstance(child, dict)
             and isinstance(child.get("id"), str))
         duplicates = Counter()
+        position = 0
         for index, child in enumerate(value):
             source_id = child.get("id") if isinstance(child, dict) else None
-            segment = "i:" + str(index)
+            if annotations and child in annotations:
+                yield index, child, "annotation:" + sha256(child.encode("utf-8")).hexdigest()
+                continue
+            segment = "i:" + str(position)
+            position += 1
             if isinstance(source_id, str):
                 segment = "id:" + quote(source_id, safe="")
                 if identifiers[source_id] > 1:
@@ -83,8 +93,10 @@ def label_for(key, value):
 
 
 class GraphBuilder:
-    def __init__(self, documents):
+    def __init__(self, documents, annotations=None):
         self.documents = documents
+        self.annotations = annotations or {}
+        self.annotation_leaves = []
         self.nodes = [{"id": "dataset", "kind": "root", "label": "Cat Girl Studio",
                        "source": "", "pointer": "", "member": None, "type": "root",
                        "group": "", "sourceId": "", "depth": 0}]
@@ -130,8 +142,12 @@ class GraphBuilder:
             self.index[source, path] = stable_id
             self.nodes.append(node)
             self.connect(parent, stable_id, "contains")
-            for member, child, segment in reversed(list(branch_entries(value))):
-                pending.append((path + (member,), member, child, stable_id + "/" + segment,
+            annotations = self.annotations.get(stable_id, ())
+            for member, child, segment in reversed(list(branch_entries(value, annotations))):
+                child_id = stable_id + "/" + segment
+                if segment.startswith("annotation:"):
+                    self.annotation_leaves.append(child_id)
+                pending.append((path + (member,), member, child, child_id,
                                 stable_id, pointer + "/" + pointer_segment(member)))
 
     def reference(self, origin, destinations, kind, value, qualifier=""):
@@ -462,7 +478,15 @@ def main():
         documents[source] = json.loads(raw, object_pairs_hook=unique_object)
         provenance[source] = {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}
     lap("readSourcesMs")
-    graph = GraphBuilder(documents)
+    layout_path = args.source.parent / "layout-continuity.json"
+    layout = json.loads(layout_path.read_bytes(), object_pairs_hook=unique_object) if layout_path.is_file() else None
+    annotations = layout.pop("annotations", {}) if layout is not None else {}
+    if not isinstance(annotations, dict) or any(
+            not isinstance(notes, list) or not notes or
+            any(not isinstance(note, str) or not note for note in notes) or len(set(notes)) != len(notes)
+            for notes in annotations.values()):
+        raise ValueError("Invalid layout annotation declarations")
+    graph = GraphBuilder(documents, annotations)
     for source, document in documents.items():
         graph.add_document(source, document)
     lap("hierarchyAndIndexMs")
@@ -484,15 +508,17 @@ def main():
                "sources": provenance, "statistics": {
                    name: evidence[name] for name in ("vertices", "edges", "dimensions", "maximumDepth",
                                                     "enumeratedCardinalitySum")}}
-    layout_path = args.source.parent / "layout-continuity.json"
-    if layout_path.is_file():
-        layout = json.loads(layout_path.read_bytes(), object_pairs_hook=unique_object)
+    if layout is not None:
         counts = layout.get("leafCounts")
         vertices = set(graph.index.values())
         if (not isinstance(counts, dict) or not re.fullmatch(r"[0-9a-f]{64}", layout.get("referenceDatasetSha256", ""))
                 or any(vertex not in vertices or type(count) is not int or count < 1
                        for vertex, count in counts.items())):
             raise ValueError("Invalid canonical layout continuity hints")
+        if len(graph.annotation_leaves) != sum(len(notes) for notes in annotations.values()):
+            raise ValueError("Unresolved layout annotation declarations")
+        if graph.annotation_leaves:
+            layout["annotationLeaves"] = sorted(graph.annotation_leaves)
         dataset["layout"] = layout
     encoded = json_bytes(dataset) + b"\n"
     evidence["datasetSha256"] = sha256(encoded).hexdigest()

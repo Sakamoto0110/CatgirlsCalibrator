@@ -1,5 +1,10 @@
 {
   "referenceDatasetSha256": "13f0b0c37bd6183a8def4ddb967179f5b666312b151806692af48918ff3a6f66",
+  "annotations": {
+    "catalog#/k:notes": [
+      "Legacy house style: adult cat-girls and human women have a cute, cozy and non-sensual presentation."
+    ]
+  },
   "leafCounts": {
     "catalog#": 1539,
     "catalog#/k:vars": 1347,

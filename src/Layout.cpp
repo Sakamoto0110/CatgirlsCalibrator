@@ -73,7 +73,7 @@ std::vector<Placement> Arrange(const Graph& graph) {
         auto& leaves = leafCount[vertex];
         if (children.empty()) leaves = 1;
         for (const auto child : children) {
-            leaves += leafCount[child];
+            if (!graph.layoutAnnotationLeaves.contains(child)) leaves += leafCount[child];
             place.aggregation = std::max(place.aggregation, placements[child].aggregation + 1);
         }
         // A retained subdivision uses its previous proportions. New children
@@ -100,7 +100,22 @@ std::vector<Placement> Arrange(const Graph& graph) {
         const auto margin = place.volume.Extent()[axis] * 0.14;
         childRegion.high[axis] -= margin;
         place.position[axis] = place.volume.high[axis] - margin * 0.43;
+        // An annotation uses the reserved margin without moving the existing children.
+        std::vector<Vertex> annotations;
+        if (!graph.layoutAnnotationLeaves.empty()) {
+            std::erase_if(children, [&](Vertex child) {
+                if (!graph.layoutAnnotationLeaves.contains(child)) return false;
+                annotations.push_back(child);
+                return true;
+            });
+        }
         Subdivide(children, weight, childRegion, placements);
+        if (!annotations.empty()) {
+            auto annotationRegion = place.volume;
+            annotationRegion.low[axis] = childRegion.high[axis];
+            annotationRegion.high[axis] = place.position[axis] - margin * 0.1;
+            Subdivide(annotations, weight, annotationRegion, placements);
+        }
     }
     return placements;
 }

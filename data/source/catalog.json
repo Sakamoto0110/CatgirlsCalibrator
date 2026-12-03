@@ -11,6 +11,7 @@
     "id is a stable key stored in favorites and image .json files: do not rename one that was used.",
     "[cat: text | other] keeps text when the chosen species has the trait cat (a cat-girl), and other (or nothing) otherwise; use it for her ears, her tail and cat-like body language.",
     "identity: true marks a variable as part of who the character is (species, face, hair, body). An NPC keeps these the same across all her images.",
+    "Legacy house style: adult cat-girls and human women have a cute, cozy and non-sensual presentation.",
     "House rules: always an adult cat-girl or human woman. Legacy selections retain their existing cozy or non-sensual safeguards. New swimwear, resort, evening and intimate-fashion selections use explicit garment profiles that preserve their intended cuts and opaque coverage. Clothing does not automatically select a sensual pose or mood. Final SFW/NSFW classification depends on the combination and context. School-themed content remains non-romantic."
   ],
   "groups": [
