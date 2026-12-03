@@ -4,12 +4,13 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 
 namespace explorer {
 enum class SearchMode { Find, Enumerate, Sample, Count };
 enum class SearchStatus { Pending, Sat, Unsat, Unknown };
 enum class SearchStop { Running, Witness, Exhausted, ResultLimit, StateLimit, TimeLimit, Cancelled };
-enum class ValueUse { Effective, Hidden, Inapplicable };
+enum class ValueUse { Effective, Hidden, Inapplicable, Neutral };
 
 struct ScopedValue {
     ConstraintScope scope;
@@ -27,6 +28,9 @@ struct SearchQuery {
     std::vector<SearchScope> scopes;
     std::vector<ScopedValue> locks;
     std::vector<ScopedValue> contains;
+    // A single-choice scope can expose one neutral value that contributes no effective field.
+    std::vector<ScopedValue> neutral;
+    std::function<OptionState(const std::vector<ScopedValue>&)> checkContext;
     SearchMode mode = SearchMode::Find;
     std::uint64_t seed = 0;
     std::size_t maxStates = 100'000;

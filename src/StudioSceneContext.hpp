@@ -1,0 +1,185 @@
+#pragma once
+
+#include <array>
+#include <string_view>
+
+namespace explorer::studio251 {
+using namespace std::string_view_literals;
+
+// Context flags from Studio Core 03efc50f9bf8c3fcff25792d973a350a910c9126.
+// Text rendering remains the consumer's responsibility.
+
+inline constexpr std::array PoolBackgrounds{
+    "exp2-pool-infinity"sv, "exp2-pool-villa"sv, "exp2-pool-rooftop"sv, "exp2-pool-mosaic"sv
+};
+
+inline constexpr std::array CoastalBackgrounds{
+    "beach"sv, "exp2-beach-white"sv, "exp2-beach-rock"sv, "exp2-beach-black"sv, "exp2-beach-cove"sv, "exp2-beach-dunes"sv, "exp2-beach-boardwalk"sv, "exp2-beach-pier"sv, "exp2-beach-tidepools"sv, "exp2-beach-palm"sv, "exp2-beach-lagoon"sv, "exp2-beach-club"sv, "exp2-beach-cabana"sv
+};
+
+inline constexpr std::array CloseCropCameras{
+    "closeabove"sv, "portrait"sv, "waist"sv, "knees"sv, "chestlow"sv, "dutch"sv, "selfie"sv, "exp2-seated-editorial"sv
+};
+
+struct SceneVariant { std::string_view field, option; bool environment; };
+inline constexpr SceneVariant SceneVariants[]{
+    {"format", "portrait", true},
+    {"format", "square", true},
+    {"format", "mascot", false},
+    {"format", "landscape", true},
+    {"format", "wide", true},
+    {"format", "fhd", true},
+    {"format", "vertical", true},
+    {"camera", "closeabove", false},
+    {"camera", "portrait", false},
+    {"camera", "waist", false},
+    {"camera", "knees", false},
+    {"camera", "full", false},
+    {"camera", "fullabove", false},
+    {"camera", "high", true},
+    {"camera", "chestlow", false},
+    {"camera", "dutch", true},
+    {"camera", "selfie", false},
+    {"camera", "exp2-full-threequarter", false},
+    {"camera", "exp2-seated-editorial", false},
+    {"camera", "exp2-back-threequarter", false},
+    {"camera", "exp2-pool-eye-level", true},
+    {"focus", "face", false},
+    {"focus", "balanced", true},
+    {"focus", "outfit", false},
+    {"focus", "scenery", true},
+    {"style", "ln2010", true},
+    {"style", "tvanime", true},
+    {"style", "chibi", true},
+    {"style", "keyvisual", true},
+    {"palette", "warm", true},
+    {"palette", "cool", true},
+    {"palette", "night", true},
+    {"palette", "sunset", true},
+    {"palette", "exp2-coastal", true},
+    {"palette", "exp2-lagoon", true},
+    {"palette", "exp2-coral-gold", true},
+    {"sceneLighting", "exp2-light-overcast", true},
+    {"sceneLighting", "exp2-light-window-side", true},
+    {"sceneLighting", "exp2-light-back-rim", true},
+    {"sceneLighting", "exp2-light-amber-lamp", true},
+    {"sceneLighting", "exp2-light-rose-cobalt", true},
+    {"sceneLighting", "exp2-light-moon-fill", true},
+    {"coastalWeather", "exp2-weather-breeze", true},
+};
+
+struct PoseVariant { std::string_view field, option; bool seated, eyesClosed; std::string_view support, edge; };
+inline constexpr PoseVariant PoseVariants[]{
+    {"idlePose", "wall-lean", false, false, "wall", ""},
+    {"idlePose", "window-rest", false, false, "window", ""},
+    {"idlePose", "exp2-pool-rail", false, false, "pool-rail", ""},
+    {"idlePose", "exp2-lounge-seated", true, false, "pool-lounge", ""},
+    {"idlePose", "exp2-crossed-seat", true, false, "chair", ""},
+    {"idlePose", "exp2-reclined-chaise", true, false, "chaise", ""},
+    {"mascotPose", "stand", false, false, "", "bottom"},
+    {"mascotPose", "wave", false, false, "", "bottom"},
+    {"mascotPose", "sitedge", true, false, "", "bottom"},
+    {"mascotPose", "knees", true, false, "", "bottom"},
+    {"mascotPose", "lying", false, false, "", "bottom"},
+    {"mascotPose", "sleep", false, true, "", "bottom"},
+    {"mascotPose", "laptop", true, false, "", "bottom"},
+    {"mascotPose", "hang", false, false, "", "top"},
+    {"prefabId", "tedio", true, false, "", ""},
+    {"prefabId", "joelhos", true, false, "", ""},
+    {"prefabId", "delado", true, false, "", ""},
+    {"prefabId", "soneca", false, true, "", ""},
+    {"prefabId", "janela", true, false, "windowsill", ""},
+    {"prefabId", "caixa", true, false, "", ""},
+    {"prefabId", "esc-carteira", true, false, "classroom-desk", ""},
+    {"prefabId", "esc-mao", true, false, "classroom-desk", ""},
+    {"prefabId", "esc-janela", false, false, "window", ""},
+    {"prefabId", "esc-bento", true, false, "", ""},
+    {"prefabId", "esc-quadro", false, false, "blackboard", ""},
+    {"prefabId", "wp-cafe", true, false, "cafe-table", ""},
+    {"prefabId", "wp-telhado", true, false, "ledge", ""},
+    {"prefabId", "ed-stair", false, false, "stairs", ""},
+    {"prefabId", "ed-curtain", false, false, "curtain", ""},
+    {"prefabId", "ed-chair", true, false, "armchair", ""},
+    {"prefabId", "ed-stool", true, false, "", ""},
+    {"prefabId", "ed-sofa", true, false, "sofa", ""},
+    {"prefabId", "ed-window", false, false, "window", ""},
+    {"prefabId", "ed-dinner", true, false, "restaurant-table", ""},
+    {"prefabId", "ed-terrace", false, false, "terrace-rail", ""},
+    {"prefabId", "ed-moon", false, false, "balcony-rail", ""},
+    {"prefabId", "ed-coast", false, false, "stone-rail", ""},
+    {"prefabId", "ed-lake", true, false, "bench", ""},
+    {"prefabId", "exp2-pf-bandeau-cabana", true, false, "cabana", ""},
+    {"prefabId", "exp2-pf-cutout-club", false, false, "club-rail", ""},
+    {"prefabId", "exp2-pf-sport-pier", false, false, "pier-rail", ""},
+    {"prefabId", "exp2-pf-mosaic-scoop", true, false, "pool-bench", ""},
+    {"prefabId", "exp2-pf-highleg-lounge", true, false, "pool-lounge", ""},
+    {"prefabId", "exp2-pf-romper-veranda", true, false, "woven-chair", ""},
+    {"prefabId", "exp2-pf-wrap-balcony", false, false, "doorframe", ""},
+    {"prefabId", "exp2-pf-sarong-cabana", true, false, "cabana", ""},
+    {"prefabId", "exp2-pf-wrap-pier", false, false, "pier-elbow", ""},
+    {"prefabId", "exp2-pf-satin-vanity", true, false, "vanity", ""},
+    {"prefabId", "exp2-pf-jumpsuit-balcony", false, false, "window", ""},
+    {"prefabId", "exp2-pf-jumpsuit-studio", true, false, "chaise-edge", ""},
+    {"prefabId", "exp2-pf-camisole-window", true, false, "bed", ""},
+    {"prefabId", "exp2-pf-camisole-chaise", true, false, "chaise", ""},
+    {"prefabId", "exp2-pf-lace-vanity", true, false, "", ""},
+};
+
+struct Support { std::string_view id, background; };
+inline constexpr Support PoseSupports[]{
+    {"wall", "hallway"},
+    {"wall", "clubroom"},
+    {"wall", "studio-shadow"},
+    {"window", "window"},
+    {"window", "kitchen"},
+    {"window", "studydesk"},
+    {"window", "cafe"},
+    {"window", "classroom"},
+    {"window", "city-window-night"},
+    {"window", "silk-window"},
+    {"window", "exp2-suite-balcony"},
+    {"windowsill", "window"},
+    {"classroom-desk", "classroom"},
+    {"blackboard", "classroom"},
+    {"cafe-table", "cafe"},
+    {"ledge", "rooftop"},
+    {"stairs", "grand-stair"},
+    {"curtain", "studio-silk"},
+    {"curtain", "studio-velvet"},
+    {"curtain", "silk-window"},
+    {"armchair", "evening-lounge"},
+    {"sofa", "evening-lounge"},
+    {"sofa", "livingroom"},
+    {"restaurant-table", "candle-dinner"},
+    {"terrace-rail", "terrace-candles"},
+    {"balcony-rail", "balcony"},
+    {"balcony-rail", "moon-balcony"},
+    {"stone-rail", "coastal-terrace"},
+    {"bench", "lake-dusk"},
+    {"cabana", "exp2-beach-cabana"},
+    {"club-rail", "exp2-beach-club"},
+    {"pool-lounge", "exp2-pool-infinity"},
+    {"pool-lounge", "exp2-pool-villa"},
+    {"pool-lounge", "exp2-pool-rooftop"},
+    {"pool-lounge", "exp2-pool-mosaic"},
+    {"pool-rail", "exp2-pool-infinity"},
+    {"pool-rail", "exp2-pool-villa"},
+    {"pool-rail", "exp2-pool-rooftop"},
+    {"pool-rail", "exp2-pool-mosaic"},
+    {"pier-rail", "exp2-beach-pier"},
+    {"pier-elbow", "exp2-beach-pier"},
+    {"pool-bench", "exp2-pool-mosaic"},
+    {"woven-chair", "exp2-resort-veranda"},
+    {"doorframe", "exp2-suite-balcony"},
+    {"vanity", "exp2-vanity-lights"},
+    {"chair", "livingroom"},
+    {"chair", "evening-lounge"},
+    {"chair", "exp2-resort-veranda"},
+    {"chair", "exp2-vanity-lights"},
+    {"chair", "exp2-beach-club"},
+    {"chaise", "exp2-studio-intimate"},
+    {"chaise-edge", "exp2-studio-intimate"},
+    {"bed", "exp2-suite-linen"},
+};
+
+}  // namespace explorer::studio251

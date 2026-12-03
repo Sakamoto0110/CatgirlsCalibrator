@@ -518,7 +518,7 @@ def main():
         if len(graph.annotation_leaves) != sum(len(notes) for notes in annotations.values()):
             raise ValueError("Unresolved layout annotation declarations")
         if graph.annotation_leaves:
-            layout["annotationLeaves"] = sorted(graph.annotation_leaves)
+            layout["annotationLeaves"] = sorted(layout.get("annotationLeaves", []) + graph.annotation_leaves)
         dataset["layout"] = layout
     encoded = json_bytes(dataset) + b"\n"
     evidence["datasetSha256"] = sha256(encoded).hexdigest()

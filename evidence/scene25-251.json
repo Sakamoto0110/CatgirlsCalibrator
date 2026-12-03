@@ -1,0 +1,206 @@
+{
+  "status": "passed",
+  "branch": "feat/catalog-expansion-2.5",
+  "explorerBaseCommit": "e35a0d6dd863159e5b610464c0cb6ac06c6fb424",
+  "studioSourceCommit": "03efc50f9bf8c3fcff25792d973a350a910c9126",
+  "studioHandoffSha256": "4df0f023aced018755ae43c43969aa3304c3ce3f46de3f826293a977f70fff82",
+  "sharedContractSha256": "bfff7dedbdb03447658066f3df1177cec7293c85419f44b518365efa428c0eb5",
+  "catalog": {
+    "schemaVersion": "catgirl.scene-catalog/1",
+    "catalogRef": "sha256:06d7d284938c7115796d4ff76045318b692bd0d4c303eadba8e32e99430a667e",
+    "files": {
+      "catalog.json": "99ac1110b61d4c6bf02dc67020c6ef50f7030f351b465bbbe9f9b5dae2f839f4",
+      "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "prefabs.json": "5dfaf8ddd373ec837a3b67fc1dbe265cebe70b13b456a19e4e3254414299538a",
+      "scene25.json": "bb0c10bd682769bc2e695c983db3906a9e4cac48da6a347da016bbe3d868d43f"
+    },
+    "graphSha256": "d4c820a4c561fc17d67eb2046e4e6e92bc94f0f7b09399b710aa1f57a98ff721",
+    "statistics": {
+      "dimensions": 92,
+      "edges": 13174,
+      "enumeratedCardinalitySum": 1242,
+      "maximumDepth": 9,
+      "vertices": 7313
+    }
+  },
+  "topology": {
+    "previousGraphSha256": "9bcd1c14ef31c587ab09acd05a58a1f796b559c71e6b150dce7866c16b7455f1",
+    "previous": {
+      "dimensions": 84,
+      "edges": 12942,
+      "enumeratedCardinalitySum": 1209,
+      "maximumDepth": 9,
+      "vertices": 7097
+    },
+    "current": {
+      "dimensions": 92,
+      "edges": 13174,
+      "enumeratedCardinalitySum": 1242,
+      "maximumDepth": 9,
+      "vertices": 7313
+    },
+    "retainedCanonicalVertices": 7097,
+    "retainedDimensionsAndTheirDomains": 84,
+    "retainedEdgesWithIdenticalMetadata": 12942,
+    "groupIdsRetained": 7,
+    "groupPointersShifted": 3,
+    "addedEdgeTypes": {
+      "contains": 216,
+      "default": 8,
+      "member-of": 8
+    },
+    "newDimensions": [
+      "catalog.bustSize",
+      "catalog.gluteSize",
+      "catalog.hipWidth",
+      "catalog.waistShape",
+      "catalog.thighThickness",
+      "catalog.muscleDefinition",
+      "catalog.shoulderWidth",
+      "catalog.legProportion"
+    ],
+    "validatedSourcesRoundTrip": [
+      "catalog",
+      "outfits",
+      "prefabs",
+      "scene25"
+    ],
+    "unresolvedReferences": 0,
+    "ambiguousReferences": 0,
+    "semanticMapAnchors": 89
+  },
+  "layout": {
+    "previousSceneVerticesChecked": 7097,
+    "identicalPositionVolumeAndRadius": 7097,
+    "cumulativeGraphVerticesChecked": 7089,
+    "identicalInSceneGraph": 7089
+  },
+  "migration": {
+    "priorCatalogRef": "sha256:0e8faedfe1d6f5a5ac3aba7440940c8c35e4b55cb320d720a81d0a4e12cc8bcf",
+    "onlyCatalogRefChanged": true,
+    "unknownReferenceRemainsUnresolved": true,
+    "preserved": [
+      "choices",
+      "locks",
+      "interaction IDs and responses",
+      "extensions",
+      "legacy source"
+    ]
+  },
+  "build": {
+    "configuration": "Release",
+    "architecture": "x64",
+    "sdkBaseline": "0.6.0.0",
+    "headerSdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "headerBuildId": "19584199025177663c479a457aac827f731653dae9a4acb65d3e248b44e608b6",
+    "executableSha256": "3bc89d941afd62ff9bd9b11bcd31b9599c2f601afe4aa8ca94f70e5b03c487fe"
+  },
+  "validation": {
+    "ctest": {
+      "passed": 5,
+      "failed": 0,
+      "tests": [
+        "graph-model-layout",
+        "authored-overlay-persistence",
+        "partial-catalog-constraints",
+        "implicit-configuration-search",
+        "experimental-scene-model"
+      ]
+    },
+    "studioContextReplay": {
+      "passed": 776,
+      "failed": 0,
+      "comparison": "effective, neutral and inapplicable against pinned handoff evidence"
+    },
+    "liveOfflineStudioCoreOracle": {
+      "passed": 45,
+      "failed": 0,
+      "checks": [
+        "both consumers derive the same catalog reference and Studio only changes that field on rebase",
+        "Studio accepts the shared scene fixture",
+        "effective main actions match",
+        "directional effective interaction IDs match",
+        "response remains local to its interaction",
+        "reference stays associated with its character",
+        "zero mode omits participant data, actions, interactions and references",
+        "Studio round-trip restores the scene with the third character suspended",
+        "Studio Core reads N",
+        "Explorer migration preserves the legacy prompt through Studio's compatibility path",
+        "bustSize/notset is neutral in both consumers",
+        "bustSize/small applies only to the designated actor",
+        "bustSize/medium applies only to the designated actor",
+        "bustSize/large applies only to the designated actor",
+        "gluteSize/notset is neutral in both consumers",
+        "gluteSize/small applies only to the designated actor",
+        "gluteSize/medium applies only to the designated actor",
+        "gluteSize/large applies only to the designated actor",
+        "hipWidth/notset is neutral in both consumers",
+        "hipWidth/narrow applies only to the designated actor",
+        "hipWidth/medium applies only to the designated actor",
+        "hipWidth/wide applies only to the designated actor",
+        "waistShape/notset is neutral in both consumers",
+        "waistShape/straight applies only to the designated actor",
+        "waistShape/defined applies only to the designated actor",
+        "waistShape/pronounced applies only to the designated actor",
+        "thighThickness/notset is neutral in both consumers",
+        "thighThickness/thin applies only to the designated actor",
+        "thighThickness/medium applies only to the designated actor",
+        "thighThickness/thick applies only to the designated actor",
+        "muscleDefinition/notset is neutral in both consumers",
+        "muscleDefinition/soft applies only to the designated actor",
+        "muscleDefinition/toned applies only to the designated actor",
+        "muscleDefinition/athletic applies only to the designated actor",
+        "muscleDefinition/muscular applies only to the designated actor",
+        "shoulderWidth/notset is neutral in both consumers",
+        "shoulderWidth/narrow applies only to the designated actor",
+        "shoulderWidth/medium applies only to the designated actor",
+        "shoulderWidth/wide applies only to the designated actor",
+        "legProportion/notset is neutral in both consumers",
+        "legProportion/short applies only to the designated actor",
+        "legProportion/proportional applies only to the designated actor",
+        "legProportion/long applies only to the designated actor",
+        "an explicit new axis promotes only effective legacy composition",
+        "a neutral new axis restores the original legacy composition"
+      ]
+    },
+    "focusedQueries": {
+      "twoIndependentMorphologyAxesEffectiveCount": 16,
+      "oneScopeLockedNeutralEffectiveCount": 4,
+      "effectiveContainmentOfNeutral": "UNSAT",
+      "jointBackgroundAndCameraEffectiveCount": 3,
+      "jointContextPrunedBranches": 1
+    },
+    "nativeSceneSmoke": {
+      "cameraStable": true,
+      "counts": {
+        "activeCharacters": 2,
+        "canonicalAxes": 92,
+        "configuredRelations": 2,
+        "effectiveRelations": 2,
+        "instantiatedSelections": 26,
+        "storedCharacters": 3
+      },
+      "datasetSha256": "d4c820a4c561fc17d67eb2046e4e6e92bc94f0f7b09399b710aa1f57a98ff721",
+      "graphics": {
+        "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+        "GL_VENDOR": "Mesa",
+        "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+        "remoteSession": true
+      },
+      "sceneButtonAvailable": true,
+      "selectedCanonicalVertex": "catalog#/k:vars/k:bustSize/k:options/id:medium",
+      "status": "passed"
+    },
+    "authoredOverlay": {
+      "persistenceRegression": "passed",
+      "trackedTestFixtureUnchanged": true,
+      "fixtureSha256": "c9822dc8d72fe501f7da008df48c1fc5d63811b007fdb2feae02c6a11bf466d8",
+      "graphicsSmokeUsesSeparateRuntimeDirectory": true
+    }
+  },
+  "limitations": [
+    "Model parity covers scoped values and verified contextual applicability. Studio owns full prompt text, fallback prose and provider behavior.",
+    "Scene queries fix other owners. Joint action/complement and species/trait queries can return UNKNOWN.",
+    "The Mesa smoke checks canonical selection and a stationary camera. It is a focused interaction check."
+  ]
+}

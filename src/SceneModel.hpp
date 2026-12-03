@@ -19,6 +19,7 @@ SceneJson ReadSceneJson(const std::filesystem::path& path);
 class SceneModel {
 public:
     SceneModel(const Graph& graph, const SceneJson& rules, std::string catalogRef, SceneBudget budget = {});
+    SceneJson Rebase(const SceneJson& draft) const;
     SceneJson Evaluate(const SceneJson& draft) const;
     SceneJson Migrate(const SceneJson& selection, std::string_view characterId, std::string_view sourceCatalogRef) const;
     SceneJson NewCharacter(SceneJson& draft, std::string_view id, std::string_view alias) const;
@@ -38,6 +39,10 @@ public:
 private:
     const Dimension* Axis(std::string_view field) const;
     std::optional<Vertex> Choice(const Dimension& axis, const SceneJson& value) const;
+    std::string SourceChoice(std::string_view field, const SceneJson& value) const;
+    std::string DefaultChoice(std::string_view field) const;
+    bool SceneOnly(std::string_view field) const;
+    bool CanRebase(const SceneJson& draft) const;
     void Validate(const SceneJson& draft) const;
     const Graph& graph_;
     const SceneJson& rules_;

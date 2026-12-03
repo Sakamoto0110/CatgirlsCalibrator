@@ -145,7 +145,7 @@ Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) 
         for (const auto& id : reserved) {
             const auto vertex = graph.ids.at(id.get<std::string>());
             const auto& node = graph.At(vertex);
-            if (node.parent != graph.root || node.type != "object" || node.children.empty() ||
+            if (!node.parent || node.type != "object" || node.children.empty() ||
                 !graph.layoutAnnotationLeaves.insert(vertex).second)
                 throw std::runtime_error("Invalid layout annotation subtree: " + node.id);
         }

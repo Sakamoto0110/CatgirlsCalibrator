@@ -3,6 +3,9 @@
   "annotations": {
     "catalog#/k:notes": [
       "Legacy house style: adult cat-girls and human women have a cute, cozy and non-sensual presentation."
+    ],
+    "catalog#/k:groups": [
+      "Body Morphology"
     ]
   },
   "leafCounts": {
@@ -21,5 +24,28 @@
     "prefabs#": 481,
     "prefabs#/k:categories": 7,
     "prefabs#/k:prefabs": 472
-  }
+  },
+  "annotationSubtrees": [
+    "catalog#/k:vars/k:bustSize",
+    "catalog#/k:vars/k:gluteSize",
+    "catalog#/k:vars/k:hipWidth",
+    "catalog#/k:vars/k:waistShape",
+    "catalog#/k:vars/k:thighThickness",
+    "catalog#/k:vars/k:muscleDefinition",
+    "catalog#/k:vars/k:shoulderWidth",
+    "catalog#/k:vars/k:legProportion"
+  ],
+  "annotationLeaves": [
+    "catalog#/k:vars/k:height/k:options/id:petite/k:sceneText",
+    "catalog#/k:vars/k:height/k:options/id:average/k:sceneText",
+    "catalog#/k:vars/k:height/k:options/id:tall/k:sceneText",
+    "catalog#/k:vars/k:build/k:options/id:slender/k:sceneText",
+    "catalog#/k:vars/k:build/k:options/id:average/k:sceneText",
+    "catalog#/k:vars/k:build/k:options/id:athletic/k:sceneText",
+    "catalog#/k:vars/k:build/k:options/id:soft/k:sceneText",
+    "catalog#/k:vars/k:build/k:options/id:sturdy/k:sceneText",
+    "catalog#/k:vars/k:proportions/k:options/id:realistic/k:sceneText",
+    "catalog#/k:vars/k:proportions/k:options/id:anime/k:sceneText",
+    "catalog#/k:vars/k:proportions/k:options/id:stylized/k:sceneText"
+  ]
 }

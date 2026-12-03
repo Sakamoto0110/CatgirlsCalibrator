@@ -1,2 +1,4 @@
 data/source/*.json -text whitespace=cr-at-eol
 third_party/nlohmann/LICENSE.MIT -text whitespace=-blank-at-eol
+data/scene25.json -text whitespace=cr-at-eol
+docs/studio-2.5.1-contract.md -text whitespace=cr-at-eol

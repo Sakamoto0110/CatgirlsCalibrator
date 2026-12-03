@@ -1,4 +1,5 @@
 #include "SceneModel.hpp"
+#include "StudioSceneContext.hpp"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -14,6 +15,25 @@ using namespace std::string_view_literals;
 const J EmptyObject = J::object(), EmptyArray = J::array(), Null;
 constexpr std::string_view Version = "catgirl.scene-draft/1";
 constexpr std::string_view SceneOwner = "$scene";
+constexpr std::string_view PreviousCatalogRef = "sha256:0e8faedfe1d6f5a5ac3aba7440940c8c35e4b55cb320d720a81d0a4e12cc8bcf";
+constexpr std::string_view Studio251CatalogRef = "sha256:06d7d284938c7115796d4ff76045318b692bd0d4c303eadba8e32e99430a667e";
+constexpr std::string_view NotSet = "notset";
+constexpr std::array BodyFields{"height"sv, "build"sv, "proportions"sv, "bustSize"sv, "gluteSize"sv,
+    "hipWidth"sv, "waistShape"sv, "thighThickness"sv, "muscleDefinition"sv, "shoulderWidth"sv, "legProportion"sv};
+
+bool IsBody(std::string_view field) {
+    return std::ranges::find(BodyFields, field) != BodyFields.end();
+}
+
+bool IsHexColor(std::string_view value) {
+    return value.size() == 7 && value.front() == '#' && std::ranges::all_of(value.substr(1), [](char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    });
+}
+
+bool IsWink(std::string_view expression) {
+    return expression == "wink" || expression == "elegant-wink" || expression == "exp2-amused-wink";
+}
 
 const J& Get(const J& parent, std::string_view field, const J& fallback = Null) {
     const auto found = parent.find(std::string(field));
@@ -180,6 +200,39 @@ std::optional<Vertex> SceneModel::Choice(const Dimension& axis, const J& value) 
     return result;
 }
 
+std::string SceneModel::SourceChoice(std::string_view field, const J& value) const {
+    const auto* axis = Axis(field);
+    const auto option = axis ? Choice(*axis, value) : std::nullopt;
+    if (!option) return {};
+    const auto& node = graph_.At(*option);
+    return node.sourceId.empty() ? node.value : node.sourceId;
+}
+
+std::string SceneModel::DefaultChoice(std::string_view field) const {
+    const auto* axis = Axis(field);
+    if (!axis) return {};
+    const auto declaration = graph_.ids.find(graph_.At(axis->axis).id + "/k:default");
+    return declaration == graph_.ids.end() ? std::string{} : graph_.At(declaration->second).value;
+}
+
+bool SceneModel::SceneOnly(std::string_view field) const {
+    const auto* axis = Axis(field);
+    if (!axis) return false;
+    const auto declaration = graph_.ids.find(graph_.At(axis->axis).id + "/k:sceneOnly");
+    return declaration != graph_.ids.end() && graph_.At(declaration->second).value == "true";
+}
+
+bool SceneModel::CanRebase(const J& draft) const {
+    return catalogRef_ == Studio251CatalogRef && Str(draft, "catalogRef") == PreviousCatalogRef;
+}
+
+J SceneModel::Rebase(const J& draft) const {
+    Validate(draft);
+    auto updated = draft;
+    if (CanRebase(draft)) updated["catalogRef"] = catalogRef_;
+    return updated;
+}
+
 void SceneModel::Validate(const J& draft) const {
     Require(draft.is_object() && Str(draft, "schemaVersion") == Version && !draft.contains("characterCount"),
             "Invalid scene draft version or derived character count");
@@ -246,6 +299,7 @@ void SceneModel::Validate(const J& draft) const {
 }
 
 J SceneModel::Evaluate(const J& draft) const {
+    if (CanRebase(draft)) return Evaluate(Rebase(draft));
     Validate(draft);
     const auto& characters = draft.at("characters");
     const auto& activeIds = draft.at("activeCharacterIds");
@@ -260,10 +314,67 @@ J SceneModel::Evaluate(const J& draft) const {
     auto& effectiveCharacters = effective.at("characters");
     auto& effectiveRelations = effective.at("interactions");
     auto& effectiveScene = effective.at("scene");
-    const auto legacy = activeIds.size() == 1 && Get(Get(draft, "legacy"), "compatibility") == true;
+    const auto scopedBody = [&](const J& owner) {
+        return std::ranges::any_of(BodyFields, [&](std::string_view field) {
+            const auto value = SourceChoice(field, Get(Get(owner, "attributes"), field));
+            return SceneOnly(field) && !value.empty() && value != NotSet;
+        });
+    };
+    const auto legacy = activeIds.size() == 1 && Get(Get(draft, "legacy"), "compatibility") == true &&
+        !scopedBody(characters.at(activeIds.front().get<std::string>()));
     result["legacyCompatibility"] = legacy;
-    if (draft.at("catalogRef") != catalogRef_)
+    if (draft.at("catalogRef") != catalogRef_) {
         Diagnostic(result, "catalog-revision-mismatch", SceneOwner, "catalogRef", "unknown");
+        return result;
+    }
+
+    const auto choiceOrDefault = [&](const J& owner, std::string_view field) {
+        const auto& raw = Get(Get(owner, "attributes"), field);
+        return raw.is_null() ? DefaultChoice(field) : SourceChoice(field, raw);
+    };
+    const auto background = choiceOrDefault(scene, "background");
+    struct ActorPose {
+        studio251::PoseVariant variant{};
+        bool known = false;
+    };
+    const auto poseFor = [&](const J& owner) -> ActorPose {
+        const auto* axis = Axis("prefabs.selection");
+        if (!axis || axis->choices.empty()) return {};
+        const auto raw = Get(Get(owner, "pose"), "prefabId");
+        const auto prefab = raw.is_null() ? std::optional{axis->choices.front()} : Choice(*axis, raw);
+        if (!prefab) return {};
+        const auto& node = graph_.At(*prefab);
+        const auto pose = graph_.ids.find(node.id + "/k:pose");
+        if (pose == graph_.ids.end()) return {};
+        const auto& text = graph_.At(pose->second).value;
+        const auto field = text == "{{idlePose}}" ? "idlePose"sv : text == "{{mascotPose}}" ? "mascotPose"sv : "prefabId"sv;
+        const auto value = field == "prefabId" ? node.sourceId : choiceOrDefault(owner, field);
+        if (value.empty()) return {};
+        const auto found = std::ranges::find_if(studio251::PoseVariants, [&](const auto& variant) {
+            return variant.field == field && variant.option == value;
+        });
+        const auto variant = found == std::end(studio251::PoseVariants) ? studio251::PoseVariant{} : *found;
+        return {variant, true};
+    };
+    std::map<std::string, ActorPose, std::less<>> poses;
+    if (!legacy) for (const auto& id : activeIds) {
+        const auto& key = id.get_ref<const std::string&>();
+        poses.emplace(key, poseFor(characters.at(key)));
+    }
+
+    // Subject resolution is deferred until after the interaction and resource rules.
+    const auto subjects = [&](std::string_view field, bool environmentAllowed) -> std::optional<J> {
+        const auto& target = Get(Get(scene, "targets"), field);
+        const auto kind = Str(target, "kind");
+        const auto id = Str(target, "id");
+        if (target.is_null()) return activeIds;
+        if (kind == "scene") return J::array();
+        if (kind == "character" && effectiveCharacters.contains(id)) return J::array({id});
+        const auto& relation = Get(effectiveRelations, id);
+        if (kind == "interaction" && !relation.is_null()) return J::array({relation.at("sourceId"), relation.at("targetId")});
+        if (activeIds.empty() && environmentAllowed) return J::array();
+        return std::nullopt;
+    };
 
     const auto emit = [&](std::string_view owner, const SelectionField& field, const Dimension* axis,
                           std::string_view state, const J& applied, const J& canonical, bool locked,
@@ -299,6 +410,8 @@ J SceneModel::Evaluate(const J& draft) const {
                 const auto choices = field.value.is_array() ? field.value : J::array({field.value});
                 valid = domain.has_value() && (!field.value.is_array() || axis->multiple);
                 for (const auto& item : choices) {
+                    if (isScene && field.axis == "sceneAccentColor" && item.is_string() &&
+                        IsHexColor(item.get_ref<const std::string&>())) continue;
                     const auto value = Choice(*axis, item);
                     if (!value || std::ranges::find(values, *value) != values.end()) valid = false;
                     else values.push_back(*value);
@@ -318,7 +431,7 @@ J SceneModel::Evaluate(const J& draft) const {
             J proof;
             J canonical = J::array();
             for (const auto value : p.choices) canonical.push_back(graph_.At(value).id);
-            if (p.valid) {
+            if (p.valid && p.domain) {
                 const auto& evaluated = session.Domains()[*p.domain];
                 auto optionState = evaluated.applicability;
                 const ConstraintReason* reason = evaluated.context ? &*evaluated.context : nullptr;
@@ -351,42 +464,126 @@ J SceneModel::Evaluate(const J& draft) const {
                     }
                 }
             }
-            J context;
+            const auto option = p.choices.empty() ? std::string{} : graph_.At(p.choices.front()).sourceId;
+            if (state == "effective" && !isScene && IsBody(field.axis) && option == NotSet) {
+                state = "neutral";
+                rule = "body-morphology-unspecified";
+            }
+            if (state == "effective" && !legacy && !isScene) {
+                const auto& pose = poses.at(std::string(id)).variant;
+                const auto expression = choiceOrDefault(owner, "expression");
+                if (field.axis == "expression" && pose.eyesClosed && IsWink(option)) {
+                    destination["actorContext"]["expression"] = "relaxed-smile";
+                    state = "inapplicable";
+                    rule = "eyes-closed-pose-suppresses-wink";
+                }
+                if (field.axis == "gaze" && (pose.eyesClosed || expression == "happy" || expression == "asleep" ||
+                    (option == "closed" && IsWink(expression)))) {
+                    state = "inapplicable";
+                    rule = "pose-or-expression-controls-eye-closure";
+                }
+                if (field.axis == "streamProp" && option == "rgb" && choiceOrDefault(owner, "theme") == "streamer") {
+                    state = "inapplicable";
+                    rule = "stream-prop-needs-declared-setup";
+                }
+            }
+            if (isScene && !legacy && state == "effective" &&
+                (option == "exp2-light-none" || option == "exp2-weather-none" ||
+                 (field.axis == "beachProps" && p.choices.empty()))) {
+                state = "neutral";
+                rule = "no-explicit-environment-override";
+            }
             if (p.valid && isScene && !legacy && state == "effective") {
-                const auto& variants = Get(rules_.at("sceneContext"), field.axis);
-                if (!variants.is_null()) {
-                    const auto option = p.choices.empty() ? "" : graph_.At(p.choices.front()).sourceId;
-                    const auto& variant = Get(variants, option);
-                    if (variant.is_null()) {
-                        state = "inapplicable";
-                        rule = "scene-context-unreviewed";
-                    } else if (variant.is_string()) context = variant;
-                    else {
-                        const auto& targets = Get(scene, "targets", EmptyObject);
-                        const auto& target = Get(targets, field.axis);
-                        const auto kind = Str(target, "kind"), id = Str(target, "id");
-                        const auto live = (kind == "character" && effectiveCharacters.contains(id)) ||
-                                          (kind == "interaction" && effectiveRelations.contains(id));
-                        if (kind != Str(variant, "target") || !live) {
-                            state = "inapplicable";
-                            rule = "scene-target-inactive-or-unresolved";
-                        } else context = variant.at("text");
+                const bool coastalField = field.axis == "coastalWeather" || field.axis == "beachProps";
+                const bool poolOption = option == "exp2-pool-eye-level" || option == "exp2-light-pool-reflect";
+                const auto variant = std::ranges::find_if(studio251::SceneVariants, [&](const auto& row) {
+                    return row.field == field.axis && row.option == option;
+                });
+                const auto appliesOr = [&](bool applies, std::string_view cause) {
+                    if (applies) return;
+                    state = "inapplicable";
+                    rule = cause;
+                };
+                if (background.empty() && (coastalField || poolOption || field.axis == "sceneAccentColor" ||
+                    field.axis == "sceneLighting")) {
+                    state = "unknown";
+                    rule = "background-unresolved";
+                } else if (coastalField) {
+                    appliesOr(std::ranges::find(studio251::CoastalBackgrounds, background) !=
+                        studio251::CoastalBackgrounds.end(), "non-coastal-background");
+                } else if (poolOption) {
+                    appliesOr(std::ranges::find(studio251::PoolBackgrounds, background) !=
+                        studio251::PoolBackgrounds.end(), "pool-background-required");
+                } else if (field.axis == "sceneLighting" && activeIds.empty()) {
+                    appliesOr(background != "transparent" && background != "white" && background != "tint", "empty-plain-background");
+                } else if (field.axis == "sceneAccentColor") {
+                    const auto palette = choiceOrDefault(scene, "palette");
+                    if (palette.empty() && background != "tint") {
+                        state = "unknown";
+                        rule = "palette-unresolved";
+                    } else appliesOr(background == "tint" || palette == "mono", "scene-accent-unused");
+                }
+                if (state == "effective" && variant != std::end(studio251::SceneVariants)) {
+                    const auto participants = subjects(field.axis, variant->environment);
+                    if (!participants) appliesOr(false, "scene-target-inactive-or-unresolved");
+                    else if (participants->empty()) {
+                        appliesOr(variant->environment, "scene-option-needs-participants");
+                        if (state == "effective") destination["contextMode"][field.axis] = "environment";
+                    } else {
+                        if (option == "exp2-seated-editorial") {
+                            for (const auto& actor : *participants) {
+                                const auto& pose = poses.at(actor.get_ref<const std::string&>());
+                                if (!pose.known) {
+                                    state = "unknown";
+                                    rule = "camera-target-pose-unresolved";
+                                } else if (!pose.variant.seated) {
+                                    appliesOr(false, "camera-needs-seated-poses");
+                                    break;
+                                }
+                            }
+                        }
+                        const bool closeCrop = std::ranges::find(studio251::CloseCropCameras, option) !=
+                            studio251::CloseCropCameras.end();
+                        if (state == "effective" && field.axis == "camera" && closeCrop &&
+                            choiceOrDefault(scene, "format") == "mascot") {
+                            const auto framed = subjects("format", false);
+                            appliesOr(!framed || std::ranges::none_of(*participants, [&](const J& actor) {
+                                return Has(*framed, actor);
+                            }), "camera-crops-mascot-target");
+                        }
+                        if (state == "effective") destination["contextMode"][field.axis] = "participants";
                     }
                 }
-                const auto& backgrounds = Get(rules_.at("backgroundFields"), field.axis);
-                if (!backgrounds.is_null() && !Has(backgrounds, Get(Get(scene, "attributes"), "background"))) {
-                    state = "inapplicable";
-                    rule = "background-context";
-                }
             }
-            if (state == "effective") {
-                Put(destination, field.field, field.value);
-                if (!context.is_null()) destination["contextText"][field.axis] = context;
-            }
+            if (state == "effective") Put(destination, field.field, field.value);
             emit(id, field, p.axis, state, state == "effective" ? field.value : J{}, canonical,
                  Locked(owner, field.field), rule, proof);
         }
         if (!isScene) {
+            if (!legacy) {
+                const auto& pose = poses.at(std::string(id)).variant;
+                if (!pose.support.empty()) {
+                    const bool supported = std::ranges::any_of(studio251::PoseSupports, [&](const auto& contact) {
+                        return contact.id == pose.support && contact.background == background;
+                    });
+                    destination["actorContext"]["poseContact"] = {{"id", pose.support},
+                        {"state", background.empty() ? "unknown" : supported ? "effective" : "inapplicable"}};
+                    if (!supported) Diagnostic(result, "pose-contact-background", id, "pose.contact",
+                        background.empty() ? "unknown" : "inapplicable");
+                }
+            }
+            if (!legacy) for (const auto field : BodyFields) {
+                const auto& value = Get(Get(destination, "attributes"), field);
+                const auto* axis = Axis(field);
+                const auto option = axis ? Choice(*axis, value) : std::nullopt;
+                if (!option) continue;
+                const auto& node = graph_.At(*option);
+                auto fragment = graph_.ids.find(node.id + "/k:sceneText");
+                if (fragment == graph_.ids.end()) fragment = graph_.ids.find(node.id + "/k:en");
+                if (fragment != graph_.ids.end() && !graph_.At(fragment->second).value.empty())
+                    destination["bodyMorphology"].push_back({{"field", field}, {"canonicalValue", node.id},
+                        {"text", graph_.At(fragment->second).value}});
+            }
             const auto profiles = session.Profiles();
             for (const auto& garment : profiles.garments)
                 destination["profiles"].push_back({{"slot", graph_.At(garment.slot).id}, {"piece", graph_.At(garment.piece).id},
@@ -514,6 +711,13 @@ J SceneModel::Evaluate(const J& draft) const {
                 Get(Get(out, "response"), "typeId"), false);
     }
     evaluatedFields(scene, SceneOwner, effectiveScene, true);
+    if (!legacy && choiceOrDefault(scene, "format") == "mascot") {
+        if (const auto framed = subjects("format", false)) for (const auto& id : *framed) {
+            const auto& key = id.get_ref<const std::string&>();
+            const auto edge = poses.at(key).variant.edge;
+            if (!edge.empty()) effectiveCharacters.at(key)["actorContext"]["mascotEdge"] = edge;
+        }
+    }
     effectiveScene["targets"] = J::object();
     for (const auto& row : Get(scene, "targets", EmptyObject).items()) {
         const auto kind = Str(row.value(), "kind"), id = Str(row.value(), "id");
@@ -524,6 +728,7 @@ J SceneModel::Evaluate(const J& draft) const {
     result["counts"]["effectiveRelations"] = effectiveRelations.size();
     result["counts"]["instantiatedSelections"] = result.at("fields").size();
     result["ruleCoverage"] = {{"templatesAndSubstitution", "outside-model"}, {"legacyShape", "preserved"},
+        {"contextualApplicability", "Studio Core 03efc50"},
         {"unknown", std::ranges::count_if(result.at("diagnostics"), [](const J& row) { return row.at("state") == "unknown"; })}};
     return result;
 }
@@ -627,19 +832,33 @@ J SceneModel::CopyTraits(J& draft, std::string_view sourceId, std::string_view t
     auto& target = characters.at(std::string(targetId));
     const auto supported = Selections(source, false);
     J report = {{"copied", J::array()}, {"locked", J::array()}, {"unavailable", J::array()}, {"diagnostics", J::array()}};
-    for (const auto& field : fields) {
-        if (std::ranges::find(supported, field, &SelectionField::field) == supported.end())
-            report["unavailable"].push_back(field);
+    std::set<std::string> visited;
+    for (const auto& input : fields) {
+        const auto field = FieldPath(input);
+        if (!visited.insert(field).second) continue;
+        const auto name = field.starts_with("attributes.") ? std::string_view(field).substr(11) : ""sv;
+        const auto sceneOnlyBody = IsBody(name) && SceneOnly(name);
+        const auto present = std::ranges::find(supported, field, &SelectionField::field) != supported.end();
+        if (!present && !sceneOnlyBody) report["unavailable"].push_back(field);
         else if (Locked(target, field)) report["locked"].push_back(field);
         else {
-            Put(target, field, PathValue(source, field));
+            auto value = present ? PathValue(source, field) : J(DefaultChoice(name));
+            if (sceneOnlyBody) {
+                const auto id = SourceChoice(name, value);
+                if (id.empty()) {
+                    report["unavailable"].push_back(field);
+                    continue;
+                }
+                value = id;
+            }
+            Put(target, field, std::move(value));
             report["copied"].push_back(field);
         }
     }
     if (!report["copied"].empty() && draft.contains("legacy")) draft["legacy"]["compatibility"] = false;
     const auto evaluation = Evaluate(draft);
     for (const auto& row : evaluation.at("fields")) if (Str(row, "owner") == targetId &&
-        row.at("state") != "effective" && Has(report.at("copied"), row.at("field"))) report["diagnostics"].push_back(row);
+        row.at("state") != "effective" && row.at("state") != "neutral" && Has(report.at("copied"), row.at("field"))) report["diagnostics"].push_back(row);
     return report;
 }
 
@@ -706,6 +925,7 @@ J SceneModel::ApplyPreset(const J& draft, std::string_view presetId, const std::
 
 J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std::stop_token stop) const {
     using namespace std::chrono;
+    if (CanRebase(draft)) return Search(Rebase(draft), owner, query, stop);
     Validate(draft);
     const auto isScene = owner == SceneOwner;
     const auto key = std::string(owner);
@@ -716,13 +936,13 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
             "Expected 1 to 128 scoped query rows and an optional containment map");
     if (stop.stop_requested() || Get(query, "cancel") == true)
         return {{"status", "UNKNOWN"}, {"stop", "Cancelled"}, {"countExact", false}, {"owner", owner}};
+    if (draft.at("catalogRef") != catalogRef_)
+        return {{"status", "UNKNOWN"}, {"stop", "Catalog revision mismatch"}, {"countExact", false}, {"owner", owner}};
     if (!isScene && !Has(draft.at("activeCharacterIds"), key)) {
         const auto possible = contains.empty();
         return {{"status", possible ? "SAT" : "UNSAT"}, {"countExact", true}, {"stop", "Inactive character"},
                 {"rawCount", possible ? "1" : "0"}, {"effectiveCount", possible ? "1" : "0"}, {"owner", owner}};
     }
-    if (draft.at("catalogRef") != catalogRef_)
-        return {{"status", "UNKNOWN"}, {"stop", "Catalog revision mismatch"}, {"countExact", false}, {"owner", owner}};
 
     const auto began = steady_clock::now();
     SearchQuery search;
@@ -771,8 +991,7 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
         return J{{"status", "UNKNOWN"}, {"owner", owner}, {"stop", reason}, {"countExact", false}};
     };
     if ((hasPath("action.actionId") && hasPath("action.action2Id")) ||
-        (hasPath("attributes.species") && (hasPath("attributes.ears") || hasPath("attributes.tail"))) ||
-        (hasPath("attributes.background") && (hasPath("attributes.coastalWeather") || hasPath("attributes.beachProps"))))
+        (hasPath("attributes.species") && (hasPath("attributes.ears") || hasPath("attributes.tail"))))
         return unsupported("Joint contextual query is outside this CSP projection");
 
     bool unresolved = false, unresolvedFixedContext = false;
@@ -817,8 +1036,15 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
     const auto flags = Evaluate(draft);
     for (const auto& diag : flags.at("diagnostics"))
         if (Str(diag, "code").starts_with("resource-conflict:") && !hasPath("action.actionId")) unresolvedFixedContext = true;
+    // Scene guards can read another value in the same query. Validate complete
+    // candidates through the same scoped evaluator, with all assignments applied.
+    struct ContextScope { std::string field; ConstraintScope scope; bool multiple; };
+    std::vector<ContextScope> contextScopes;
+    const bool needsContext = isScene || hasPath("attributes.gaze") || hasPath("attributes.expression") ||
+        hasPath("attributes.streamProp");
     for (const auto& [field, options] : paths) {
         const auto [axis, scope] = axisPath(field);
+        if (needsContext) contextScopes.push_back({field, scope, axis->multiple});
         std::vector<Vertex> pool;
         if (options && options->contains("values")) {
             Require(options->at("values").is_array(), "Expected a value pool");
@@ -834,7 +1060,7 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
         };
         if (const auto rule = predicates.find(field); rule != predicates.end())
             std::erase_if(pool, [&](Vertex v) { return !Has(rule->second, keyOf(v)); });
-        const auto contextDependent = isScene || field.starts_with("action.") || field == "attributes.ears" || field == "attributes.tail";
+        const auto contextDependent = field.starts_with("action.") || field == "attributes.ears" || field == "attributes.tail";
         if (contextDependent) {
             std::erase_if(pool, [&](Vertex v) {
                 if (stop.stop_requested() || steady_clock::now() - began >= search.maxTime) return true;
@@ -863,11 +1089,45 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
                 else unresolved = true;
             }
         };
-        const auto selectedValue = PathValue(selected, field);
+        auto selectedValue = PathValue(selected, field);
+        const auto name = field.starts_with("attributes.") ? std::string_view(field).substr(11) : ""sv;
+        const auto neutral = IsBody(name) ? Choice(*axis, J(NotSet)) :
+            field == "attributes.sceneLighting" ? Choice(*axis, J("exp2-light-none")) :
+            field == "attributes.coastalWeather" ? Choice(*axis, J("exp2-weather-none")) : std::optional<Vertex>{};
+        if (neutral) {
+            search.neutral.push_back({scope, *neutral});
+            if (selectedValue.is_null() && IsBody(name)) selectedValue = NotSet;
+        }
         if (!selectedValue.is_null() && Locked(selected, field)) append(selectedValue, search.locks);
         if (contains.contains(field)) append(contains.at(field), search.contains);
         search.scopes.push_back({scope, std::move(pool)});
     }
+    if (needsContext) search.checkContext = [&](const std::vector<ScopedValue>& values) {
+        auto proposal = draft;
+        auto& target = isScene ? proposal.at("scene") : proposal.at("characters").at(key);
+        for (const auto& row : contextScopes) {
+            J assigned = row.multiple ? J::array() : J{};
+            for (const auto& choice : values) {
+                if (choice.scope != row.scope) continue;
+                const auto& node = graph_.At(choice.value);
+                const auto& id = node.sourceId.empty() ? node.value : node.sourceId;
+                if (row.multiple) assigned.push_back(id);
+                else assigned = id;
+            }
+            if (assigned.is_null()) continue;
+            Put(target, row.field, std::move(assigned));
+        }
+        const auto projected = Evaluate(proposal);
+        bool unknown = false;
+        for (const auto& record : projected.at("fields")) {
+            const auto field = Str(record, "field");
+            if (Str(record, "owner") != owner || !paths.contains(field)) continue;
+            const auto state = Str(record, "state");
+            if (state == "conflict" || state == "inapplicable") return OptionState::Blocked;
+            unknown |= state == "unknown";
+        }
+        return unknown ? OptionState::Unknown : OptionState::Available;
+    };
     // Keep the wardrobe inputs fixed when queried. Other independent stored
     // fields stay in the draft outside this subspace.
     const auto wardrobeQuery = std::ranges::any_of(paths, [](const auto& row) { return row.first.starts_with("outfit."); });
@@ -902,7 +1162,7 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
             rows.push_back({{"owner", owner}, {"axis", graph_.At(row.choice.scope.axis).id},
                 {"slot", row.choice.scope.slot == NoConstraintVertex ? J{} : J(graph_.At(row.choice.scope.slot).id)},
                 {"value", graph_.At(row.choice.value).id}, {"locked", row.locked},
-                {"effective", row.use == ValueUse::Effective}});
+                {"effective", row.use == ValueUse::Effective}, {"neutral", row.use == ValueUse::Neutral}});
         }
         witnesses.push_back(std::move(rows));
     }
@@ -910,6 +1170,8 @@ J SceneModel::Search(const J& draft, std::string_view owner, const J& query, std
         {"stop", unresolvedFixedContext ? "Unresolved fixed context"sv : SearchStopName(report.stop)},
         {"countExact", report.countExact && !unresolved && !unresolvedFixedContext}, {"rawCount", report.rawCount},
         {"effectiveCount", report.effectiveCount}, {"states", report.states}, {"pruned", report.pruned},
+        {"conflicts", report.conflicts},
+        {"independentCardinality", report.independentCardinality ? J(*report.independentCardinality) : J{}},
         {"unresolvedContext", unresolved || unresolvedFixedContext}, {"witnesses", std::move(witnesses)}};
 }
 }  // namespace explorer

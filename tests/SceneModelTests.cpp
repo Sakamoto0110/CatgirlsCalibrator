@@ -29,9 +29,9 @@ void IdentityAndLayout(const Graph& stable, const Graph& expanded) {
     for (Vertex i = 0; i < stable.nodes.size(); ++i) {
         const auto& before = old[i];
         const auto& after = now.at(expanded.ids.at(stable.At(i).id));
-        Check(before.position == after.position && before.volume.low == after.volume.low &&
-              before.volume.high == after.volume.high && before.radius == after.radius,
-              "Experimental scene displaced a canonical 2.0 vertex");
+        if (before.position != after.position || before.volume.low != after.volume.low ||
+            before.volume.high != after.volume.high || before.radius != after.radius)
+            throw std::runtime_error("Experimental scene displaced " + stable.At(i).id);
     }
     Check(expanded.ids.contains("scene25#/k:actions/id:read") &&
           expanded.ids.contains("scene25#/k:responseTypes/id:wave-back"), "New vocabularies lack canonical graph vertices");
@@ -144,11 +144,144 @@ void MigrationAndSearch(const SceneModel& model, const J& draft, const J& legacy
     Check(HasDiagnostic(model.Evaluate(unresolved), "action-coverage-unknown"), "Unmodeled action was treated as decided");
     std::cout << "owner-local exact counts: A=1; B=2; hidden containment UNSAT; cancellation UNKNOWN\n";
 }
+std::string FieldState(const J& result, std::string_view owner, std::string_view field) {
+    for (const auto& row : result.at("fields"))
+        if (row.at("owner").get_ref<const std::string&>() == owner &&
+            row.at("field").get_ref<const std::string&>() == field) return row.at("state");
+    throw std::runtime_error("Projected field missing: " + std::string(field));
+}
+
+void StudioRevision(const SceneModel& model, J draft, const J& catalog, const J& legacy) {
+    auto& a = draft["characters"]["a"];
+    auto& b = draft["characters"]["b"];
+    a["attributes"]["bustSize"] = "small";
+    a["attributes"]["hipWidth"] = "wide";
+    b["attributes"]["bustSize"] = "large";
+    b["attributes"]["hipWidth"] = "notset";
+    b["locks"].push_back("hipWidth");
+    a["extensions"] = {{"retained", true}};
+    draft["interactions"][0]["extensions"] = {{"retained", true}};
+
+    const auto updated = model.Rebase(draft);
+    auto expected = draft;
+    expected["catalogRef"] = catalog.at("catalogRef");
+    Check(updated == expected && draft.at("catalogRef") != catalog.at("catalogRef"),
+          "Rebase changed selections, locks, relationships or extensions");
+    const auto projected = model.Evaluate(draft);
+    Check(projected == model.Evaluate(updated), "Evaluation did not accept the known previous revision");
+    const auto& actors = projected.at("effectiveScene").at("characters");
+    Check(actors.at("a").at("bodyMorphology").size() == 2 && actors.at("b").at("bodyMorphology").size() == 1 &&
+          FieldState(projected, "b", "attributes.hipWidth") == "neutral", "Morphology was coupled across axes or actors");
+    Check(actors.at("a").at("bodyMorphology")[0].at("canonicalValue") == "catalog#/k:vars/k:bustSize/k:options/id:small" &&
+          actors.at("a").at("bodyMorphology")[1].at("canonicalValue") == "catalog#/k:vars/k:hipWidth/k:options/id:wide",
+          "Morphology projection did not use the canonical option identity");
+
+    const auto copied = model.CopyTraits(draft, "b", "a", {"hipWidth", "attributes.legProportion"});
+    Check(copied.at("copied").size() == 2 && a.at("attributes").at("hipWidth") == "notset" &&
+          a.at("attributes").at("legProportion") == "notset" && a.at("attributes").at("bustSize") == "small",
+          "Selective copy of omitted or neutral traits changed unrelated fields");
+    Check(model.CopyTraits(draft, "a", "b", {"attributes.hipWidth"}).at("locked").size() == 1,
+          "Bare field lock did not prevent a morphology copy");
+
+    auto migrated = model.Migrate(legacy, "migrated", "");
+    auto& attributes = migrated["characters"]["migrated"]["attributes"];
+    attributes["gluteSize"] = "medium";
+    Check(model.Evaluate(migrated).at("legacyCompatibility") == false && migrated.at("legacy").at("compatibility") == true,
+          "Explicit scene-only choice did not switch composition without changing the document");
+    attributes["gluteSize"] = "notset";
+    Check(model.Evaluate(migrated).at("legacyCompatibility") == true, "Clearing the last scene-only choice lost legacy composition");
+
+    const J independent = {{"mode", "count"}, {"maxResults", 100}, {"scopes", J::array({
+        {{"field", "attributes.bustSize"}}, {{"field", "attributes.hipWidth"}}})}};
+    const auto search = model.Search(draft, "a", independent);
+    const auto bSearch = model.Search(draft, "b", independent);
+    Check(search.at("independentCardinality") == "16", "Neutral value disabled analytical counting");
+    Check(search.at("countExact") == true && search.at("rawCount") == "16" && search.at("effectiveCount") == "16" &&
+          bSearch.at("countExact") == true && bSearch.at("effectiveCount") == "4",
+          "Morphology solver coupled unrelated axes or ignored a locked neutral value");
+    auto contains = independent;
+    contains["contains"]["attributes.hipWidth"] = "notset";
+    Check(model.Search(draft, "b", contains).at("status") == "UNSAT",
+          "A neutral stored choice satisfied effective containment");
+    draft["catalogRef"] = "sha256:" + std::string(64, '0');
+    Check(model.Rebase(draft) == draft && model.Search(draft, "c", independent).at("status") == "UNKNOWN" &&
+          HasDiagnostic(model.Evaluate(draft), "catalog-revision-mismatch"), "A foreign revision was implicitly upgraded");
+    std::cout << "2.5.1 rebase, body independence, neutral states, selective copy and scoped CSP passed\n";
+}
+
+void ContextRules(const SceneModel& model, J draft) {
+    draft["interactions"] = J::array();
+    auto& scene = draft["scene"];
+    scene["attributes"] = {{"background", "bedroom"}, {"camera", "exp2-pool-eye-level"}};
+    scene.erase("targets");
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "inapplicable", "Pool camera applied without a pool");
+    scene["attributes"]["background"] = "exp2-pool-mosaic";
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "effective", "Pool camera was unavailable in a pool setting");
+
+    const J joint = {{"mode", "count"}, {"scopes", J::array({
+        {{"field", "attributes.background"}, {"values", J::array({"bedroom", "exp2-pool-mosaic"})}},
+        {{"field", "attributes.camera"}, {"values", J::array({"exp2-pool-eye-level", "high"})}}})}};
+    auto report = model.Search(draft, "$scene", joint);
+    Check(report.at("status") == "SAT" && report.at("countExact") == true && report.at("effectiveCount") == "3" &&
+          report.at("pruned") == 1, "Contextual CSP did not test jointly assigned values");
+    scene["attributes"] = {{"format", "mascot"}, {"camera", "portrait"}};
+    scene["targets"] = {{"format", {{"kind", "character"}, {"id", "a"}}}, {"camera", {{"kind", "character"}, {"id", "b"}}}};
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "effective", "Camera inherited another actor's crop constraint");
+    scene["targets"]["camera"]["id"] = "a";
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "inapplicable", "Portrait cropped a mascot target");
+    scene["attributes"] = {{"background", "bedroom"}, {"camera", "exp2-seated-editorial"}};
+    draft["characters"]["a"]["pose"]["prefabId"] = "ed-stool";
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "effective", "Independently seated pose did not support a camera");
+    scene["targets"]["camera"]["id"] = "b";
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "inapplicable", "Standing target supported a seated camera");
+    draft["characters"]["b"]["pose"]["prefabId"] = "unavailable-pose";
+    Check(FieldState(model.Evaluate(draft), "$scene", "attributes.camera") == "unknown", "Unresolved pose was treated as incompatible");
+    draft["characters"]["a"]["pose"]["prefabId"] = "exp2-pf-sport-pier";
+    Check(model.Evaluate(draft).at("effectiveScene").at("characters").at("a").at("actorContext").at("poseContact").at("state")
+          == "inapplicable", "Prefab contact applied without its fixture");
+    scene["attributes"]["background"] = "exp2-beach-pier";
+    Check(model.Evaluate(draft).at("effectiveScene").at("characters").at("a").at("actorContext").at("poseContact").at("state")
+          == "effective", "Prefab contact was lost in the matching setting");
+    std::cout << "Scene scope, camera, local pose contact and joint contextual search passed\n";
+}
+
+void ReplayStudioContext(const SceneModel& model, const J& base, const J& matrix) {
+    std::size_t total = 0;
+    for (const auto& row : matrix.at("cases")) {
+        auto draft = base;
+        const auto field = row.at("field").get<std::string>();
+        const auto option = row.at("id");
+        draft["interactions"] = J::array();
+        draft["activeCharacterIds"] = J::array();
+        for (const auto id : {"a", "b", "c"}) draft["characters"][id] = J::object();
+        const auto count = row.at("active").get<std::size_t>();
+        const std::array ids{"a", "b", "c"};
+        for (std::size_t i = 0; i < count; ++i) draft["activeCharacterIds"].push_back(ids.at(i));
+        auto& scene = draft["scene"];
+        scene = {{"attributes", {{"background", row.at("context")}, {"format", "square"}, {"focus", "scenery"},
+            {"camera", field == "format" && count > 0 ? "full" : "dutch"}}}};
+        if (count > 0 && (field == "camera" || field == "focus" || field == "format")) {
+            scene["targets"][field] = {{"kind", "character"}, {"id", ids.at(count - 1)}};
+            if (option == "exp2-seated-editorial")
+                draft["characters"][ids.at(count - 1)]["pose"] = {{"prefabId", "ed-stool"}};
+        }
+        scene["attributes"][field] = field == "beachProps" ? J::array({option}) : option;
+        const auto outcome = row.at("outcome").get<std::string>();
+        const auto actual = FieldState(model.Evaluate(draft), "$scene", "attributes." + field);
+        const auto expected = outcome == "emitted" ? "effective" : outcome == "diagnosed" ? "inapplicable" : outcome;
+        if (actual != expected)
+            throw std::runtime_error("Studio context mismatch for " + field + "/" + option.get<std::string>() +
+                " at " + std::to_string(count) + " actors: " + actual + " vs " + expected);
+        ++total;
+    }
+    std::cout << "Matched Studio contextual evidence: " << total << " cases\n";
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     try {
-        Check(argc == 4, "Expected scene catalog, cumulative graph and fixture directory");
+        Check(argc == 4 || argc == 6, "Expected scene catalog, cumulative graph, fixtures and optional previous graph and Studio context evidence");
         const std::filesystem::path directory = argv[1], fixtures = argv[3];
         const auto graph = Graph::Load(directory / "graph.json");
         const auto stable = Graph::Load(argv[2]);
@@ -157,10 +290,17 @@ int main(int argc, char** argv) {
         const auto catalog = ReadSceneJson(directory / "manifest.json");
         const SceneModel model(graph, rules, catalog.at("catalogRef"));
         const auto draft = ReadSceneJson(fixtures / "scene.json");
-        Check(draft.at("catalogRef") == catalog.at("catalogRef"), "Fixture references a different catalog snapshot");
+        Check(model.Rebase(draft).at("catalogRef") == catalog.at("catalogRef"), "Fixture cannot be rebased onto this catalog");
+        const auto legacy = ReadSceneJson(fixtures / "legacy.json");
         Lifecycle(model, draft);
         Rules(model, draft);
-        MigrationAndSearch(model, draft, ReadSceneJson(fixtures / "legacy.json"));
+        MigrationAndSearch(model, draft, legacy);
+        StudioRevision(model, draft, catalog, legacy);
+        ContextRules(model, draft);
+        if (argc == 6) {
+            IdentityAndLayout(Graph::Load(argv[4]), graph);
+            ReplayStudioContext(model, draft, ReadSceneJson(argv[5]));
+        }
         std::cout << "PASS scene N, scope isolation, migration, coverage, resources and relations\n";
         return 0;
     } catch (const std::exception& error) {

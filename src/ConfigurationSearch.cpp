@@ -97,6 +97,7 @@ struct ScopeInput {
     bool included = false;
     bool requested = false;
     std::optional<std::vector<Vertex>> allowed;
+    std::optional<Vertex> neutral;
     std::vector<Vertex> locked, contains;
 };
 
@@ -176,6 +177,16 @@ ConfigurationSearch::State::State(const Graph& graph, SearchQuery request)
     };
     for (const auto& lock : query.locks) add(lock, false);
     for (const auto& need : query.contains) add(need, true);
+    for (const auto& entry : query.neutral) {
+        const auto domain = Resolve(entry.scope);
+        auto& input = inputs[domain];
+        const auto& options = session.Domains()[domain].options;
+        if (!input.included || input.neutral || session.Multiple(domain) ||
+            std::ranges::find(options, entry.value, &EvaluatedOption::value) == options.end())
+            throw std::invalid_argument("A requested single-choice scope can have one canonical neutral value");
+        input.neutral = entry.value;
+        if (std::ranges::find(input.contains, entry.value) != input.contains.end()) invalid = true;
+    }
     for (std::size_t i = 0; i < inputs.size(); ++i) {
         const auto kind = session.Kind(i);
         if (kind == ConstraintKind::Mode) mode = i;
@@ -195,7 +206,7 @@ ConfigurationSearch::State::State(const Graph& graph, SearchQuery request)
         inputs[mode].included = true;
     }
     BuildUnits();
-    if (!wardrobe) {
+    if (!wardrobe && !query.checkContext) {
         Cardinality total(invalid ? 0 : 1);
         if (!invalid) for (const auto& unit : units) total.Multiply(unit.values.size());
         report.independentCardinality = total.String();
@@ -349,7 +360,6 @@ OptionState ConfigurationSearch::State::Validate() {
 void ConfigurationSearch::State::Accept() {
     Cardinality multiplicity(1);
     for (const auto& branch : stack) if (branch.multiplicity != 1) multiplicity.Multiply(branch.multiplicity);
-    rawCount.Add(multiplicity);
     std::vector<std::pair<std::size_t, Vertex>> key;
     ConfigurationWitness witness;
     const auto outfitMode = Choice(mode);
@@ -359,7 +369,8 @@ void ConfigurationSearch::State::Accept() {
         for (const auto& option : domain.options) {
             if (!option.selected) continue;
             auto use = ValueUse::Effective;
-            if (option.state == OptionState::Inapplicable) {
+            if (inputs[i].neutral == option.value) use = ValueUse::Neutral;
+            else if (option.state == OptionState::Inapplicable) {
                 const auto kind = session.Kind(i);
                 const bool slot = kind == ConstraintKind::Piece || kind == ConstraintKind::Property;
                 use = slot && session.ModeIncludes(outfitMode, i).value_or(false) ? ValueUse::Hidden : ValueUse::Inapplicable;
@@ -375,6 +386,21 @@ void ConfigurationSearch::State::Accept() {
             witness.raw.push_back({{domain.scope, option.value}, use, std::ranges::find(locks, option.value) != locks.end()});
         }
     }
+    if (query.checkContext) {
+        std::vector<ScopedValue> values;
+        for (const auto& row : witness.raw) values.push_back(row.choice);
+        const auto state = query.checkContext(values);
+        if (state == OptionState::Unknown) {
+            ++report.unresolved;
+            return;
+        }
+        if (state != OptionState::Available) {
+            ++report.conflicts;
+            ++report.pruned;
+            return;
+        }
+    }
+    rawCount.Add(multiplicity);
     if (!distinct.insert(std::move(key)).second) return;
     ++effectiveCount;
     report.status = SearchStatus::Sat;

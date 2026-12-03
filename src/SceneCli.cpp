@@ -9,7 +9,7 @@ using namespace explorer;
 int main(int argc, char** argv) {
     try {
         if (argc < 4 || argc > 5) throw std::invalid_argument(
-            "Usage: catgirl-scene25 <scene-catalog-directory> <evaluate|migrate|query|edit> <input.json> [request.json]");
+            "Usage: catgirl-scene25 <scene-catalog-directory> <evaluate|rebase|migrate|query|edit> <input.json> [request.json]");
         const std::filesystem::path catalog = argv[1];
         const auto manifest = ReadSceneJson(catalog / "manifest.json");
         const auto graph = Graph::Load(catalog / "graph.json");
@@ -20,11 +20,15 @@ int main(int argc, char** argv) {
         const auto request = argc == 5 ? ReadSceneJson(argv[4]) : SceneJson::object();
         SceneJson output;
         if (command == "evaluate") output = model.Evaluate(draft);
+        else if (command == "rebase") output = model.Rebase(draft);
         else if (command == "migrate") {
             output = model.Migrate(draft, request.value("characterId", "legacy-character"),
                                    request.value("sourceCatalogRef", ""));
         } else if (command == "query") output = model.Search(draft, request.at("owner"), request);
         else if (command == "edit") {
+            draft = model.Rebase(draft);
+            if (draft.at("catalogRef") != manifest.at("catalogRef"))
+                throw std::invalid_argument("Catalog revision mismatch");
             SceneJson report;
             const auto op = request.at("operation").get<std::string>();
             if (op == "copyTraits")

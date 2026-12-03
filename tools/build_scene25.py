@@ -1,4 +1,4 @@
-"""Build the isolated scene graph from the unchanged cumulative catalog and its 2.5 extension."""
+"""Build the isolated scene graph from the cumulative catalog and its scene extension."""
 
 import hashlib
 import json
@@ -26,7 +26,8 @@ def main(root, output):
     book = read(rules)
     data = root / "data"
     base = read(data / "graph.json")
-    names = set(read(data / "source/catalog.json")["vars"])
+    variables = read(data / "source/catalog.json")["vars"]
+    names = set(variables)
     if set(book["fieldScopes"]) != names | {"sceneAccentColor"}:
         raise ValueError("Every catalog variable needs an explicit 2.5 scope")
     axes = [{"vertex": "scene25#/k:fieldScopes/k:sceneAccentColor",
@@ -94,7 +95,9 @@ def main(root, output):
     diagnostics = read(evidence)
     if diagnostics["unresolvedReferences"] or diagnostics["ambiguousReferences"]:
         raise ValueError("The combined graph contains unresolved declarations")
-    graph["layout"]["annotationSubtrees"] = ["scene25#"]
+    graph["layout"].setdefault("annotationSubtrees", []).append("scene25#")
+    scopes = [f"scene25#/k:fieldScopes/k:{field}" for field, var in variables.items() if var.get("sceneOnly")]
+    graph["layout"].setdefault("annotationLeaves", []).extend(sorted(scopes))
     write(graph_path, graph)
     graph_hash = digest(graph_path.read_bytes())
     diagnostics["datasetSha256"] = graph_hash

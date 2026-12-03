@@ -19,6 +19,7 @@
     "Imagem",
     "Personagem",
     "Corpo",
+    "Body Morphology",
     "Roupa",
     "Clima e expressão",
     "Câmera e estilo"
@@ -2395,17 +2396,20 @@
         {
           "id": "petite",
           "pt": "Baixinha",
-          "en": "She is petite, a little shorter than average."
+          "en": "She is petite, a little shorter than average.",
+          "sceneText": "Shorter than average adult stature."
         },
         {
           "id": "average",
           "pt": "Média",
-          "en": "She is of average height."
+          "en": "She is of average height.",
+          "sceneText": "Average adult stature."
         },
         {
           "id": "tall",
           "pt": "Alta",
-          "en": "She is tall, with long limbs and an easy posture."
+          "en": "She is tall, with long limbs and an easy posture.",
+          "sceneText": "Tall adult stature."
         }
       ]
     },
@@ -2424,27 +2428,32 @@
         {
           "id": "slender",
           "pt": "Magrinha e delicada",
-          "en": "She has a slender, delicate build."
+          "en": "She has a slender, delicate build.",
+          "sceneText": "Slender overall build."
         },
         {
           "id": "average",
           "pt": "Mediana",
-          "en": "She has an average build."
+          "en": "She has an average build.",
+          "sceneText": "Medium overall build."
         },
         {
           "id": "athletic",
           "pt": "Atlética",
-          "en": "She has a fit, athletic build."
+          "en": "She has a fit, athletic build.",
+          "sceneText": "Athletic overall build."
         },
         {
           "id": "soft",
           "pt": "Fofinha (cheinha)",
-          "en": "She has a soft, slightly chubby build with round cheeks."
+          "en": "She has a soft, slightly chubby build with round cheeks.",
+          "sceneText": "Soft overall build."
         },
         {
           "id": "sturdy",
           "pt": "Robusta",
-          "en": "She has a sturdy, strong build."
+          "en": "She has a sturdy, strong build.",
+          "sceneText": "Sturdy overall build."
         }
       ]
     },
@@ -2463,17 +2472,265 @@
         {
           "id": "realistic",
           "pt": "Realistas (7 cabeças)",
-          "en": "She is drawn with realistic adult proportions, about seven heads tall."
+          "en": "She is drawn with realistic adult proportions, about seven heads tall.",
+          "sceneText": "Realistic adult head-to-height ratio of about one to seven."
         },
         {
           "id": "anime",
           "pt": "Anime adulto (6 cabeças)",
-          "en": "She is drawn with classic anime adult proportions, about six heads tall."
+          "en": "She is drawn with classic anime adult proportions, about six heads tall.",
+          "sceneText": "Classic anime adult head-to-height ratio of about one to six."
         },
         {
           "id": "stylized",
           "pt": "Estilizadas (5 cabeças)",
-          "en": "She is drawn with stylized proportions, about five heads tall, with a slightly larger head."
+          "en": "She is drawn with stylized proportions, about five heads tall, with a slightly larger head.",
+          "sceneText": "Stylized adult head-to-height ratio of about one to five."
+        }
+      ]
+    },
+    "bustSize": {
+      "label": "Volume do busto",
+      "name": "bust size",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "small",
+          "pt": "Pequeno",
+          "en": "Small bust volume."
+        },
+        {
+          "id": "medium",
+          "pt": "Médio",
+          "en": "Medium bust volume."
+        },
+        {
+          "id": "large",
+          "pt": "Grande",
+          "en": "Large bust volume."
+        }
+      ]
+    },
+    "gluteSize": {
+      "label": "Volume dos glúteos",
+      "name": "glute size",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "small",
+          "pt": "Pequeno",
+          "en": "Small gluteal volume."
+        },
+        {
+          "id": "medium",
+          "pt": "Médio",
+          "en": "Medium gluteal volume."
+        },
+        {
+          "id": "large",
+          "pt": "Grande",
+          "en": "Large gluteal volume."
+        }
+      ]
+    },
+    "hipWidth": {
+      "label": "Largura do quadril",
+      "name": "hip width",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "narrow",
+          "pt": "Estreito",
+          "en": "Narrow hip span."
+        },
+        {
+          "id": "medium",
+          "pt": "Médio",
+          "en": "Medium hip span."
+        },
+        {
+          "id": "wide",
+          "pt": "Largo",
+          "en": "Wide hip span."
+        }
+      ]
+    },
+    "waistShape": {
+      "label": "Contorno da cintura",
+      "name": "waist shape",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "straight",
+          "pt": "Reta",
+          "en": "A straight waist contour with little inward taper."
+        },
+        {
+          "id": "defined",
+          "pt": "Definida",
+          "en": "A clearly defined waist contour with moderate inward taper."
+        },
+        {
+          "id": "pronounced",
+          "pt": "Acentuada",
+          "en": "A pronounced inward waist contour within natural adult proportions."
+        }
+      ]
+    },
+    "thighThickness": {
+      "label": "Espessura das coxas",
+      "name": "thigh thickness",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "thin",
+          "pt": "Fina",
+          "en": "Slim thigh circumference."
+        },
+        {
+          "id": "medium",
+          "pt": "Média",
+          "en": "Medium thigh circumference."
+        },
+        {
+          "id": "thick",
+          "pt": "Grossa",
+          "en": "Large thigh circumference."
+        }
+      ]
+    },
+    "muscleDefinition": {
+      "label": "Definição muscular",
+      "name": "muscle definition",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "soft",
+          "pt": "Suave",
+          "en": "Soft, minimally visible muscular definition."
+        },
+        {
+          "id": "toned",
+          "pt": "Tonificada",
+          "en": "Moderate, toned muscular definition."
+        },
+        {
+          "id": "athletic",
+          "pt": "Atlética",
+          "en": "Clear, athletic muscular definition."
+        },
+        {
+          "id": "muscular",
+          "pt": "Musculosa",
+          "en": "Pronounced muscular definition."
+        }
+      ]
+    },
+    "shoulderWidth": {
+      "label": "Largura dos ombros",
+      "name": "shoulder width",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "narrow",
+          "pt": "Estreitos",
+          "en": "Narrow shoulder span."
+        },
+        {
+          "id": "medium",
+          "pt": "Médios",
+          "en": "Medium shoulder span."
+        },
+        {
+          "id": "wide",
+          "pt": "Largos",
+          "en": "Wide shoulder span."
+        }
+      ]
+    },
+    "legProportion": {
+      "label": "Proporção das pernas",
+      "name": "leg proportion",
+      "group": "Body Morphology",
+      "identity": true,
+      "sceneOnly": true,
+      "default": "notset",
+      "options": [
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "short",
+          "pt": "Curtas",
+          "en": "Relatively short legs compared with the torso."
+        },
+        {
+          "id": "proportional",
+          "pt": "Proporcionais",
+          "en": "Balanced leg length relative to the torso."
+        },
+        {
+          "id": "long",
+          "pt": "Longas",
+          "en": "Relatively long legs compared with the torso."
         }
       ]
     },

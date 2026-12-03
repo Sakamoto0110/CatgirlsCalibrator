@@ -1,11 +1,12 @@
 # Experimental scene contract
 
-This worktree adds the 2.5-A scene model to the cumulative expansion 02 at
-`58beb36` in the Explorer and `d540ab7` in the Studio. The three base JSON
-files are unchanged. [scene25.json](../data/scene25.json) is the additive
-catalog patch. It contains explicit field scopes, reviewed scene options,
-vocabulary and one scene preset with local roles. The catalog version is
-`catgirl.scene-catalog/1`. The compiler makes a separate graph and manifest.
+The experimental worktree consumes the definitive Studio 2.5.1 handoff from
+`03efc50f9bf8c3fcff25792d973a350a910c9126`. The four authoritative JSON
+files are staged byte for byte. The [shared Studio contract](studio-2.5.1-contract.md)
+records the revision, option IDs and consumer behavior. The compiler builds
+an isolated graph and manifest from the three core files and
+[scene25.json](../data/scene25.json). The catalog schema is still
+`catgirl.scene-catalog/1`.
 
 ## Wire format
 
@@ -14,6 +15,13 @@ vocabulary and one scene preset with local roles. The catalog version is
 the SHA-256 of UTF-8 lines sorted by file name in ordinal order. Each line is
 `name=lowercase-sha256\n`. The four names are `catalog.json`, `outfits.json`,
 `prefabs.json` and `scene25.json`.
+
+Evaluation and queries accept the known original 2.5 reference and rebase
+it in memory. The CLI's `rebase` command emits a document with only
+`catalogRef` updated. Unknown references remain unresolved. Rebase leaves
+selections, locks, aliases, interaction IDs and responses, extensions and
+legacy input intact. It makes no writes to the supplied document or link
+overlay.
 
 The keys of `characters` are immutable IDs. `activeCharacterIds` determines
 order and count. Matching a literal ID takes precedence over matching aliases.
@@ -45,21 +53,38 @@ effective interactions, plus named field states and diagnostics. It reuses the
 resource claims. Multiple claims produce a conflict and remove the affected
 effective action, interaction or response with no automatic winner.
 
-Scene-only text uses the reviewed contextual options in the extension. A
-choice with no reviewed variant is inapplicable in the new scene context.
-Explicit targets can be scene, active character or active interaction IDs.
-The compatible legacy input, with its chosen outfit, original color and
-unknown metadata, survives under `legacy.source`. Use the legacy Studio
-composition path until explicit promotion. The new background tint uses the
-scene accent, separate from the actor accent.
+The eight new morphology dimensions are independent, single-choice fields
+under each actor's attributes. Selected values resolve to their own
+canonical option IDs. An omitted value and `notset` both contribute no
+body fragment. An explicit `notset` remains selectable, lockable and
+copyable as a raw value. Selective copy uses `notset` when the source has
+no value for a selected scene-only field. `height`, `build` and
+`proportions` use the Studio's contextual `sceneText` fragments when
+available. Rendering style, outfit and aesthetic associations add no
+mandatory morphology constraints.
+
+The compatible one-actor legacy path stays effective until a new morphology
+axis is explicitly set. Clearing the last such axis restores that path if
+the saved compatibility flag is still set. The original input is kept
+under `legacy.source`.
+
+Contextual application follows Studio Core for scene and participant targets,
+coastal and pool options, lighting of empty plain backgrounds, accent use,
+seated camera framing and mascot crops. Pose contact and frame placement
+are reported independently of posture. Eye closure and the streaming prop
+can make their contextual contributions dormant. The projection exposes
+these applicability decisions and body fragments. Studio owns actual
+prompt rendering, fallback prose and template substitution.
 
 The CLI query uses the existing incremental CSP per requested owner and
-keeps other participants fixed. It accepts optional finite value pools, raw
-locks, effective containment, result/state/time limits and a seed.
-Joint searches across dependent contextual fields, custom values, automatic
-fallbacks and general prompt reachability are outside this solver projection.
-The report distinguishes unresolved context, cutoff, a finite proof and an
-effective witness. It does not materialize combinations of actors.
+keeps other participants fixed. It accepts finite value pools, raw locks,
+effective containment, result/state/time limits and a seed. The bounded
+scene query evaluates complete candidates together when a field depends on
+another scene field. A neutral body choice can be a valid raw completion,
+with no effective field contribution. The report distinguishes unresolved
+context, cutoff, a finite proof and an effective witness. General prompt
+reachability, queries spanning owners, and joint action/complement or
+species/trait choices remain outside the modeled search.
 
 ## Build and inspect
 
@@ -77,12 +102,15 @@ From the worktree root, the following commands use the same data and schema.
 
 The Explorer opens the existing 3D view with an inspector for the read-only
 scene projection. Its rows select the original canonical graph vertices.
-The new vocabulary is positioned in a reserved margin and leaves all
-cumulative 2.0 placements unchanged. The CLI also supports `migrate`,
-`query` and `edit`. It reads draft and request JSON files and prints the
-result for a caller to save separately.
+New morphology vertices use reserved space within the dense graph.
+The newly inserted group receives a stable ID without consuming an
+ordinal in the existing groups array, so moved groups retain canonical
+IDs and their updated JSON Pointers still identify the authored positions.
+The CLI also supports `migrate` (legacy inputs), `rebase` (prior 2.5
+drafts), `query` and `edit`. It writes the result to stdout.
 
-The [cross-consumer oracle](../tools/SceneContractOracle/Program.cs) compiles a
-read-only copy of 2.5-B Core and checks the shared fixture and legacy adapter.
-The focused regression results and the catalog digests are recorded in
-[the evidence report](../evidence/scene25.json).
+The [cross-consumer oracle](../tools/SceneContractOracle/Program.cs) compiles
+the pinned Studio Core sources offline and compares both consumers against
+the same four catalog files. The [2.5.1 validation report](../evidence/scene25-251.json)
+records the graph metrics, immutable IDs and placements, focused test results,
+and the native Mesa smoke check.

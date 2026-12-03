@@ -1,10 +1,11 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CatgirlStudio.Core;
 
-if (args.Length != 5)
-    throw new ArgumentException("Expected Explorer root, scene fixture, Explorer evaluation, legacy fixture and migrated scene");
+if (args.Length != 5 && args.Length != 7)
+    throw new ArgumentException("Expected Explorer root, fixtures and evaluation, with optional CLI and scene catalog paths");
 var root = args[0];
 var sources = new Dictionary<string, byte[]>
 {
@@ -32,7 +33,12 @@ var draft = SceneDraft.Parse(File.ReadAllText(args[1]));
 var composed = composer.Build(draft);
 using var projected = JsonDocument.Parse(File.ReadAllBytes(args[2]));
 var view = projected.RootElement.GetProperty("effectiveScene");
-Check("the consumer derives the same cumulative catalog reference", reference == draft.CatalogRef);
+var rebased = composer.UpgradeDraft(draft);
+var expectedRebase = JsonNode.Parse(draft.Serialize())!;
+expectedRebase["catalogRef"] = reference;
+Check("both consumers derive the same catalog reference and Studio only changes that field on rebase",
+    reference == projected.RootElement.GetProperty("catalogRef").GetString() &&
+    rebased.CatalogRef == reference && JsonNode.DeepEquals(expectedRebase, JsonNode.Parse(rebased.Serialize())));
 Check("Studio accepts the shared scene fixture",
     composed.Valid && draft.ValidateIdentity().Count == 0 && draft.ActiveCharacterIds.Count == 2 && draft.Characters.Count == 3);
 Check("effective main actions match",
@@ -71,5 +77,65 @@ var legacyPrompt = engine.Build(originalSelection).Text;
 var adapted = composer.Build(migrated);
 Check("Explorer migration preserves the legacy prompt through Studio's compatibility path",
     adapted.Valid && adapted.Text == legacyPrompt && migrated.Legacy?.Compatibility == true);
+if (args.Length == 7)
+{
+    var fixture = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, "oracle-fixture.json");
+    JsonElement Explore(SceneDraft candidate)
+    {
+        File.WriteAllText(fixture, candidate.Serialize());
+        var start = new ProcessStartInfo(args[5]) { RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var arg in new[] { args[6], "evaluate", fixture }) start.ArgumentList.Add(arg);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Explorer CLI did not start");
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != 0) throw new InvalidOperationException("Explorer evaluation failed");
+        using var parsed = JsonDocument.Parse(output);
+        return parsed.RootElement.Clone();
+    }
+
+    var scoped = SceneDraft.Parse(composer.New().Serialize());
+    while (scoped.ActiveCharacterIds.Count < 3) composer.Selections.AddCharacter(scoped);
+    var ids = scoped.ActiveCharacterIds.ToArray();
+    var designated = ids[1];
+    var bodyFields = BodyMorphology.Fields.Where(field => catalog.Vars[field].SceneOnly);
+    foreach (var field in bodyFields)
+    {
+        foreach (var option in catalog.Vars[field].Options)
+        {
+            var variant = SceneDraft.Parse(scoped.Serialize());
+            variant.Characters[designated].Attributes[field] = JsonSerializer.SerializeToElement(option.Id);
+            var native = Explore(variant);
+            var projectedActor = native.GetProperty("effectiveScene").GetProperty("characters").GetProperty(designated);
+            var otherActors = native.GetProperty("effectiveScene").GetProperty("characters").EnumerateObject()
+                .Where(row => row.Name != designated).Select(row => row.Value);
+            var built = composer.Build(variant);
+            var actors = built.Text.Split("\n\n").Where(block => block.StartsWith("Participant ", StringComparison.Ordinal))
+                .ToArray();
+            var added = projectedActor.TryGetProperty("bodyMorphology", out var fragments);
+            if (option.Id == BodyMorphology.Unspecified)
+                Check(field + "/notset is neutral in both consumers",
+                    built.Valid && !added && actors.All(row => !row.Contains("Body morphology:", StringComparison.Ordinal)));
+            else
+                Check(field + "/" + option.Id + " applies only to the designated actor",
+                    built.Valid && added && fragments.GetArrayLength() == 1 &&
+                    fragments[0].GetProperty("field").GetString() == field &&
+                    fragments[0].GetProperty("canonicalValue").GetString() == $"catalog#/k:vars/k:{field}/k:options/id:{option.Id}" &&
+                    actors[1].Contains("Body morphology: " + fragments[0].GetProperty("text").GetString()!.TrimEnd('.'), StringComparison.Ordinal) &&
+                    actors.Where((_, index) => index != 1).All(row => !row.Contains("Body morphology:", StringComparison.Ordinal)) &&
+                    otherActors.All(row => !row.TryGetProperty("bodyMorphology", out _)));
+        }
+    }
+
+    var bridged = SceneDraft.Parse(migrated.Serialize());
+    var actor = bridged.Characters[bridged.ActiveCharacterIds.Single()];
+    actor.Attributes["bustSize"] = JsonSerializer.SerializeToElement("medium");
+    Check("an explicit new axis promotes only effective legacy composition",
+        !Explore(bridged).GetProperty("legacyCompatibility").GetBoolean() &&
+        composer.Build(bridged).Text.Contains("Body morphology:", StringComparison.Ordinal) &&
+        bridged.Legacy?.Compatibility == true);
+    actor.Attributes["bustSize"] = JsonSerializer.SerializeToElement(BodyMorphology.Unspecified);
+    Check("a neutral new axis restores the original legacy composition",
+        Explore(bridged).GetProperty("legacyCompatibility").GetBoolean() && composer.Build(bridged).Text == legacyPrompt);
+}
 Console.WriteLine(JsonSerializer.Serialize(new { status = "passed", catalogRef = reference, hashes, checks },
     new JsonSerializerOptions { WriteIndented = true }));
