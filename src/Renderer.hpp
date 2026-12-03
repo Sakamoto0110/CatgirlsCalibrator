@@ -85,6 +85,7 @@ private:
     std::vector<Row> rows_;
     std::vector<Hit> hits_;
     std::optional<BrowseView> previousView_;
+    const ManualEditor* previousManual_ = nullptr;
     std::size_t previousHierarchyRevision_ = NoItem;
     std::size_t previousManualRevision_ = NoItem;
     std::optional<VisibleRelation> highlighted_;

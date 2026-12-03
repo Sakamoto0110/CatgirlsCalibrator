@@ -993,13 +993,15 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto& hierarchy = browser.Hierarchy();
     const auto revision = manual ? manual->Revision() : NoItem;
     const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
+    const auto linksChanged = sceneChanged || !previousView_ || manual != previousManual_ ||
+        revision != previousManualRevision_;
     if (sceneChanged) {
         UpdateScene(hierarchy);
         previousHierarchyRevision_ = hierarchy.Revision();
     }
-    if (sceneChanged || view != previousView_ || panel != previousWidth_ || revision != previousManualRevision_) {
+    if (linksChanged || view != previousView_ || panel != previousWidth_) {
         BuildPanel(browser, panel, manual);
-        UpdateSceneLinks(manual, hierarchy, sceneChanged);
+        if (linksChanged) UpdateSceneLinks(manual, hierarchy, sceneChanged);
         if (!previousView_ || view.node != previousView_->node) {
             selectionVolume_.Destroy();
             if (view.node != NoItem && !graph_.At(view.node).children.empty()) {
@@ -1025,6 +1027,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         UpdateOverlay(std::move(highlight), hierarchy, sceneChanged);
         UpdateNeighborhood(view.node, manual, hierarchy);
         previousView_ = view;
+        previousManual_ = manual;
         previousWidth_ = panel;
         previousManualRevision_ = revision;
     }
