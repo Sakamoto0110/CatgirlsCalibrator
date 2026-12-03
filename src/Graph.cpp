@@ -13,14 +13,10 @@ namespace {
 using Json = nlohmann::json;
 constexpr std::string_view Contract = "catgirl.graph/1";
 
-std::string TakeString(Json& object, std::string_view key) {
-    return std::move(object.at(key).get_ref<std::string&>());
-}
-
-std::string DisplayValue(Json& node) {
+std::string DisplayValue(const Json& node) {
     if (!node.contains("value")) return {};
-    auto& value = node.at("value");
-    return value.is_string() ? std::move(value.get_ref<std::string&>()) : value.dump();
+    const auto& value = node.at("value");
+    return value.is_string() ? value.get<std::string>() : value.dump();
 }
 
 CoOccurrence ReadCoOccurrence(const Graph& graph, const Json& row) {
@@ -60,13 +56,13 @@ Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) 
     if (timings) timings->parseMs = std::chrono::duration<double, std::milli>(parsed - start).count();
     if (document.at("contract").get<std::string>() != Contract) throw std::runtime_error("Unsupported graph dataset");
     Graph graph;
-    auto& vertices = document.at("vertices");
+    const auto& vertices = document.at("vertices");
     graph.nodes.reserve(vertices.size());
     graph.ids.reserve(vertices.size());
-    for (auto& row : vertices) {
+    for (const auto& row : vertices) {
         Node node{
-            TakeString(row, "id"), TakeString(row, "kind"), TakeString(row, "label"), TakeString(row, "source"),
-            TakeString(row, "pointer"), TakeString(row, "type"), TakeString(row, "group"), TakeString(row, "sourceId"),
+            row.at("id"), row.at("kind"), row.at("label"), row.at("source"),
+            row.at("pointer"), row.at("type"), row.at("group"), row.at("sourceId"),
             DisplayValue(row), row.at("depth"), {}, {}, {}};
         if (node.id.empty() || !graph.ids.emplace(node.id, graph.nodes.size()).second) {
             throw std::runtime_error("Duplicate or empty vertex ID: " + node.id);
@@ -76,13 +72,13 @@ Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) 
     document.erase("vertices");
     graph.root = graph.ids.at(document.at("root").get<std::string>());
     if (graph.nodes[graph.root].depth != 0) throw std::runtime_error("Root must have depth zero");
-    auto& edges = document.at("edges");
+    const auto& edges = document.at("edges");
     graph.edges.reserve(edges.size());
-    for (auto& row : edges) {
+    for (const auto& row : edges) {
         Edge edge{
             graph.ids.at(row.at("from").get<std::string>()),
             graph.ids.at(row.at("to").get<std::string>()),
-            TakeString(row, "type"), TakeString(row, "qualifier"), row.at("weight"), {}};
+            row.at("type"), row.at("qualifier"), row.at("weight"), {}};
         const auto direction = row.value("direction", std::string("directed"));
         if (direction != "directed" && direction != "undirected") throw std::runtime_error("Invalid edge direction");
         edge.directed = direction == "directed";
