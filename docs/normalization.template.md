@@ -55,7 +55,7 @@ __EDGE_TABLE__
 | Each outfit mode `slots` entry and `main` value point to the named outfit slot | `includes-slot` and `main-slot` |
 | Every authored slot or piece `props` override points at the global property definition. A JSON null override represents removal | `uses-property` for non-null and `removes-property` for null |
 | Each item of an override `allow` array and each `fixed` field are resolved through the global property's axis | `allows-value` and `fixed`. The `fixed` path is implemented and emits no records in this snapshot |
-| A piece `covers` list entry names a slot. A true `legs` flag points to the `legs` slot. A true `relaxed` flag points to outfit `/modesty/relaxed` | `covers-slot`, `exposes-slot` and `selects-modesty` |
+| A piece `covers` list entry names a slot. A true `legs` flag points to the `legs` slot. A true `relaxed` flag or an explicit `modestyProfile` references its declared profile under outfit `/modesty` | `covers-slot`, `exposes-slot` and `selects-modesty` |
 | A piece with a `theme` field points to a choice of the catalog `theme` axis | `requires-theme` |
 | A prefab default named `outfit` resolves through the outfit `full` slot. Other default names resolve through the matching catalog variable | `prefab-default` |
 | A recognized double-brace token in a source string resolves to a block, variable or provider | `template-input` |

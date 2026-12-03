@@ -331,6 +331,20 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         if (domain.suggestion) showReason(*domain.suggestion);
         const auto inspected = std::ranges::find(domain.options, view.node, &EvaluatedOption::value);
         if (inspected != domain.options.end() && inspected->reason) showReason(*inspected->reason);
+        const auto kind = constraints_->Kind(browser.RuleScope());
+        if (kind == ConstraintKind::Mode || kind == ConstraintKind::Piece || kind == ConstraintKind::Property) {
+            const auto profiles = constraints_->Profiles();
+            const auto slot = kind == ConstraintKind::Property ? domain.scope.slot : domain.scope.axis;
+            for (const auto& garment : profiles.garments) {
+                if (kind != ConstraintKind::Mode && garment.slot != slot) continue;
+                add(Title(graph_.At(garment.slot)) + "  /  " + Title(graph_.At(garment.piece)) +
+                    "  /  " + graph_.At(garment.declaration).value, Muted);
+                add("Profile declaration", Accent, Action{ActionKind::RuleSource, garment.declaration});
+            }
+            if (kind == ConstraintKind::Mode && profiles.legacy)
+                add("Legacy profile", Accent,
+                    Action{ActionKind::RuleSource, *profiles.legacy});
+        }
         section("DRAFT OPTIONS");
         for (const auto& option : domain.options) {
             add(std::string(option.selected ? "Remove  /  " : "Add  /  ") + Title(graph_.At(option.value)) + "  /  " +

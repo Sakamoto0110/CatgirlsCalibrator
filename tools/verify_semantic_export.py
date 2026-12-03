@@ -152,6 +152,10 @@ def verify(export_directory):
                 add("outfits", piece_pointer + "/legs", "exposes-slot", "outfits", "/slots/legs", "legs")
             if piece.get("relaxed"):
                 add("outfits", piece_pointer + "/relaxed", "selects-modesty", "outfits", "/modesty/relaxed", "relaxed")
+            if "modestyProfile" in piece:
+                profile = piece["modestyProfile"]
+                add("outfits", piece_pointer + "/modestyProfile", "selects-modesty", "outfits",
+                    "/modesty/" + profile.replace("~", "~0").replace("/", "~1"), profile)
             if piece.get("theme"):
                 target_source, target_pointer = choice(variable_domains["theme"], piece["theme"])
                 add("outfits", piece_pointer + "/theme", "requires-theme",

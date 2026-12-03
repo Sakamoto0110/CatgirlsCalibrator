@@ -254,6 +254,82 @@ Json LimitsAndSharedScopes(const Fixture& f) {
     return {{"shared", Evidence(f, r)}, {"fallback", Evidence(f, unknown)}, {"stateLimit", Evidence(f, state)},
         {"timeLimit", Evidence(f, timed)}, {"cancelled", Evidence(f, cancelled.Report())}};
 }
+
+Json ExpansionSubspace(const Fixture& f) {
+    const auto full = Slots + "full", legs = Slots + "legs", feet = Slots + "feet";
+    const auto classic = full + "/k:pieces/id:exp2-bikini-classic";
+    const auto builder = full + "/k:pieces/id:exp2-bikini-builder";
+    const auto topCut = Props + "exp2SwimTopCut", bottomCut = Props + "exp2SwimBottomCut";
+    const auto finish = Props + "exp2SwimFinish";
+    const auto hidden = f.Pick(legs, legs + "/k:pieces/id:thighhigh");
+    SearchQuery query;
+    query.mode = SearchMode::Enumerate;
+    query.locks = {f.Pick(Mode, Mode + "/id:ready"), f.Pick(Vars + "theme", Vars + "theme/k:options/id:gothic"),
+                   hidden, f.Pick(feet, feet + "/k:pieces/id:loafers")};
+    query.scopes = {
+        f.Domain(full, {}, {classic, builder}),
+        f.Domain(topCut, full, {topCut + "/k:options/id:exp2-triangle", topCut + "/k:options/id:exp2-halter"}),
+        f.Domain(bottomCut, full, {bottomCut + "/k:options/id:exp2-mid-rise", bottomCut + "/k:options/id:exp2-high-waist"}),
+        f.Domain(finish, full, {finish + "/k:options/id:exp2-matte", finish + "/k:options/id:exp2-ribbed"}),
+    };
+
+    ConstraintSession oracle(f.graph);
+    for (const auto& lock : query.locks) oracle.Toggle(oracle.Find(lock.scope).value(), lock.value);
+    std::vector<Vertex> inputs;
+    std::set<std::vector<Vertex>> expected;
+    std::size_t raw = 0;
+    const auto enumerate = [&](auto&& visit, std::size_t depth) -> void {
+        if (depth == query.scopes.size()) {
+            if (oracle.ConflictCount()) return;
+            ++raw;
+            std::vector<Vertex> effective;
+            for (std::size_t i = 0; i < inputs.size(); ++i) {
+                const auto& options = oracle.Domains()[oracle.Find(query.scopes[i].scope).value()].options;
+                const auto row = std::ranges::find(options, inputs[i], &EvaluatedOption::value);
+                Check(row->state == OptionState::Available || row->state == OptionState::Inapplicable,
+                      "Exhaustive expansion slice was not decided");
+                effective.push_back(row->state == OptionState::Available ? row->value : NoConstraintVertex);
+            }
+            expected.insert(std::move(effective));
+            return;
+        }
+        const auto& scope = query.scopes[depth];
+        const auto domain = oracle.Find(scope.scope).value();
+        for (const auto value : *scope.allowed) {
+            inputs.push_back(value);
+            oracle.Toggle(domain, value);
+            visit(visit, depth + 1);
+            oracle.Toggle(domain, value);
+            inputs.pop_back();
+        }
+    };
+    enumerate(enumerate, 0);
+    const auto report = Run(f.graph, query);
+    Check(report.status == SearchStatus::Sat && report.countExact && raw == 16 && expected.size() == 9 &&
+          report.rawCount == std::to_string(raw) && report.effectiveCount == std::to_string(expected.size()),
+          "Expanded property counts differ from the exhaustive subspace");
+    std::set<std::vector<Vertex>> actual;
+    for (const auto& witness : report.witnesses) {
+        ValidateWitness(f.graph, witness);
+        Check(std::ranges::any_of(witness.raw, [&](const auto& row) {
+            return row.choice == hidden && row.locked && row.use == ValueUse::Hidden;
+        }), "Coverage erased the raw legwear lock");
+        std::vector<Vertex> effective;
+        for (const auto& scope : query.scopes) {
+            const auto row = std::ranges::find_if(witness.raw, [&](const auto& value) {
+                return value.choice.scope == scope.scope && value.use == ValueUse::Effective;
+            });
+            effective.push_back(row == witness.raw.end() ? NoConstraintVertex : row->choice.value);
+        }
+        actual.insert(std::move(effective));
+    }
+    Check(actual == expected, "Expanded witness projection differs from the exhaustive evaluator");
+    query.contains = {hidden};
+    const auto required = Run(f.graph, query);
+    Check(required.status == SearchStatus::Unsat && required.countExact,
+          "A hidden raw lock incorrectly qualified as effective containment");
+    return {{"subspace", Evidence(f, report)}, {"hiddenContainment", Evidence(f, required)}};
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -262,7 +338,7 @@ int main(int argc, char** argv) {
         const auto graph = Graph::Load(argv[1]);
         const Fixture fixture{graph};
         const Json result = {{"conditional", Conditional(fixture)}, {"independent", Independent(fixture)},
-            {"scopesAndLimits", LimitsAndSharedScopes(fixture)}};
+            {"scopesAndLimits", LimitsAndSharedScopes(fixture)}, {"expansion02", ExpansionSubspace(fixture)}};
         if (argc == 3) {
             std::ofstream output(argv[2]);
             output << result.dump(2) << '\n';

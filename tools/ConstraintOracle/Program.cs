@@ -169,5 +169,104 @@ object CheckConfigurationSearch(string path)
     Check("consumer exhaustive conditional counts and witness projections match",
         consumerKeys.SetEquals(witnessKeys) && conditional.GetProperty("raw").GetString() == raw.ToString() &&
         conditional.GetProperty("effective").GetString() == consumerKeys.Count.ToString());
-    return new { exhaustiveStates = states, raw, effective = consumerKeys.Count, witnessesReplayed, rowsReplayed };
+    var expansion02 = evidence.RootElement.TryGetProperty("expansion02", out var expansion)
+        ? CheckExpansion(expansion.GetProperty("subspace")) : null;
+    return new { exhaustiveStates = states, raw, effective = consumerKeys.Count, witnessesReplayed, rowsReplayed, expansion02 };
+}
+
+object CheckExpansion(JsonElement subspace)
+{
+    string[] sceneFields = ["sceneLighting", "coastalWeather", "beachProps"];
+    var beach = Select(("background", "exp2-beach-white"), ("sceneLighting", "exp2-light-golden"),
+        ("coastalWeather", "exp2-weather-breeze"));
+    engine.Normalize("beachProps", new[] { "exp2-prop-parasol" }, beach);
+    var used = new HashSet<string>();
+    _ = engine.Expand("{{background}}", beach, used);
+    Check("the coastal background reaches all three expanded fields", sceneFields.All(used.Contains));
+    beach.Values["background"] = "exp2-pool-infinity";
+    used.Clear();
+    _ = engine.Expand("{{background}}", beach, used);
+    Check("the pool background reaches scene lighting only", used.Contains("sceneLighting") &&
+        !used.Contains("coastalWeather") && !used.Contains("beachProps"));
+    beach.Values["background"] = catalog.Vars["background"].Options.First(o => !o.Id.StartsWith("exp2-")).Id;
+    used.Clear();
+    _ = engine.Expand("{{background}}", beach, used);
+    Check("a legacy background does not pick up new fields", !sceneFields.Any(used.Contains));
+    var neutral = Select(("sceneLighting", "exp2-light-none"), ("coastalWeather", "exp2-weather-none"));
+    engine.Normalize("beachProps", Array.Empty<string>(), neutral);
+    Check("new neutral choices emit no standalone text", sceneFields.All(field => engine.OptionText(field, neutral).Length == 0));
+    Check("the core import preserves both board choices independently of the picker",
+        engine.Normalize("beachProps", new[] { "exp2-prop-board", "exp2-prop-paddleboard" }, beach) &&
+        beach.Lists["beachProps"].Count == 2);
+    var preset = Select(("outfit.mode", "dress"));
+    using var builder = JsonDocument.Parse("\"exp2-bikini-builder\"");
+    Check("applying the outfit default through core retains its ready alias",
+        engine.ApplyDefault("outfit", builder.RootElement, preset) && outfits.Mode(preset).Id == "ready" &&
+        outfits.PieceIn("full", preset).Id == "exp2-bikini-builder");
+    var separate = Select(("outfit.mode", "pieces"), ("outfit.top", "exp2-swim-top"),
+        ("outfit.bottom", "exp2-swim-bottom"), ("outfit.underTop", "softbra"), ("outfit.underBottom", "briefs"));
+    Check("core coverage suppresses both underwear slots and retains their stored values",
+        !Slots(separate).Intersect(new[] { "underTop", "underBottom" }).Any() &&
+        separate.Values["outfit.underTop"] == "softbra" && separate.Values["outfit.underBottom"] == "briefs");
+    var roundTrip = separate.ToJson();
+    var restored = Selection.FromJson(JsonSerializer.SerializeToElement(roundTrip), engine);
+    Check("expanded piece selectors survive the core selection round-trip",
+        restored.Values["outfit.top"] == "exp2-swim-top" && restored.Values["outfit.bottom"] == "exp2-swim-bottom");
+
+    string[] fields = ["exp2SwimTopCut", "exp2SwimBottomCut", "exp2SwimFinish"];
+    var effective = new HashSet<string>();
+    var raw = 0;
+    foreach (var full in new[] { "exp2-bikini-classic", "exp2-bikini-builder" })
+    foreach (var top in new[] { "exp2-triangle", "exp2-halter" })
+    foreach (var bottom in new[] { "exp2-mid-rise", "exp2-high-waist" })
+    foreach (var finish in new[] { "exp2-matte", "exp2-ribbed" })
+    {
+        string[] propertyValues = [top, bottom, finish];
+        var draw = Select(("outfit.mode", "ready"), ("outfit.full", full), ("outfit.legs", "thighhigh"), ("outfit.feet", "loafers"));
+        for (var i = 0; i < fields.Length; ++i) draw.Values["outfit.full." + fields[i]] = propertyValues[i];
+        var visible = outfits.State(draw);
+        if (visible.Any(row => row.Slot.Id is "legs" or "feet")) throw new InvalidOperationException("Core coverage mismatch");
+        var props = visible.Single(row => row.Slot.Id == "full").Props;
+        var evaluated = fields.Select(field => props.SingleOrDefault(prop => prop.Key == field))
+            .Select(prop => prop is null ? "" : outfits.PropValue("full", prop, draw)).ToArray();
+        if (evaluated.Where((value, i) => value.Length > 0 && value != propertyValues[i]).Any()) continue;
+        ++raw;
+        effective.Add(full + "|" + string.Join("|", evaluated));
+    }
+    var projected = new HashSet<string>();
+    foreach (var witness in subspace.GetProperty("witnesses").EnumerateArray())
+    {
+        static string Key(string id) => id[(id.LastIndexOf(':') + 1)..];
+        var values = witness.EnumerateArray().Where(row => row.GetProperty("use").GetString() == "effective")
+            .ToDictionary(row => Key(row.GetProperty("axis").GetString()!), row => Key(row.GetProperty("id").GetString()!));
+        projected.Add(values["full"] + "|" + string.Join("|", fields.Select(field => values.GetValueOrDefault(field, ""))));
+    }
+    Check("the expansion property subspace matches exhaustive real core coverage and effective choices",
+        projected.SetEquals(effective) && raw.ToString() == subspace.GetProperty("raw").GetString() &&
+        effective.Count.ToString() == subspace.GetProperty("effective").GetString());
+    var profileCompositionCompared = typeof(Piece).GetProperty("ModestyProfile") is not null;
+    if (profileCompositionCompared)
+    {
+        using var definitions = JsonDocument.Parse(outfitJson);
+        var profiles = definitions.RootElement.GetProperty("modesty");
+        string Profile(string key) => profiles.GetProperty(key).GetString()!;
+        string Instructions(Selection selection) => outfits.Text("outfitModesty", selection);
+        Check("the ready profile takes precedence over the legacy blanket",
+            Instructions(Select(("outfit.mode", "ready"), ("outfit.full", "exp2-bikini-classic")))
+                .Contains(Profile("swimwear"), StringComparison.Ordinal) &&
+            !Instructions(Select(("outfit.mode", "ready"), ("outfit.full", "exp2-bikini-classic")))
+                .Contains(Profile("default"), StringComparison.Ordinal));
+        var mixed = Select(("outfit.mode", "pieces"), ("outfit.top", "exp2-fashion-bustier"),
+            ("outfit.bottom", "exp2-linen-shorts"), ("outfit.full", "exp2-bikini-classic"));
+        var instructions = Instructions(mixed);
+        Check("mixed base garment profiles stay scoped and the inactive full profile does not leak",
+            instructions.Contains(outfits.Slots["top"].Name + ". " + Profile("intimate-fashion"), StringComparison.Ordinal) &&
+            instructions.Contains(outfits.Slots["bottom"].Name + ". " + Profile("resort"), StringComparison.Ordinal) &&
+            !instructions.Contains(Profile("swimwear"), StringComparison.Ordinal));
+        Check("legacy default and relaxed garment instructions remain unchanged",
+            Instructions(Select(("outfit.mode", "ready"), ("outfit.full", "cardigan"))) == Profile("default") &&
+            Instructions(Select(("outfit.mode", "ready"), ("outfit.full", "camijamas"))) == Profile("relaxed"));
+    }
+    return new { raw, effective = effective.Count, coverageAndPropertiesCompared = true,
+        profileCompositionCompared };
 }

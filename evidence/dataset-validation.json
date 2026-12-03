@@ -1,65 +1,65 @@
 {
   "status": "passed",
-  "vertices": 5122,
-  "edges": 8708,
-  "structuralEdges": 5121,
-  "declaredReferenceEdges": 1522,
-  "derivedReferenceEdges": 2065,
-  "coOccurrenceEdges": 752,
+  "vertices": 6880,
+  "edges": 12710,
+  "structuralEdges": 6879,
+  "declaredReferenceEdges": 2228,
+  "derivedReferenceEdges": 3603,
+  "coOccurrenceEdges": 1631,
   "edgeTypes": {
     "allows-value": 176,
-    "co-occurrence": 752,
-    "contains": 5121,
-    "covers-slot": 42,
-    "default": 107,
-    "exposes-slot": 128,
+    "co-occurrence": 1631,
+    "contains": 6879,
+    "covers-slot": 126,
+    "default": 115,
+    "exposes-slot": 150,
     "includes-slot": 28,
     "main-slot": 6,
-    "member-of": 110,
-    "piece-template-property": 766,
-    "prefab-default": 840,
-    "removes-property": 36,
+    "member-of": 149,
+    "piece-template-property": 954,
+    "prefab-default": 1594,
+    "removes-property": 44,
     "requires-theme": 14,
-    "selects-modesty": 68,
-    "template-condition": 68,
-    "template-input": 286,
+    "selects-modesty": 146,
+    "template-condition": 76,
+    "template-input": 442,
     "uses-list": 12,
-    "uses-property": 148
+    "uses-property": 168
   },
   "vertexKinds": {
-    "category": 15,
+    "category": 19,
     "domain": 3,
-    "parameter": 68,
-    "property": 4051,
+    "parameter": 77,
+    "property": 5510,
     "root": 1,
     "subdomain": 14,
-    "value": 970
+    "value": 1256
   },
-  "dimensions": 70,
-  "enumeratedCardinalitySum": 929,
-  "maxDimensionCardinality": 68,
+  "dimensions": 79,
+  "enumeratedCardinalitySum": 1169,
+  "maxDimensionCardinality": 104,
   "maximumDepth": 9,
   "sources": {
     "catalog": {
-      "vertices": 2365,
+      "vertices": 2940,
       "roundTrip": true,
-      "sha256": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
-      "bytes": 68440
+      "sha256": "90a6600153420bf00cd8b0c524744c2068a683c351c615947385b37668db7b8d",
+      "bytes": 117523
     },
     "outfits": {
-      "vertices": 1846,
+      "vertices": 2396,
       "roundTrip": true,
-      "sha256": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
-      "bytes": 46122
+      "sha256": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "bytes": 91301
     },
     "prefabs": {
-      "vertices": 910,
+      "vertices": 1543,
       "roundTrip": true,
-      "sha256": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03",
-      "bytes": 28830
+      "sha256": "5dfaf8ddd373ec837a3b67fc1dbe265cebe70b13b456a19e4e3254414299538a",
+      "bytes": 63101
     }
   },
   "ambiguousReferences": [],
   "unresolvedReferences": [],
-  "datasetSha256": "207d9c277ffff9d6fe2c97fee62c0dda8b56a02375f80fcd04952ce79a4331d7"
+  "datasetSha256": "dbae0acb59fcb24f683e9098879d47397ca5dc6530eae6455f3d922de3145678"
 }

@@ -50,6 +50,16 @@ struct ChangedOption {
     OptionState state;
 };
 
+struct GarmentProfile {
+    Vertex slot, piece, declaration, profile;
+};
+
+struct OutfitProfiles {
+    std::vector<GarmentProfile> garments;
+    std::optional<Vertex> legacy;
+    bool complete = false;
+};
+
 // Graph vertices resolve canonical IDs. A property uses the same axis and option
 // IDs across consumers, with the slot ID supplying the independent selection scope.
 class ConstraintSession {
@@ -74,6 +84,7 @@ public:
     std::optional<bool> ModeIncludes(Vertex mode, std::size_t domain) const;
     OptionState PieceOffer(std::size_t domain, Vertex piece, Vertex theme) const;
     bool HasUnmodeledFallback(Vertex mode) const;
+    OutfitProfiles Profiles() const;
 
 private:
     struct Model;

@@ -565,6 +565,34 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
         identity["configurationSearch"] = {{"status", "SAT"}, {"includedScope", graph.At(full).id},
             {"witnessVertex", graph.At(idol).id}, {"states", searchReport->states},
             {"elapsedMs", searchReport->elapsedMs}, {"cameraStable", true}, {"draftPreserved", true}};
+        const auto builder = id("outfits#/k:slots/k:full/k:pieces/id:exp2-bikini-builder");
+        const auto declaration = id("outfits#/k:slots/k:full/k:pieces/id:exp2-bikini-builder/k:modestyProfile");
+        const auto lighting = id("catalog#/k:vars/k:sceneLighting");
+        const auto golden = id("catalog#/k:vars/k:sceneLighting/k:options/id:exp2-light-golden");
+        click({ActionKind::SearchPanel});
+        rulesSelect(full, idolPiece);
+        click({ActionKind::RuleToggle, builder});
+        click({ActionKind::RuleSource, declaration});
+        if (browser.View().node != declaration || camera.Pose() != initialDraftPose)
+            throw std::runtime_error("Expansion profile declaration did not open at a stable camera pose");
+        click({ActionKind::RulePanel});
+        rulesSelect(lighting, golden);
+        const auto expansionRevision = partial.Revision();
+        click({ActionKind::SearchPanel});
+        click({ActionKind::SearchRun, static_cast<std::size_t>(SearchMode::Find)});
+        while (search.Report() && search.Report()->stop == SearchStop::Running) search.Advance();
+        const auto* expansion = search.Report();
+        if (!expansion || expansion->status != SearchStatus::Sat ||
+            !std::ranges::any_of(expansion->witnesses.front().raw, [&](const auto& row) {
+                return row.choice.value == golden && row.locked && row.use == ValueUse::Effective;
+            }))
+            throw std::runtime_error("Expansion search missed the graph's locked scene-lighting value");
+        click({ActionKind::Select, golden});
+        if (browser.View().node != golden || camera.Pose() != initialDraftPose || partial.Revision() != expansionRevision)
+            throw std::runtime_error("Expansion witness navigation changed the draft or camera");
+        identity["expansion02"] = {{"status", "SAT"}, {"profileDeclaration", graph.At(declaration).id},
+            {"witnessVertex", graph.At(golden).id}, {"states", expansion->states},
+            {"cameraStable", true}, {"draftPreserved", true}};
         activeSearch = nullptr;
         activeConstraints = nullptr;
         activeEditor = nullptr;

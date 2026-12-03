@@ -8,366 +8,2969 @@
     "legs: the piece shows the legs, so the Meias slot is offered. covers: slots this piece already takes care of (a ready outfit with shoes covers feet).",
     "theme: the piece is offered only while that Estilo is picked.",
     "Text inside pieces has no commas when it goes into a list (pieces, dress, legs, feet); full outfits may have commas.",
-    "Outfits are intended to feel cozy and non-sensual, including relaxed homewear.",
+    "Legacy pieces retain their existing modesty.default or modesty.relaxed safeguards. New base garments may declare modestyProfile; that profile permits the selected garment cut without deciding pose, expression or sensual intent. New profiles require explicit consumer support and must not be combined with contradictory blanket restrictions from the legacy profiles.",
     "relaxed: an at-home piece (a little midriff, a tank top, thin straps); while one is worn, {{outfitModesty}} is modesty.relaxed instead of modesty.default.",
     "In pieces mode, optional undergarments are described as layers under the selected clothing."
   ],
-
   "modesty": {
     "default": "Modest, non-revealing clothing: no cleavage, no bare shoulders, no emphasis on the body.",
-    "relaxed": "Relaxed, comfortable homewear in soft opaque fabric: cozy and not sensual, no cleavage, no emphasis on the body."
+    "relaxed": "Relaxed, comfortable homewear in soft opaque fabric: cozy and not sensual, no cleavage, no emphasis on the body.",
+    "swimwear": "Adult swimwear styling with exposed shoulders and legs and the midriff or back when the selected cut calls for it. Keep all swimwear panels fully lined and opaque with secure standard bust and pelvic coverage. Use the selected garment design without converting it into a fully covered casual outfit.",
+    "evening": "Adult evening-fashion styling. Allow the shoulders and back and neckline or leg exposure explicitly described by the selected garment. Keep the garment opaque or fully lined with secure bust and pelvic coverage. Preserve its intended cut and fit.",
+    "resort": "Adult resort and summer-fashion styling. Bare shoulders and a cropped midriff or exposed legs are allowed when specified by the selected garment. Keep opaque clothing and secure bust and pelvic coverage.",
+    "intimate-fashion": "Adult intimate-apparel styling for the actual selected garments. Preserve each selected garment's stated cut and material and fit with opaque or fully lined coverage. Respect the selected upper and lower garment combination; do not substitute or invent a matching set. Clothing choice does not override the chosen pose or expression or mood. No nudity or sexual activity."
   },
-
   "props": {
-    "color": { "label": "Cor", "name": "color", "list": "colors", "default": "cream" },
-    "pattern": { "label": "Estampa", "name": "pattern", "list": "patterns", "default": "none" },
-    "main": { "label": "Cor principal", "name": "main color", "list": "colors", "default": "beige" },
-    "accent": { "label": "Cor de destaque", "name": "accent color", "list": "colors", "default": "@accentColor" },
-    "sleeves": { "label": "Mangas", "name": "sleeves", "default": "half", "options": [
-      {"id": "half", "pt": "Cobrindo metade das mãos", "en": "long sleeves covering half of her hands"},
-      {"id": "paws", "pt": "Cobrindo as mãos inteiras", "en": "long sleeves that fully cover her hands like little paws"},
-      {"id": "rolled", "pt": "Arregaçadas até o cotovelo", "en": "the sleeves pushed up to her elbows"}
-    ] },
-    "hood": { "label": "Capuz", "name": "hood", "default": "down", "options": [
-      {"id": "down", "pt": "Abaixado (orelhinhas aparecendo)", "en": "the hood down showing its little cat-ear details"},
-      {"id": "up", "pt": "Na cabeça, orelhas pelos furos", "en": "the hood up over her head[cat: and her own cat ears poking out through two openings]"}
-    ] },
-    "neckwear": { "label": "Na gola", "name": "neckwear", "default": "ribbon", "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "ribbon", "pt": "Lacinho", "en": "a small {{accentColor}} ribbon at the collar"},
-      {"id": "tie", "pt": "Gravata solta", "en": "a loose {{accentColor}} necktie"},
-      {"id": "bowtie", "pt": "Gravata-borboleta", "en": "a small {{accentColor}} bow tie"},
-      {"id": "neckerchief", "pt": "Lenço de marinheiro", "en": "a {{accentColor}} neckerchief tied at the collar"}
-    ] },
-    "skirtLength": { "label": "Comprimento da saia", "name": "skirt length", "default": "knee", "options": [
-      {"id": "knee", "pt": "No joelho", "en": "knee-length"},
-      {"id": "midi", "pt": "Meio da canela", "en": "mid-calf"},
-      {"id": "long", "pt": "Longa, no tornozelo", "en": "long ankle-length"}
-    ] },
-    "fit": { "label": "Caimento", "name": "fit", "default": "relaxed", "options": [
-      {"id": "relaxed", "pt": "Soltinho", "en": "relaxed"},
-      {"id": "oversized", "pt": "Oversized", "en": "oversized"},
-      {"id": "boxy", "pt": "Reto (boxy)", "en": "boxy"},
-      {"id": "flowy", "pt": "Fluido", "en": "flowy"},
-      {"id": "tailored", "pt": "Bem cortado", "en": "neatly tailored"}
-    ] },
-    "fabric": { "label": "Tecido", "name": "fabric", "default": "cotton", "options": [
-      {"id": "cotton", "pt": "Algodão", "en": "cotton"},
-      {"id": "jersey", "pt": "Malha", "en": "jersey"},
-      {"id": "linen", "pt": "Linho", "en": "linen"},
-      {"id": "crepe", "pt": "Crepe", "en": "crepe"},
-      {"id": "flannel", "pt": "Flanela", "en": "flannel"},
-      {"id": "corduroy", "pt": "Veludo cotelê", "en": "corduroy"},
-      {"id": "denim", "pt": "Jeans", "en": "denim"},
-      {"id": "wool", "pt": "Lã", "en": "wool"},
-      {"id": "tweed", "pt": "Tweed", "en": "tweed"},
-      {"id": "velvet", "pt": "Veludo", "en": "velvet"},
-      {"id": "knit", "pt": "Tricô fino", "en": "fine-knit"},
-      {"id": "cableknit", "pt": "Tricô de tranças", "en": "chunky cable-knit"},
-      {"id": "mohair", "pt": "Tricô felpudo (mohair)", "en": "fluffy mohair-blend"},
-      {"id": "fleece", "pt": "Fleece", "en": "fleece"},
-      {"id": "quilted", "pt": "Matelassê", "en": "quilted"},
-      {"id": "canvas", "pt": "Lona", "en": "canvas"}
-    ] },
-    "neckline": { "label": "Gola", "name": "neckline", "default": "crew", "options": [
-      {"id": "crew", "pt": "Redonda", "en": "a crew neckline"},
-      {"id": "high", "pt": "Alta e arredondada", "en": "a high rounded neckline"},
-      {"id": "mock", "pt": "Rolê baixa", "en": "a mock-neck collar"},
-      {"id": "turtle", "pt": "Rolê alta", "en": "a turtleneck collar"},
-      {"id": "peterpan", "pt": "Peter Pan (redondinha)", "en": "a rounded Peter Pan collar"},
-      {"id": "sailor", "pt": "Marinheiro", "en": "a wide sailor collar"},
-      {"id": "ruffle", "pt": "Babado alto", "en": "a ruffled high collar"},
-      {"id": "bow", "pt": "Com laço", "en": "a soft bow tied at the high collar"},
-      {"id": "shirt", "pt": "De camisa", "en": "a buttoned shirt collar"}
-    ] },
-    "sleeve": { "label": "Mangas", "name": "sleeves", "default": "long", "options": [
-      {"id": "long", "pt": "Longas", "en": "long sleeves"},
-      {"id": "puff", "pt": "Longas bufantes", "en": "long puffed sleeves"},
-      {"id": "bishop", "pt": "Bispo (largas no punho)", "en": "billowy bishop sleeves"},
-      {"id": "bell", "pt": "Boca de sino", "en": "flared bell sleeves"},
-      {"id": "threequarter", "pt": "Três-quartos", "en": "three-quarter sleeves"},
-      {"id": "short", "pt": "Curtas", "en": "short sleeves"},
-      {"id": "shortpuff", "pt": "Curtas bufantes", "en": "short puffed sleeves"}
-    ] },
-    "trim": { "label": "Acabamento", "name": "trim", "default": "none", "options": [
-      {"id": "none", "pt": "Nenhum", "en": ""},
-      {"id": "lace", "pt": "Renda nas bordas", "en": "trimmed with delicate lace"},
-      {"id": "ruffles", "pt": "Babadinhos", "en": "finished with small ruffles"},
-      {"id": "piping", "pt": "Viés na cor de destaque", "en": "edged with {{accentColor}} piping"},
-      {"id": "embroidery", "pt": "Florzinhas bordadas", "en": "decorated with small embroidered flowers"},
-      {"id": "scallop", "pt": "Borda ondulada (festonê)", "en": "with scalloped edges"},
-      {"id": "buttons", "pt": "Botõezinhos de pérola", "en": "with a row of small pearl buttons"},
-      {"id": "bow", "pt": "Lacinho", "en": "with a small {{accentColor}} bow"}
-    ] },
-    "skirtShape": { "label": "Modelo", "name": "skirt shape", "default": "pleated", "options": [
-      {"id": "pleated", "pt": "Plissada", "en": "pleated"},
-      {"id": "aline", "pt": "Evasê", "en": "A-line"},
-      {"id": "circle", "pt": "Godê rodada", "en": "full circle"},
-      {"id": "tiered", "pt": "Em camadas", "en": "tiered"},
-      {"id": "gathered", "pt": "Franzida", "en": "softly gathered"},
-      {"id": "wrap", "pt": "Envelope", "en": "wrap-style"},
-      {"id": "button", "pt": "Abotoada na frente", "en": "button-front"}
-    ] },
-    "dressShape": { "label": "Modelo", "name": "dress shape", "default": "aline", "options": [
-      {"id": "aline", "pt": "Evasê", "en": "A-line"},
-      {"id": "smock", "pt": "Bata soltinha", "en": "loose smock"},
-      {"id": "empire", "pt": "Cintura alta (império)", "en": "empire-waist"},
-      {"id": "tiered", "pt": "Em camadas", "en": "tiered"},
-      {"id": "shirt", "pt": "Chemise", "en": "button-up shirt"}
-    ] },
-    "pantsCut": { "label": "Modelo", "name": "cut", "default": "straight", "options": [
-      {"id": "straight", "pt": "Reta", "en": "straight-leg"},
-      {"id": "wide", "pt": "Pantalona", "en": "wide-leg"},
-      {"id": "tapered", "pt": "Afunilada", "en": "relaxed tapered"},
-      {"id": "pleated", "pt": "Com pregas na frente", "en": "pleated-front"},
-      {"id": "paperbag", "pt": "Clochard (cintura franzida)", "en": "paperbag-waist"}
-    ] },
-    "pantsLength": { "label": "Comprimento", "name": "length", "default": "full", "options": [
-      {"id": "full", "pt": "Até o pé", "en": "full-length"},
-      {"id": "ankle", "pt": "No tornozelo", "en": "ankle-length"},
-      {"id": "cropped", "pt": "Abaixo do joelho", "en": "cropped below-the-knee"}
-    ] }
+    "color": {
+      "label": "Cor",
+      "name": "color",
+      "list": "colors",
+      "default": "cream"
+    },
+    "pattern": {
+      "label": "Estampa",
+      "name": "pattern",
+      "list": "patterns",
+      "default": "none"
+    },
+    "main": {
+      "label": "Cor principal",
+      "name": "main color",
+      "list": "colors",
+      "default": "beige"
+    },
+    "accent": {
+      "label": "Cor de destaque",
+      "name": "accent color",
+      "list": "colors",
+      "default": "@accentColor"
+    },
+    "sleeves": {
+      "label": "Mangas",
+      "name": "sleeves",
+      "default": "half",
+      "options": [
+        {
+          "id": "half",
+          "pt": "Cobrindo metade das mãos",
+          "en": "long sleeves covering half of her hands"
+        },
+        {
+          "id": "paws",
+          "pt": "Cobrindo as mãos inteiras",
+          "en": "long sleeves that fully cover her hands like little paws"
+        },
+        {
+          "id": "rolled",
+          "pt": "Arregaçadas até o cotovelo",
+          "en": "the sleeves pushed up to her elbows"
+        }
+      ]
+    },
+    "hood": {
+      "label": "Capuz",
+      "name": "hood",
+      "default": "down",
+      "options": [
+        {
+          "id": "down",
+          "pt": "Abaixado (orelhinhas aparecendo)",
+          "en": "the hood down showing its little cat-ear details"
+        },
+        {
+          "id": "up",
+          "pt": "Na cabeça, orelhas pelos furos",
+          "en": "the hood up over her head[cat: and her own cat ears poking out through two openings]"
+        }
+      ]
+    },
+    "neckwear": {
+      "label": "Na gola",
+      "name": "neckwear",
+      "default": "ribbon",
+      "options": [
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "ribbon",
+          "pt": "Lacinho",
+          "en": "a small {{accentColor}} ribbon at the collar"
+        },
+        {
+          "id": "tie",
+          "pt": "Gravata solta",
+          "en": "a loose {{accentColor}} necktie"
+        },
+        {
+          "id": "bowtie",
+          "pt": "Gravata-borboleta",
+          "en": "a small {{accentColor}} bow tie"
+        },
+        {
+          "id": "neckerchief",
+          "pt": "Lenço de marinheiro",
+          "en": "a {{accentColor}} neckerchief tied at the collar"
+        }
+      ]
+    },
+    "skirtLength": {
+      "label": "Comprimento da saia",
+      "name": "skirt length",
+      "default": "knee",
+      "options": [
+        {
+          "id": "knee",
+          "pt": "No joelho",
+          "en": "knee-length"
+        },
+        {
+          "id": "midi",
+          "pt": "Meio da canela",
+          "en": "mid-calf"
+        },
+        {
+          "id": "long",
+          "pt": "Longa, no tornozelo",
+          "en": "long ankle-length"
+        }
+      ]
+    },
+    "fit": {
+      "label": "Caimento",
+      "name": "fit",
+      "default": "relaxed",
+      "options": [
+        {
+          "id": "relaxed",
+          "pt": "Soltinho",
+          "en": "relaxed"
+        },
+        {
+          "id": "oversized",
+          "pt": "Oversized",
+          "en": "oversized"
+        },
+        {
+          "id": "boxy",
+          "pt": "Reto (boxy)",
+          "en": "boxy"
+        },
+        {
+          "id": "flowy",
+          "pt": "Fluido",
+          "en": "flowy"
+        },
+        {
+          "id": "tailored",
+          "pt": "Bem cortado",
+          "en": "neatly tailored"
+        }
+      ]
+    },
+    "fabric": {
+      "label": "Tecido",
+      "name": "fabric",
+      "default": "cotton",
+      "options": [
+        {
+          "id": "cotton",
+          "pt": "Algodão",
+          "en": "cotton"
+        },
+        {
+          "id": "jersey",
+          "pt": "Malha",
+          "en": "jersey"
+        },
+        {
+          "id": "linen",
+          "pt": "Linho",
+          "en": "linen"
+        },
+        {
+          "id": "crepe",
+          "pt": "Crepe",
+          "en": "crepe"
+        },
+        {
+          "id": "flannel",
+          "pt": "Flanela",
+          "en": "flannel"
+        },
+        {
+          "id": "corduroy",
+          "pt": "Veludo cotelê",
+          "en": "corduroy"
+        },
+        {
+          "id": "denim",
+          "pt": "Jeans",
+          "en": "denim"
+        },
+        {
+          "id": "wool",
+          "pt": "Lã",
+          "en": "wool"
+        },
+        {
+          "id": "tweed",
+          "pt": "Tweed",
+          "en": "tweed"
+        },
+        {
+          "id": "velvet",
+          "pt": "Veludo",
+          "en": "velvet"
+        },
+        {
+          "id": "knit",
+          "pt": "Tricô fino",
+          "en": "fine-knit"
+        },
+        {
+          "id": "cableknit",
+          "pt": "Tricô de tranças",
+          "en": "chunky cable-knit"
+        },
+        {
+          "id": "mohair",
+          "pt": "Tricô felpudo (mohair)",
+          "en": "fluffy mohair-blend"
+        },
+        {
+          "id": "fleece",
+          "pt": "Fleece",
+          "en": "fleece"
+        },
+        {
+          "id": "quilted",
+          "pt": "Matelassê",
+          "en": "quilted"
+        },
+        {
+          "id": "canvas",
+          "pt": "Lona",
+          "en": "canvas"
+        }
+      ]
+    },
+    "neckline": {
+      "label": "Gola",
+      "name": "neckline",
+      "default": "crew",
+      "options": [
+        {
+          "id": "crew",
+          "pt": "Redonda",
+          "en": "a crew neckline"
+        },
+        {
+          "id": "high",
+          "pt": "Alta e arredondada",
+          "en": "a high rounded neckline"
+        },
+        {
+          "id": "mock",
+          "pt": "Rolê baixa",
+          "en": "a mock-neck collar"
+        },
+        {
+          "id": "turtle",
+          "pt": "Rolê alta",
+          "en": "a turtleneck collar"
+        },
+        {
+          "id": "peterpan",
+          "pt": "Peter Pan (redondinha)",
+          "en": "a rounded Peter Pan collar"
+        },
+        {
+          "id": "sailor",
+          "pt": "Marinheiro",
+          "en": "a wide sailor collar"
+        },
+        {
+          "id": "ruffle",
+          "pt": "Babado alto",
+          "en": "a ruffled high collar"
+        },
+        {
+          "id": "bow",
+          "pt": "Com laço",
+          "en": "a soft bow tied at the high collar"
+        },
+        {
+          "id": "shirt",
+          "pt": "De camisa",
+          "en": "a buttoned shirt collar"
+        }
+      ]
+    },
+    "sleeve": {
+      "label": "Mangas",
+      "name": "sleeves",
+      "default": "long",
+      "options": [
+        {
+          "id": "long",
+          "pt": "Longas",
+          "en": "long sleeves"
+        },
+        {
+          "id": "puff",
+          "pt": "Longas bufantes",
+          "en": "long puffed sleeves"
+        },
+        {
+          "id": "bishop",
+          "pt": "Bispo (largas no punho)",
+          "en": "billowy bishop sleeves"
+        },
+        {
+          "id": "bell",
+          "pt": "Boca de sino",
+          "en": "flared bell sleeves"
+        },
+        {
+          "id": "threequarter",
+          "pt": "Três-quartos",
+          "en": "three-quarter sleeves"
+        },
+        {
+          "id": "short",
+          "pt": "Curtas",
+          "en": "short sleeves"
+        },
+        {
+          "id": "shortpuff",
+          "pt": "Curtas bufantes",
+          "en": "short puffed sleeves"
+        }
+      ]
+    },
+    "trim": {
+      "label": "Acabamento",
+      "name": "trim",
+      "default": "none",
+      "options": [
+        {
+          "id": "none",
+          "pt": "Nenhum",
+          "en": ""
+        },
+        {
+          "id": "lace",
+          "pt": "Renda nas bordas",
+          "en": "trimmed with delicate lace"
+        },
+        {
+          "id": "ruffles",
+          "pt": "Babadinhos",
+          "en": "finished with small ruffles"
+        },
+        {
+          "id": "piping",
+          "pt": "Viés na cor de destaque",
+          "en": "edged with {{accentColor}} piping"
+        },
+        {
+          "id": "embroidery",
+          "pt": "Florzinhas bordadas",
+          "en": "decorated with small embroidered flowers"
+        },
+        {
+          "id": "scallop",
+          "pt": "Borda ondulada (festonê)",
+          "en": "with scalloped edges"
+        },
+        {
+          "id": "buttons",
+          "pt": "Botõezinhos de pérola",
+          "en": "with a row of small pearl buttons"
+        },
+        {
+          "id": "bow",
+          "pt": "Lacinho",
+          "en": "with a small {{accentColor}} bow"
+        }
+      ]
+    },
+    "skirtShape": {
+      "label": "Modelo",
+      "name": "skirt shape",
+      "default": "pleated",
+      "options": [
+        {
+          "id": "pleated",
+          "pt": "Plissada",
+          "en": "pleated"
+        },
+        {
+          "id": "aline",
+          "pt": "Evasê",
+          "en": "A-line"
+        },
+        {
+          "id": "circle",
+          "pt": "Godê rodada",
+          "en": "full circle"
+        },
+        {
+          "id": "tiered",
+          "pt": "Em camadas",
+          "en": "tiered"
+        },
+        {
+          "id": "gathered",
+          "pt": "Franzida",
+          "en": "softly gathered"
+        },
+        {
+          "id": "wrap",
+          "pt": "Envelope",
+          "en": "wrap-style"
+        },
+        {
+          "id": "button",
+          "pt": "Abotoada na frente",
+          "en": "button-front"
+        }
+      ]
+    },
+    "dressShape": {
+      "label": "Modelo",
+      "name": "dress shape",
+      "default": "aline",
+      "options": [
+        {
+          "id": "aline",
+          "pt": "Evasê",
+          "en": "A-line"
+        },
+        {
+          "id": "smock",
+          "pt": "Bata soltinha",
+          "en": "loose smock"
+        },
+        {
+          "id": "empire",
+          "pt": "Cintura alta (império)",
+          "en": "empire-waist"
+        },
+        {
+          "id": "tiered",
+          "pt": "Em camadas",
+          "en": "tiered"
+        },
+        {
+          "id": "shirt",
+          "pt": "Chemise",
+          "en": "button-up shirt"
+        }
+      ]
+    },
+    "pantsCut": {
+      "label": "Modelo",
+      "name": "cut",
+      "default": "straight",
+      "options": [
+        {
+          "id": "straight",
+          "pt": "Reta",
+          "en": "straight-leg"
+        },
+        {
+          "id": "wide",
+          "pt": "Pantalona",
+          "en": "wide-leg"
+        },
+        {
+          "id": "tapered",
+          "pt": "Afunilada",
+          "en": "relaxed tapered"
+        },
+        {
+          "id": "pleated",
+          "pt": "Com pregas na frente",
+          "en": "pleated-front"
+        },
+        {
+          "id": "paperbag",
+          "pt": "Clochard (cintura franzida)",
+          "en": "paperbag-waist"
+        }
+      ]
+    },
+    "pantsLength": {
+      "label": "Comprimento",
+      "name": "length",
+      "default": "full",
+      "options": [
+        {
+          "id": "full",
+          "pt": "Até o pé",
+          "en": "full-length"
+        },
+        {
+          "id": "ankle",
+          "pt": "No tornozelo",
+          "en": "ankle-length"
+        },
+        {
+          "id": "cropped",
+          "pt": "Abaixo do joelho",
+          "en": "cropped below-the-knee"
+        }
+      ]
+    },
+    "exp2SwimTopCut": {
+      "label": "Modelo do top de banho",
+      "name": "swim top cut",
+      "default": "exp2-triangle",
+      "options": [
+        {
+          "id": "exp2-triangle",
+          "pt": "Triângulo clássico",
+          "en": "a classic triangle bikini top with adjustable straps"
+        },
+        {
+          "id": "exp2-halter",
+          "pt": "Frente única",
+          "en": "a supportive halter-neck bikini top"
+        },
+        {
+          "id": "exp2-bandeau",
+          "pt": "Tomara que caia estruturado",
+          "en": "a structured bandeau bikini top"
+        },
+        {
+          "id": "exp2-balconette",
+          "pt": "Balconette",
+          "en": "a structured balconette bikini top"
+        },
+        {
+          "id": "exp2-sport",
+          "pt": "Esportivo de gola arredondada",
+          "en": "a scoop-neck athletic bikini top"
+        },
+        {
+          "id": "exp2-one-shoulder",
+          "pt": "Um ombro só",
+          "en": "an asymmetric one-shoulder bikini top"
+        }
+      ]
+    },
+    "exp2SwimBottomCut": {
+      "label": "Modelo da parte de baixo de banho",
+      "name": "swim bottom cut",
+      "default": "exp2-mid-rise",
+      "options": [
+        {
+          "id": "exp2-high-waist",
+          "pt": "Cintura alta",
+          "en": "high-waisted bikini bottoms with full opaque coverage"
+        },
+        {
+          "id": "exp2-mid-rise",
+          "pt": "Cintura média",
+          "en": "mid-rise bikini bottoms with standard opaque coverage"
+        },
+        {
+          "id": "exp2-high-leg",
+          "pt": "Cavado com cobertura",
+          "en": "high-leg bikini bottoms with standard opaque front and rear coverage"
+        },
+        {
+          "id": "exp2-side-tie",
+          "pt": "Amarrações laterais",
+          "en": "side-tie bikini bottoms with standard opaque coverage"
+        },
+        {
+          "id": "exp2-swim-shorts",
+          "pt": "Short de banho",
+          "en": "fitted swim shorts with opaque coverage"
+        }
+      ]
+    },
+    "exp2SwimFinish": {
+      "label": "Textura do tecido de banho",
+      "name": "swim fabric finish",
+      "default": "exp2-matte",
+      "options": [
+        {
+          "id": "exp2-matte",
+          "pt": "Fosco",
+          "en": "smooth matte fully lined swim fabric"
+        },
+        {
+          "id": "exp2-satin-look",
+          "pt": "Brilho acetinado",
+          "en": "satin-finish fully lined swim fabric"
+        },
+        {
+          "id": "exp2-ribbed",
+          "pt": "Canelado",
+          "en": "ribbed fully lined swim fabric"
+        },
+        {
+          "id": "exp2-pique",
+          "pt": "Piquê",
+          "en": "textured pique fully lined swim fabric"
+        }
+      ]
+    },
+    "exp2EveningFabric": {
+      "label": "Tecido de noite",
+      "name": "evening fabric",
+      "default": "exp2-satin",
+      "options": [
+        {
+          "id": "exp2-satin",
+          "pt": "Cetim forrado",
+          "en": "opaque lined satin"
+        },
+        {
+          "id": "exp2-crepe",
+          "pt": "Crepe forrado",
+          "en": "opaque lined crepe"
+        },
+        {
+          "id": "exp2-velvet",
+          "pt": "Veludo",
+          "en": "soft opaque velvet"
+        },
+        {
+          "id": "exp2-lace",
+          "pt": "Renda com forro opaco",
+          "en": "lace with a full opaque lining"
+        },
+        {
+          "id": "exp2-georgette",
+          "pt": "Georgette com forro opaco",
+          "en": "georgette with a full opaque lining"
+        }
+      ]
+    },
+    "exp2EveningNeckline": {
+      "label": "Decote de noite",
+      "name": "evening neckline",
+      "default": "exp2-square",
+      "options": [
+        {
+          "id": "exp2-square",
+          "pt": "Quadrado",
+          "en": "a square neckline"
+        },
+        {
+          "id": "exp2-soft-v",
+          "pt": "V moderado",
+          "en": "a moderate V neckline with secure opaque coverage"
+        },
+        {
+          "id": "exp2-cowl",
+          "pt": "Degagê",
+          "en": "a softly draped cowl neckline"
+        },
+        {
+          "id": "exp2-halter",
+          "pt": "Frente única",
+          "en": "a halter neckline"
+        },
+        {
+          "id": "exp2-sweetheart",
+          "pt": "Coração",
+          "en": "a structured sweetheart neckline"
+        }
+      ]
+    },
+    "exp2EveningHem": {
+      "label": "Barra de noite",
+      "name": "evening hem",
+      "default": "exp2-midi",
+      "options": [
+        {
+          "id": "exp2-knee",
+          "pt": "No joelho",
+          "en": "a knee-length hem"
+        },
+        {
+          "id": "exp2-midi",
+          "pt": "Midi",
+          "en": "a mid-calf hem"
+        },
+        {
+          "id": "exp2-ankle",
+          "pt": "No tornozelo",
+          "en": "an ankle-length hem"
+        },
+        {
+          "id": "exp2-short",
+          "pt": "Curto de coquetel",
+          "en": "a mid-thigh cocktail hem"
+        },
+        {
+          "id": "exp2-asymmetric",
+          "pt": "Midi assimétrica",
+          "en": "an asymmetric midi hem"
+        }
+      ]
+    }
   },
-
   "modes": [
-    { "id": "ready", "pt": "Pronta", "slots": ["full", "legs", "feet"], "main": "full" },
-    { "id": "pieces", "pt": "Peças", "slots": ["underTop", "top", "outer", "underBottom", "bottom", "legs", "feet"], "main": "bottom" },
-    { "id": "dress", "pt": "Vestido", "slots": ["dress", "outer", "legs", "feet"], "main": "dress" }
+    {
+      "id": "ready",
+      "pt": "Pronta",
+      "slots": [
+        "full",
+        "legs",
+        "feet"
+      ],
+      "main": "full"
+    },
+    {
+      "id": "pieces",
+      "pt": "Peças",
+      "slots": [
+        "underTop",
+        "top",
+        "outer",
+        "underBottom",
+        "bottom",
+        "legs",
+        "feet"
+      ],
+      "main": "bottom"
+    },
+    {
+      "id": "dress",
+      "pt": "Vestido",
+      "slots": [
+        "dress",
+        "outer",
+        "legs",
+        "feet"
+      ],
+      "main": "dress"
+    }
   ],
-
-  "defaults": { "mode": "ready", "full": "cardigan", "dress": "sweaterdress", "underTop": "none", "underBottom": "none", "top": "oversizedsweater", "outer": "none", "bottom": "pleated", "legs": "thighhigh", "feet": "none" },
-
+  "defaults": {
+    "mode": "ready",
+    "full": "cardigan",
+    "dress": "sweaterdress",
+    "underTop": "none",
+    "underBottom": "none",
+    "top": "oversizedsweater",
+    "outer": "none",
+    "bottom": "pleated",
+    "legs": "thighhigh",
+    "feet": "none"
+  },
   "slots": {
-    "full": { "pt": "Roupa", "name": "outfit", "props": { "main": {}, "accent": {} }, "pieces": [
-      {"id": "cardigan", "pt": "Cardigã oversized + camiseta", "legs": true, "en": "an oversized, cozy {main} cardigan worn properly on both shoulders, with long sleeves covering half of her hands, over a loose {accent} t-shirt with a high neckline, polka-dot shorts"},
-      {"id": "hoodie", "pt": "Moletom oversized", "legs": true, "en": "an oversized {main} hoodie with cat-ear details on the hood, sleeves covering half of her hands, {accent} shorts"},
-      {"id": "wintercoat", "pt": "Casaco de inverno + cachecol", "legs": true, "en": "a long {main} wool coat with gold buttons over a dark dress with a subtle floral pattern, a long chunky {accent} knitted scarf"},
-      {"id": "turtleneck", "pt": "Gola alta + saia longa", "legs": true, "en": "a soft {main} turtleneck sweater tucked into a long pleated {accent} skirt"},
-      {"id": "sweaterdress", "pt": "Suéter-vestido oversized", "legs": true, "en": "an oversized {main} knit sweater dress worn properly on both shoulders, long sleeves covering her hands, a small {accent} ribbon at the collar"},
-      {"id": "sundress", "pt": "Vestido + cardigã leve", "en": "a {main} sundress with a high neckline under a light {accent} cardigan"},
-      {"id": "pajamas", "pt": "Pijama fofinho", "en": "cozy {main} pajamas with a {accent} cat-paw pattern, long sleeves and long pants"},
-      {"id": "gothic", "pt": "Gótico suave", "legs": true, "en": "a modest gothic-lolita style {main} dress with {accent} ribbons and lace trim, a high collar, long sleeves"},
-      {"id": "street", "pt": "Streetwear", "covers": ["feet"], "en": "an oversized {main} bomber jacket over a {accent} hoodie, cargo pants and chunky sneakers"},
-      {"id": "cafe", "pt": "Uniforme de café", "legs": true, "en": "a café waitress uniform: a long-sleeved {main} dress with a high collar, a frilly white apron with {accent} trim"},
-      {"id": "yukata", "pt": "Yukata", "en": "a {main} yukata with a {accent} floral pattern and a matching obi"},
-      {"id": "raincoat", "pt": "Capa de chuva", "covers": ["feet"], "en": "a glossy {main} raincoat with the hood down, a {accent} sweater underneath and rubber boots"},
-      {"id": "office", "pt": "Blusa + saia social", "legs": true, "en": "a {main} blouse with a soft bow at the collar, a high-waisted {accent} skirt"},
-      {"id": "sporty", "pt": "Esportivo", "covers": ["feet"], "en": "a zipped-up {main} track jacket, {accent} track pants and sneakers"},
-      {"id": "witch", "pt": "Bruxinha", "en": "a cute witch outfit: a long {main} dress, a short cape, and a wide-brim hat with a {accent} ribbon[cat: and openings for her cat ears]"},
-      {"id": "librarian", "pt": "Bibliotecária", "group": "Temas e ofícios", "legs": true, "en": "a long {main} knit cardigan worn properly on both shoulders over a cream blouse with a {accent} bow at the high collar, a mid-calf pleated skirt"},
-      {"id": "baker", "pt": "Confeiteira", "group": "Temas e ofícios", "en": "a {main} long-sleeved baker's jacket with a {accent} neckerchief, a frilly white apron and long trousers"},
-      {"id": "gardener", "pt": "Jardineira de horta", "group": "Temas e ofícios", "covers": ["feet"], "en": "loose {main} denim overalls over a {accent} gingham long-sleeved shirt, gardening gloves tucked in a pocket and rubber boots"},
-      {"id": "painter", "pt": "Pintora", "group": "Temas e ofícios", "en": "an oversized {main} painter's smock with a few paint smudges over a {accent} striped long-sleeved top and loose trousers"},
-      {"id": "detective", "pt": "Detetive", "group": "Temas e ofícios", "legs": true, "en": "a belted {main} trench coat over a {accent} turtleneck sweater and a knee-length plaid skirt"},
-      {"id": "shrine", "pt": "Santuário (miko)", "group": "Temas e ofícios", "en": "a traditional shrine maiden outfit: a white long-sleeved kimono top, loose {main} hakama trousers and a {accent} ribbon tying her hair"},
-      {"id": "explorer", "pt": "Exploradora", "group": "Temas e ofícios", "covers": ["feet"], "en": "a {main} field jacket with many pockets over a {accent} long-sleeved shirt, cargo trousers and sturdy hiking boots"},
-      {"id": "sailor", "pt": "Escola: uniforme marinheiro", "group": "Escola", "legs": true, "en": "a {main} sailor school uniform with long sleeves, a wide collar with two white stripes, a {accent} neckerchief and a knee-length pleated skirt"},
-      {"id": "blazer", "pt": "Escola: blazer + saia xadrez", "group": "Escola", "legs": true, "en": "a school uniform: a {main} blazer with an emblem on the chest over a white collared shirt with a {accent} ribbon tie, a knee-length plaid pleated skirt"},
-      {"id": "schoolvest", "pt": "Escola: colete + camisa", "group": "Escola", "legs": true, "en": "a school uniform: a {main} knit vest over a white short-sleeved collared shirt with a {accent} ribbon, a knee-length plaid pleated skirt"},
-      {"id": "schoolcardigan", "pt": "Escola: cardigã sobre a camisa", "group": "Escola", "legs": true, "en": "a school uniform: an oversized {main} cardigan worn properly on both shoulders, with sleeves covering half of her hands, over a white collared shirt with a {accent} ribbon, a knee-length plaid pleated skirt"},
-      {"id": "gym", "pt": "Escola: educação física", "group": "Escola", "en": "a school gym uniform: a zipped-up {main} track jacket with {accent} stripes down the sleeves and matching long track pants"},
-      {"id": "cropjamas", "pt": "Pijama cropped + shortinho", "group": "Em casa", "relaxed": true, "legs": true, "en": "a cozy {main} pajama set: a cropped short-sleeved top with {accent} piping that shows a little of her midriff and loose matching shorts that reach mid-thigh"},
-      {"id": "camijamas", "pt": "Pijama de alcinha", "group": "Em casa", "relaxed": true, "legs": true, "en": "a soft cotton {main} pajama set: a camisole top with thin straps and loose {accent} sleep shorts that reach mid-thigh"},
-      {"id": "cropsweats", "pt": "Moletom cropped + calça de moletom", "group": "Em casa", "relaxed": true, "en": "a cozy cropped {main} hoodie that shows a little of her midriff, with sleeves covering half of her hands, and high-waisted {accent} sweatpants"},
-      {"id": "tankjamas", "pt": "Regata + calça de pijama", "group": "Em casa", "relaxed": true, "en": "a loose {main} tank top and long {accent} pajama pants with a little star pattern"},
-      {"id": "nightie", "pt": "Camisola de alcinha", "group": "Em casa", "relaxed": true, "legs": true, "en": "a soft cotton {main} nightgown with thin straps that reaches her knees, with {accent} trim along the hem"},
-      {"id": "nightiesleeve", "pt": "Camisola de manguinha com babado", "group": "Em casa", "legs": true, "en": "a loose cotton {main} nightgown with puffed short sleeves, a rounded collar and a little {accent} ruffle at the hem that reaches her knees"},
-      {"id": "nightiecardigan", "pt": "Camisola + cardigã", "group": "Em casa", "legs": true, "en": "a soft cotton {main} nightgown that reaches her knees under a loose {accent} knit cardigan worn properly on both shoulders"},
-      {"id": "lounge", "pt": "Moletom largo + shortinho", "group": "Em casa", "legs": true, "en": "an oversized {main} sweatshirt worn properly on both shoulders, with sleeves covering half of her hands, over loose {accent} lounge shorts that reach mid-thigh"},
-      {"id": "theme-idol", "pt": "Roupa de palco (idol)", "theme": "idol", "legs": true, "en": "a frilly {main} idol stage outfit with a high collar, puffed short sleeves, {accent} ribbons and a knee-length tiered skirt"},
-      {"id": "theme-nerdy", "pt": "Cardigã e saia xadrez (nerd)", "theme": "nerdy", "legs": true, "en": "an oversized {main} cardigan worn properly on both shoulders over a white collared shirt with a {accent} ribbon, a knee-length plaid skirt"},
-      {"id": "theme-streamer", "pt": "Moletom de stream", "theme": "streamer", "legs": true, "en": "an oversized {main} hoodie with cat-ear details on the hood and sleeves covering half of her hands, and comfy {accent} shorts"},
-      {"id": "theme-gothic", "pt": "Vestido gótico fofo", "theme": "gothic", "legs": true, "props": { "accent": null }, "en": "a modest {main} gothic dress with black lace trim, a high collar, long sleeves and a knee-length layered skirt"},
-      {"id": "theme-magical", "pt": "Roupa de garota mágica", "theme": "magical", "legs": true, "en": "a modest magical girl outfit in {main} and {accent}: a dress with puffed sleeves, a big bow at the high collar and a knee-length layered skirt"},
-      {"id": "theme-sporty", "pt": "Agasalho esportivo", "theme": "sporty", "covers": ["feet"], "en": "a zipped-up {main} track jacket with {accent} stripes down the sleeves, matching long track pants and sneakers"},
-      {"id": "theme-pastel", "pt": "Moletom pastel + saia de tule", "theme": "pastel", "legs": true, "en": "an oversized pastel {main} hoodie with little cloud and star prints and a knee-length {accent} tulle skirt"}
-    ] },
-
-    "dress": { "pt": "Vestido", "name": "dress", "props": { "color": {}, "pattern": {} }, "pieces": [
-      {"id": "builddress", "group": "Montar por partes", "pt": "Vestido (montar)", "legs": true, "props": { "skirtLength": {}, "fabric": { "allow": ["cotton", "linen", "crepe", "jersey", "corduroy", "flannel", "velvet", "knit", "wool"] }, "dressShape": {}, "sleeve": {}, "neckline": { "default": "peterpan", "allow": ["crew", "high", "peterpan", "sailor", "ruffle", "bow", "shirt"] }, "trim": {} }, "en": "a {skirtLength} {color} {pattern} {fabric} {dressShape} dress with {sleeve} and {neckline} {trim}"},
-      {"id": "sweaterdress", "group": "Do dia a dia", "pt": "Suéter-vestido oversized", "legs": true, "props": { "sleeves": {} }, "en": "an oversized {color} {pattern} knit sweater dress worn properly on both shoulders with {sleeves}"},
-      {"id": "smock", "group": "Do dia a dia", "pt": "Vestido bata soltinho", "legs": true, "en": "a loose {color} {pattern} smock dress with long sleeves and a rounded collar"},
-      {"id": "pinafore", "group": "Do dia a dia", "pt": "Jardineira (pinafore) sobre blusa", "legs": true, "en": "a {color} {pattern} pinafore dress over a white long-sleeved blouse"},
-      {"id": "shirtdress", "group": "Do dia a dia", "pt": "Chemise com cinto", "legs": true, "en": "a {color} {pattern} button-up shirt dress with long sleeves and a soft belt"},
-      {"id": "summer", "group": "Do dia a dia", "pt": "Vestido de verão com mangas bufantes", "legs": true, "en": "a light {color} {pattern} summer dress with a high neckline and short puffed sleeves"},
-      {"id": "lolita", "group": "Do dia a dia", "pt": "Lolita suave", "legs": true, "en": "a modest lolita-style {color} {pattern} long-sleeved dress with lace trim and a high collar"},
-      {"id": "sailordress", "group": "Do dia a dia", "pt": "Vestido marinheiro", "legs": true, "en": "a {color} {pattern} sailor dress with a wide collar and long sleeves"},
-      {"id": "hoodiedress", "group": "Do dia a dia", "pt": "Moletom-vestido com orelhinhas", "legs": true, "props": { "hood": {}, "sleeves": {} }, "en": "an oversized {color} {pattern} hoodie dress with {hood} and {sleeves}"},
-      {"id": "apron", "group": "Do dia a dia", "pt": "Vestido avental (estilo café)", "legs": true, "en": "a long-sleeved {color} {pattern} dress with a high collar under a frilly white apron"},
-      {"id": "nightie", "group": "Em casa e pijamas", "pt": "Camisola de alcinha", "relaxed": true, "legs": true, "en": "a soft {color} {pattern} cotton nightgown with thin straps that reaches her knees"},
-      {"id": "nightiesleeve", "group": "Em casa e pijamas", "pt": "Camisola de manguinha", "legs": true, "en": "a loose {color} {pattern} cotton nightgown with short sleeves and a rounded collar that reaches her knees"},
-      {"id": "nightgown", "group": "Em casa e pijamas", "pt": "Camisola longa de dormir", "en": "a long loose {color} {pattern} nightgown with long sleeves and a rounded collar"},
-      {"id": "knitlong", "group": "Do dia a dia", "pt": "Vestido longo de tricô", "en": "a long {color} {pattern} knit dress with a high neckline and long sleeves"},
-      {"id": "tiered", "group": "Do dia a dia", "pt": "Vestido longo em camadas", "en": "a long tiered {color} {pattern} dress with long puffed sleeves and a rounded collar"}
-    ] },
-
-    "underTop": { "pt": "Sutiã", "name": "bra", "props": { "color": {}, "pattern": {} }, "pieces": [
-      {"id": "none", "pt": "Não especificar", "props": { "color": null, "pattern": null }, "en": ""},
-      {"id": "softbra", "pt": "Sutiã macio de algodão", "en": "a soft {color} {pattern} cotton bra under her top"},
-      {"id": "bralette", "pt": "Bralette confortável", "en": "a comfortable {color} {pattern} bralette under her top"},
-      {"id": "sportsbra", "pt": "Top esportivo", "en": "a soft {color} {pattern} sports bra under her top"},
-      {"id": "seamlessbra", "pt": "Sutiã sem costura", "en": "a seamless {color} {pattern} bra under her top"},
-      {"id": "lacebra", "pt": "Sutiã com detalhe de renda", "en": "a {color} {pattern} bra with delicate lace trim under her top"}
-    ] },
-
-    "underBottom": { "pt": "Calcinha", "name": "underwear", "props": { "color": {}, "pattern": {} }, "pieces": [
-      {"id": "none", "pt": "Não especificar", "props": { "color": null, "pattern": null }, "en": ""},
-      {"id": "briefs", "pt": "Calcinha de algodão", "en": "soft {color} {pattern} cotton briefs under her clothing"},
-      {"id": "boyshorts", "pt": "Calcinha shortinho", "en": "comfortable {color} {pattern} boyshort underwear under her clothing"},
-      {"id": "highwaist", "pt": "Calcinha de cintura alta", "en": "high-waisted {color} {pattern} briefs under her clothing"},
-      {"id": "seamless", "pt": "Calcinha sem costura", "en": "seamless {color} {pattern} underwear under her clothing"},
-      {"id": "lacebriefs", "pt": "Calcinha com detalhe de renda", "en": "{color} {pattern} briefs with delicate lace trim under her clothing"},
-      {"id": "lace", "pt": "Calcinha de renda", "en": "{color} {pattern} lace briefs under her clothing"},
-      {"id": "satin", "pt": "Calcinha de cetim", "en": "{color} {pattern} satin briefs under her clothing"},
-      {"id": "opaque", "pt": "Calcinha de tecido opaco", "en": "{color} {pattern} opaque briefs under her clothing"},
-      {"id": "ruffled", "pt": "Calcinha com babados", "en": "{color} {pattern} briefs with ruffled trim under her clothing"},
-      {"id": "bowfront", "pt": "Calcinha com laço na frente", "en": "{color} {pattern} briefs with a small bow at the front under her clothing"},
-      {"id": "bikinibriefs", "pt": "Calcinha de corte biquíni", "en": "{color} {pattern} bikini-cut briefs under her clothing"},
-      {"id": "fullbriefs", "pt": "Calcinha de cobertura ampla", "en": "{color} {pattern} full-coverage briefs under her clothing"},
-      {"id": "hipster", "pt": "Calcinha hipster", "en": "{color} {pattern} hipster briefs under her clothing"},
-      {"id": "cheeky", "pt": "Calcinha cheeky", "en": "{color} {pattern} cheeky-cut briefs under her clothing"},
-      {"id": "brazilian", "pt": "Calcinha de corte brasileiro", "en": "{color} {pattern} Brazilian-cut briefs under her clothing"},
-      {"id": "thong", "pt": "Calcinha fio-dental", "en": "a {color} {pattern} thong under her clothing"},
-      {"id": "gstring", "pt": "Calcinha fio-dental com cordão", "en": "a {color} {pattern} G-string under her clothing"},
-      {"id": "stringbikini", "pt": "Calcinha biquíni de tirinhas", "en": "{color} {pattern} string bikini briefs under her clothing"},
-      {"id": "highcut", "pt": "Calcinha de corte cavado", "en": "{color} {pattern} high-cut briefs under her clothing"}
-    ] },
-
-    "top": { "pt": "Parte de cima", "name": "top", "props": { "color": {}, "pattern": {} }, "pieces": [
-      {"id": "none", "pt": "Sem blusa (sutiã à mostra)", "relaxed": true, "props": { "color": null, "pattern": null }, "en": "no shirt or blouse"},
-      {"id": "buildblouse", "group": "Montar por partes", "pt": "Blusa (montar)", "props": { "fit": {}, "fabric": { "allow": ["cotton", "linen", "crepe", "flannel", "jersey", "velvet"] }, "sleeve": { "default": "puff" }, "neckline": { "default": "peterpan", "allow": ["crew", "high", "peterpan", "sailor", "ruffle", "bow", "shirt"] }, "trim": {} }, "en": "a {fit} {color} {pattern} {fabric} blouse with {sleeve} and {neckline} {trim}"},
-      {"id": "buildsweater", "group": "Montar por partes", "pt": "Suéter (montar)", "props": { "fit": { "default": "oversized" }, "fabric": { "default": "knit", "allow": ["knit", "cableknit", "mohair", "fleece", "wool"] }, "sleeve": { "allow": ["long", "puff", "bishop", "threequarter"] }, "neckline": { "allow": ["crew", "high", "mock", "turtle", "peterpan"] }, "trim": {} }, "en": "a {fit} {color} {pattern} {fabric} sweater with {sleeve} and {neckline} {trim}"},
-      {"id": "buildtee", "group": "Montar por partes", "pt": "Camiseta (montar)", "props": { "fit": {}, "fabric": { "allow": ["cotton", "jersey", "linen"] }, "sleeve": { "default": "short", "allow": ["short", "shortpuff", "threequarter", "long"] }, "neckline": { "allow": ["crew", "high"] }, "trim": {} }, "en": "a {fit} {color} {pattern} {fabric} t-shirt with {sleeve} and {neckline} {trim}"},
-      {"id": "buildshirt", "group": "Montar por partes", "pt": "Camisa de botão (montar)", "props": { "fit": {}, "fabric": { "allow": ["cotton", "linen", "flannel", "denim", "corduroy"] }, "sleeve": { "allow": ["long", "threequarter", "short"] }, "neckwear": {} }, "en": "a {fit} {color} {pattern} {fabric} button-up shirt with {sleeve} buttoned all the way up with {neckwear}"},
-      {"id": "oversizedsweater", "group": "Do dia a dia", "pt": "Suéter oversized", "props": { "sleeves": {} }, "en": "an oversized {color} {pattern} knit sweater worn properly on both shoulders with {sleeves}"},
-      {"id": "sweater", "group": "Do dia a dia", "pt": "Suéter de tricô", "en": "a soft {color} {pattern} knit sweater with long sleeves"},
-      {"id": "turtleneck", "group": "Do dia a dia", "pt": "Gola alta", "en": "a soft {color} {pattern} turtleneck sweater"},
-      {"id": "hoodie", "group": "Do dia a dia", "pt": "Moletom com orelhinhas no capuz", "props": { "hood": {}, "sleeves": {} }, "en": "an oversized {color} {pattern} hoodie with {hood} and {sleeves}"},
-      {"id": "tshirt", "group": "Do dia a dia", "pt": "Camiseta larga", "en": "a loose {color} {pattern} t-shirt with a high crew neckline"},
-      {"id": "blouse", "group": "Do dia a dia", "pt": "Blusa com laço na gola", "en": "a {color} {pattern} blouse with long puffed sleeves and a soft bow at the high collar"},
-      {"id": "shirt", "group": "Do dia a dia", "pt": "Camisa de botão fechada", "props": { "neckwear": {} }, "en": "a {color} {pattern} long-sleeved button-up shirt buttoned all the way up with {neckwear}"},
-      {"id": "sailor", "group": "Do dia a dia", "pt": "Blusa marinheiro", "en": "a {color} {pattern} sailor-style blouse with a wide collar and long sleeves"},
-      {"id": "vest", "group": "Do dia a dia", "pt": "Colete de tricô sobre camisa", "props": { "neckwear": {} }, "en": "a {color} {pattern} knit vest over a white long-sleeved collared shirt with {neckwear}"},
-      {"id": "schoolshirt", "group": "Do dia a dia", "pt": "Camisa de uniforme", "props": { "neckwear": {} }, "en": "a {color} {pattern} collared school shirt with {neckwear}"},
-      {"id": "pajamatop", "group": "Em casa e pijamas", "pt": "Blusa de pijama", "en": "a loose {color} {pattern} pajama top with long sleeves and a rounded collar"},
-      {"id": "fleece", "group": "Do dia a dia", "pt": "Blusa de fleece fofinha", "en": "a fluffy {color} {pattern} fleece pullover with a high zip collar"},
-      {"id": "polo", "group": "Do dia a dia", "pt": "Camisa polo de manga longa", "en": "a {color} {pattern} long-sleeved polo shirt"},
-      {"id": "henley", "group": "Do dia a dia", "pt": "Blusa de botãozinho (henley)", "en": "a soft {color} {pattern} long-sleeved henley top buttoned up to the collar"},
-      {"id": "ruffle", "group": "Do dia a dia", "pt": "Blusa com gola de babado", "en": "a {color} {pattern} blouse with a high ruffled collar and long sleeves"},
-      {"id": "croptee", "group": "Em casa e pijamas", "pt": "Camiseta cropped", "relaxed": true, "en": "a loose {color} {pattern} cropped t-shirt that shows a little of her midriff"},
-      {"id": "crophoodie", "group": "Em casa e pijamas", "pt": "Moletom cropped com orelhinhas", "relaxed": true, "props": { "hood": {}, "sleeves": {} }, "en": "a cozy cropped {color} {pattern} hoodie that shows a little of her midriff with {hood} and {sleeves}"},
-      {"id": "cropknit", "group": "Em casa e pijamas", "pt": "Suéter cropped de tricô", "relaxed": true, "en": "a soft cropped {color} {pattern} knit sweater with long sleeves that shows a little of her midriff"},
-      {"id": "tanktop", "group": "Em casa e pijamas", "pt": "Regata larga", "relaxed": true, "en": "a loose {color} {pattern} tank top"},
-      {"id": "camisole", "group": "Em casa e pijamas", "pt": "Camisetinha de alça (algodão)", "relaxed": true, "en": "a soft {color} {pattern} cotton camisole with thin straps"},
-      {"id": "ribbedtank", "group": "Em casa e pijamas", "pt": "Regata canelada leve", "relaxed": true, "en": "a lightweight {color} {pattern} ribbed cotton tank top"},
-      {"id": "loungetee", "group": "Em casa e pijamas", "pt": "Blusinha macia de manga curta", "relaxed": true, "en": "a soft lightweight {color} {pattern} short-sleeved lounge top"},
-      {"id": "sleepcami", "group": "Em casa e pijamas", "pt": "Blusinha de pijama com renda", "relaxed": true, "en": "a soft {color} {pattern} sleep camisole with delicate lace trim"},
-      {"id": "pajamashorttop", "group": "Em casa e pijamas", "pt": "Blusa de pijama de manga curta", "relaxed": true, "en": "a light {color} {pattern} short-sleeved pajama top with piping"},
-      {"id": "nightgowncami", "group": "Em casa e pijamas", "pt": "Camisola de alcinha", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a soft {color} {pattern} cotton nightgown with thin straps"},
-      {"id": "nightgownsleeve", "group": "Em casa e pijamas", "pt": "Camisola de manguinha", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a comfortable {color} {pattern} nightgown with short sleeves"},
-      {"id": "nightgownlace", "group": "Em casa e pijamas", "pt": "Camisola com renda", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a soft {color} {pattern} nightgown with delicate lace trim"},
-      {"id": "nightgownsatin", "group": "Em casa e pijamas", "pt": "Camisola de cetim", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a comfortable {color} {pattern} satin nightgown with thin straps"},
-      {"id": "nightgownlong", "group": "Em casa e pijamas", "pt": "Camisola longa", "relaxed": true, "covers": ["bottom"], "en": "a long loose {color} {pattern} nightgown with short sleeves"},
-      {"id": "nightgownruffle", "group": "Em casa e pijamas", "pt": "Camisola com babadinhos", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a soft {color} {pattern} nightgown with delicate ruffled trim and thin straps"},
-      {"id": "nightgownbow", "group": "Em casa e pijamas", "pt": "Camisola com lacinho", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a comfortable {color} {pattern} cotton nightgown with a small bow at the neckline"},
-      {"id": "nightgownjersey", "group": "Em casa e pijamas", "pt": "Camisola de malha macia", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a loose {color} {pattern} jersey nightgown with short sleeves"},
-      {"id": "nightgownribbed", "group": "Em casa e pijamas", "pt": "Camisola canelada", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a soft {color} {pattern} ribbed cotton nightgown with wide straps"},
-      {"id": "nightgownbutton", "group": "Em casa e pijamas", "pt": "Camisola com botõezinhos", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a loose {color} {pattern} cotton nightgown with small buttons and short sleeves"},
-      {"id": "nightgownpuff", "group": "Em casa e pijamas", "pt": "Camisola de manga bufante", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a light {color} {pattern} nightgown with short puff sleeves and a softly gathered hem"},
-      {"id": "nightgownlacehem", "group": "Em casa e pijamas", "pt": "Camisola com renda na barra", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a comfortable {color} {pattern} cotton nightgown with fine lace along the hem"},
-      {"id": "nightgownlongsleeve", "group": "Em casa e pijamas", "pt": "Camisola de manga longa", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a soft loose {color} {pattern} nightgown with long sleeves"},
-      {"id": "nightgownmidi", "group": "Em casa e pijamas", "pt": "Camisola midi fluida", "relaxed": true, "covers": ["bottom"], "en": "a flowing mid-calf {color} {pattern} nightgown with delicate straps"},
-      {"id": "nightgowncottonlace", "group": "Em casa e pijamas", "pt": "Camisola de algodão com renda", "relaxed": true, "legs": true, "covers": ["bottom"], "en": "a soft {color} {pattern} cotton nightgown with delicate lace edging and a relaxed fit"}
-    ] },
-
-    "outer": { "pt": "Por cima", "name": "outerwear", "props": { "color": { "default": "camel" } }, "pieces": [
-      {"id": "none", "pt": "Nada", "props": { "color": null }, "en": ""},
-      {"id": "buildcardigan", "group": "Montar por partes", "pt": "Cardigã (montar)", "props": { "fit": { "default": "oversized" }, "fabric": { "default": "knit", "allow": ["knit", "cableknit", "mohair", "fleece"] }, "pattern": {}, "trim": {} }, "en": "a {fit} {color} {pattern} {fabric} cardigan worn properly on both shoulders {trim}"},
-      {"id": "buildjacket", "group": "Montar por partes", "pt": "Jaqueta (montar)", "props": { "fit": {}, "fabric": { "default": "denim", "allow": ["denim", "corduroy", "wool", "tweed", "fleece", "quilted", "canvas", "velvet"] }, "pattern": {} }, "en": "a {fit} {color} {pattern} {fabric} jacket"},
-      {"id": "cardigan", "group": "Do dia a dia", "pt": "Cardigã oversized", "en": "an oversized {color} cardigan worn properly on both shoulders"},
-      {"id": "coat", "group": "Do dia a dia", "pt": "Casaco longo de lã", "en": "a long {color} wool coat with large buttons"},
-      {"id": "duffle", "group": "Do dia a dia", "pt": "Casaco duffle com capuz", "en": "a {color} duffle coat with toggle buttons and a hood"},
-      {"id": "trench", "group": "Do dia a dia", "pt": "Trench coat", "en": "a {color} trench coat with a soft belt"},
-      {"id": "bomber", "group": "Do dia a dia", "pt": "Jaqueta bomber", "en": "an oversized {color} bomber jacket"},
-      {"id": "denim", "group": "Do dia a dia", "pt": "Jaqueta jeans", "en": "a {color} denim jacket"},
-      {"id": "raincoat", "group": "Do dia a dia", "pt": "Capa de chuva", "en": "a glossy {color} raincoat with the hood down"},
-      {"id": "capelet", "group": "Do dia a dia", "pt": "Capinha curta com laço", "en": "a short {color} capelet tied with a ribbon"},
-      {"id": "poncho", "group": "Do dia a dia", "pt": "Poncho de tricô", "en": "a cozy {color} knit poncho"},
-      {"id": "apron", "group": "Do dia a dia", "pt": "Avental com babado", "en": "a frilly {color} apron"},
-      {"id": "blazer", "group": "Do dia a dia", "pt": "Blazer de uniforme", "en": "a {color} school blazer with an emblem on the chest"},
-      {"id": "varsity", "group": "Do dia a dia", "pt": "Jaqueta college", "en": "a {color} varsity jacket with cream sleeves"},
-      {"id": "fleecejacket", "group": "Do dia a dia", "pt": "Jaqueta de fleece", "en": "a fluffy {color} fleece jacket"},
-      {"id": "haori", "group": "Do dia a dia", "pt": "Haori", "en": "a light {color} haori jacket with a subtle pattern"},
-      {"id": "puffer", "group": "Do dia a dia", "pt": "Jaqueta puffer", "en": "a puffy {color} winter jacket with a fur-trimmed hood down"},
-      {"id": "openhoodie", "group": "Do dia a dia", "pt": "Moletom aberto", "en": "an open oversized {color} zip-up hoodie worn on both shoulders"},
-      {"id": "blanket", "group": "Do dia a dia", "pt": "Cobertor nos ombros", "props": { "color": { "default": "cream" } }, "en": "a soft {color} blanket draped over her shoulders"},
-      {"id": "longcardigan", "group": "Do dia a dia", "pt": "Cardigã longo até o joelho", "en": "a long {color} knit cardigan that reaches her knees"},
-      {"id": "puffervest", "group": "Do dia a dia", "pt": "Colete puffer", "en": "a puffy {color} quilted vest"},
-      {"id": "cape", "group": "Do dia a dia", "pt": "Capa de lã com capuz", "en": "a {color} wool cape with the hood down"}
-    ] },
-
-    "bottom": { "pt": "Parte de baixo", "name": "bottom", "props": { "color": { "default": "brown" }, "pattern": {} }, "pieces": [
-      {"id": "none", "pt": "Sem calça ou saia", "legs": true, "props": { "color": null, "pattern": null }, "en": "no trousers or skirt"},
-      {"id": "buildskirt", "group": "Montar por partes", "pt": "Saia (montar)", "legs": true, "props": { "skirtLength": {}, "fabric": { "default": "wool", "allow": ["cotton", "linen", "denim", "corduroy", "wool", "tweed", "flannel", "velvet", "knit"] }, "skirtShape": {}, "trim": {} }, "en": "a {skirtLength} {color} {pattern} {fabric} {skirtShape} skirt {trim}"},
-      {"id": "buildpants", "group": "Montar por partes", "pt": "Calça (montar)", "props": { "pantsLength": {}, "pantsCut": {}, "fabric": { "default": "corduroy", "allow": ["cotton", "linen", "denim", "corduroy", "wool", "tweed", "flannel"] } }, "en": "{pantsLength} {pantsCut} {color} {pattern} {fabric} trousers"},
-      {"id": "pleated", "group": "Do dia a dia", "pt": "Saia plissada", "legs": true, "props": { "skirtLength": {} }, "en": "a {skirtLength} {color} {pattern} pleated skirt"},
-      {"id": "pleatedstripe", "group": "Do dia a dia", "pt": "Saia plissada com listras brancas na barra", "legs": true, "props": { "skirtLength": {} }, "en": "a {skirtLength} {color} {pattern} pleated skirt with two thin white stripes near the hem"},
-      {"id": "aline", "group": "Do dia a dia", "pt": "Saia evasê", "legs": true, "props": { "skirtLength": {} }, "en": "a {skirtLength} {color} {pattern} A-line skirt"},
-      {"id": "suspender", "group": "Do dia a dia", "pt": "Saia com suspensório", "legs": true, "props": { "skirtLength": {} }, "en": "a {skirtLength} {color} {pattern} skirt with thin suspenders"},
-      {"id": "denimskirt", "group": "Do dia a dia", "pt": "Saia jeans", "legs": true, "props": { "skirtLength": {}, "pattern": null }, "en": "a {skirtLength} {color} denim skirt"},
-      {"id": "longskirt", "group": "Do dia a dia", "pt": "Saia longa", "en": "a long flowing {color} {pattern} skirt"},
-      {"id": "tieredskirt", "group": "Do dia a dia", "pt": "Saia longa em camadas", "en": "a long tiered {color} {pattern} skirt"},
-      {"id": "shorts", "group": "Do dia a dia", "pt": "Short largo", "legs": true, "en": "loose {color} {pattern} shorts"},
-      {"id": "culottes", "group": "Do dia a dia", "pt": "Pantacourt", "legs": true, "en": "wide {color} {pattern} culottes that reach below the knee"},
-      {"id": "trousers", "group": "Do dia a dia", "pt": "Calça reta", "en": "straight-leg {color} {pattern} trousers"},
-      {"id": "wideleg", "group": "Do dia a dia", "pt": "Pantalona", "en": "wide-leg {color} {pattern} trousers"},
-      {"id": "cargo", "group": "Do dia a dia", "pt": "Calça cargo", "props": { "pattern": null }, "en": "loose {color} cargo pants"},
-      {"id": "sweatpants", "group": "Do dia a dia", "pt": "Calça de moletom", "props": { "pattern": null }, "en": "soft {color} sweatpants"},
-      {"id": "pajamapants", "group": "Em casa e pijamas", "pt": "Calça de pijama", "en": "loose {color} {pattern} pajama pants"},
-      {"id": "jeans", "group": "Do dia a dia", "pt": "Calça jeans larga", "props": { "pattern": null }, "en": "loose {color} jeans"},
-      {"id": "overalls", "group": "Do dia a dia", "pt": "Jardineira (calça)", "props": { "pattern": null }, "en": "loose {color} denim overalls"},
-      {"id": "sleepshorts", "group": "Em casa e pijamas", "pt": "Short de pijama largo", "legs": true, "en": "loose {color} {pattern} pajama shorts that reach mid-thigh"},
-      {"id": "shortsleep", "group": "Em casa e pijamas", "pt": "Shortinho curto de pijama", "relaxed": true, "legs": true, "en": "soft {color} {pattern} short pajama shorts"},
-      {"id": "cottonlounge", "group": "Em casa e pijamas", "pt": "Shortinho de algodão", "relaxed": true, "legs": true, "en": "comfortable short {color} {pattern} cotton lounge shorts"},
-      {"id": "rufflesleep", "group": "Em casa e pijamas", "pt": "Shortinho de pijama com babadinho", "relaxed": true, "legs": true, "en": "short {color} {pattern} pajama shorts with a delicate ruffled hem"},
-      {"id": "leggings", "group": "Do dia a dia", "pt": "Legging", "props": { "pattern": null }, "en": "soft {color} leggings"},
-      {"id": "highwaist", "group": "Do dia a dia", "pt": "Calça de moletom de cintura alta", "props": { "pattern": null }, "en": "high-waisted {color} sweatpants"}
-    ] },
-
-    "legs": { "pt": "Meias", "name": "legwear", "pieces": [
-      {"id": "none", "pt": "Nenhuma à mostra", "en": ""},
-      {"id": "thighhigh", "pt": "Meia 7/8 escura", "en": "dark gray thigh-high socks"},
-      {"id": "thighblack", "pt": "Meia 7/8 preta", "en": "black thigh-high socks"},
-      {"id": "thighstripe", "pt": "Meia 7/8 preta com listras brancas no topo", "en": "black thigh-high socks with two thin white stripes around the top"},
-      {"id": "thighwhite", "pt": "Meia 7/8 branca", "en": "white thigh-high socks"},
-      {"id": "tights", "pt": "Meia-calça preta", "en": "black tights"},
-      {"id": "kneewhite", "pt": "Meia branca até o joelho", "en": "white knee-high socks"},
-      {"id": "kneeblack", "pt": "Meia preta até o joelho", "en": "black knee-high socks"},
-      {"id": "striped", "pt": "Meia listrada", "props": { "color": { "default": "@accentColor" } }, "en": "striped knee-high socks in {color} and white"},
-      {"id": "pawsocks", "pt": "Meia com patinhas", "props": { "color": { "default": "@accentColor" } }, "en": "{color} knee-high socks with a small cat-paw print"},
-      {"id": "legwarmers", "pt": "Polainas", "props": { "color": { "default": "beige" } }, "en": "slouchy {color} leg warmers"},
-      {"id": "ankle", "pt": "Meia soquete", "en": "short ankle socks"},
-      {"id": "frilly", "pt": "Soquete com babadinho", "en": "white ankle socks with a little lace frill"},
-      {"id": "tightswhite", "pt": "Meia-calça branca", "en": "white tights"},
-      {"id": "tightsribbed", "pt": "Meia-calça canelada colorida", "props": { "color": { "default": "@accentColor" } }, "en": "{color} ribbed tights"}
-    ] },
-
-    "feet": { "pt": "Calçado", "name": "shoes", "props": { "color": { "default": "brown" } }, "pieces": [
-      {"id": "none", "pt": "Não especificar", "props": { "color": null }, "en": ""},
-      {"id": "loafers", "pt": "Mocassim", "en": "{color} loafers"},
-      {"id": "maryjanes", "pt": "Sapato boneca (Mary Jane)", "en": "{color} Mary Jane shoes"},
-      {"id": "platform", "pt": "Sapato boneca de plataforma", "en": "chunky {color} platform Mary Jane shoes"},
-      {"id": "sneakers", "pt": "Tênis", "en": "chunky {color} sneakers"},
-      {"id": "canvas", "pt": "Tênis de lona", "en": "{color} canvas sneakers"},
-      {"id": "ankleboots", "pt": "Bota curta", "en": "{color} ankle boots"},
-      {"id": "rainboots", "pt": "Galocha", "en": "{color} rubber rain boots"},
-      {"id": "slippers", "pt": "Pantufa de gatinho", "en": "fluffy {color} cat-face slippers"},
-      {"id": "sandals", "pt": "Sandália com tira", "en": "{color} strap sandals"},
-      {"id": "uwabaki", "pt": "Sapatilha de escola (uwabaki)", "en": "white indoor school slippers with {color} toes"},
-      {"id": "balletflats", "pt": "Sapatilha com lacinho", "en": "{color} ballet flats with a small bow"},
-      {"id": "kneeboots", "pt": "Bota de cano alto sem salto", "en": "flat {color} knee-high boots"},
-      {"id": "snowboots", "pt": "Bota de neve fofinha", "en": "fluffy {color} snow boots"},
-      {"id": "geta", "pt": "Geta (tamanco de madeira)", "en": "wooden geta sandals with {color} straps"}
-    ] }
+    "full": {
+      "pt": "Roupa",
+      "name": "outfit",
+      "props": {
+        "main": {},
+        "accent": {}
+      },
+      "pieces": [
+        {
+          "id": "cardigan",
+          "pt": "Cardigã oversized + camiseta",
+          "legs": true,
+          "en": "an oversized, cozy {main} cardigan worn properly on both shoulders, with long sleeves covering half of her hands, over a loose {accent} t-shirt with a high neckline, polka-dot shorts"
+        },
+        {
+          "id": "hoodie",
+          "pt": "Moletom oversized",
+          "legs": true,
+          "en": "an oversized {main} hoodie with cat-ear details on the hood, sleeves covering half of her hands, {accent} shorts"
+        },
+        {
+          "id": "wintercoat",
+          "pt": "Casaco de inverno + cachecol",
+          "legs": true,
+          "en": "a long {main} wool coat with gold buttons over a dark dress with a subtle floral pattern, a long chunky {accent} knitted scarf"
+        },
+        {
+          "id": "turtleneck",
+          "pt": "Gola alta + saia longa",
+          "legs": true,
+          "en": "a soft {main} turtleneck sweater tucked into a long pleated {accent} skirt"
+        },
+        {
+          "id": "sweaterdress",
+          "pt": "Suéter-vestido oversized",
+          "legs": true,
+          "en": "an oversized {main} knit sweater dress worn properly on both shoulders, long sleeves covering her hands, a small {accent} ribbon at the collar"
+        },
+        {
+          "id": "sundress",
+          "pt": "Vestido + cardigã leve",
+          "en": "a {main} sundress with a high neckline under a light {accent} cardigan"
+        },
+        {
+          "id": "pajamas",
+          "pt": "Pijama fofinho",
+          "en": "cozy {main} pajamas with a {accent} cat-paw pattern, long sleeves and long pants"
+        },
+        {
+          "id": "gothic",
+          "pt": "Gótico suave",
+          "legs": true,
+          "en": "a modest gothic-lolita style {main} dress with {accent} ribbons and lace trim, a high collar, long sleeves"
+        },
+        {
+          "id": "street",
+          "pt": "Streetwear",
+          "covers": [
+            "feet"
+          ],
+          "en": "an oversized {main} bomber jacket over a {accent} hoodie, cargo pants and chunky sneakers"
+        },
+        {
+          "id": "cafe",
+          "pt": "Uniforme de café",
+          "legs": true,
+          "en": "a café waitress uniform: a long-sleeved {main} dress with a high collar, a frilly white apron with {accent} trim"
+        },
+        {
+          "id": "yukata",
+          "pt": "Yukata",
+          "en": "a {main} yukata with a {accent} floral pattern and a matching obi"
+        },
+        {
+          "id": "raincoat",
+          "pt": "Capa de chuva",
+          "covers": [
+            "feet"
+          ],
+          "en": "a glossy {main} raincoat with the hood down, a {accent} sweater underneath and rubber boots"
+        },
+        {
+          "id": "office",
+          "pt": "Blusa + saia social",
+          "legs": true,
+          "en": "a {main} blouse with a soft bow at the collar, a high-waisted {accent} skirt"
+        },
+        {
+          "id": "sporty",
+          "pt": "Esportivo",
+          "covers": [
+            "feet"
+          ],
+          "en": "a zipped-up {main} track jacket, {accent} track pants and sneakers"
+        },
+        {
+          "id": "witch",
+          "pt": "Bruxinha",
+          "en": "a cute witch outfit: a long {main} dress, a short cape, and a wide-brim hat with a {accent} ribbon[cat: and openings for her cat ears]"
+        },
+        {
+          "id": "librarian",
+          "pt": "Bibliotecária",
+          "group": "Temas e ofícios",
+          "legs": true,
+          "en": "a long {main} knit cardigan worn properly on both shoulders over a cream blouse with a {accent} bow at the high collar, a mid-calf pleated skirt"
+        },
+        {
+          "id": "baker",
+          "pt": "Confeiteira",
+          "group": "Temas e ofícios",
+          "en": "a {main} long-sleeved baker's jacket with a {accent} neckerchief, a frilly white apron and long trousers"
+        },
+        {
+          "id": "gardener",
+          "pt": "Jardineira de horta",
+          "group": "Temas e ofícios",
+          "covers": [
+            "feet"
+          ],
+          "en": "loose {main} denim overalls over a {accent} gingham long-sleeved shirt, gardening gloves tucked in a pocket and rubber boots"
+        },
+        {
+          "id": "painter",
+          "pt": "Pintora",
+          "group": "Temas e ofícios",
+          "en": "an oversized {main} painter's smock with a few paint smudges over a {accent} striped long-sleeved top and loose trousers"
+        },
+        {
+          "id": "detective",
+          "pt": "Detetive",
+          "group": "Temas e ofícios",
+          "legs": true,
+          "en": "a belted {main} trench coat over a {accent} turtleneck sweater and a knee-length plaid skirt"
+        },
+        {
+          "id": "shrine",
+          "pt": "Santuário (miko)",
+          "group": "Temas e ofícios",
+          "en": "a traditional shrine maiden outfit: a white long-sleeved kimono top, loose {main} hakama trousers and a {accent} ribbon tying her hair"
+        },
+        {
+          "id": "explorer",
+          "pt": "Exploradora",
+          "group": "Temas e ofícios",
+          "covers": [
+            "feet"
+          ],
+          "en": "a {main} field jacket with many pockets over a {accent} long-sleeved shirt, cargo trousers and sturdy hiking boots"
+        },
+        {
+          "id": "sailor",
+          "pt": "Escola: uniforme marinheiro",
+          "group": "Escola",
+          "legs": true,
+          "en": "a {main} sailor school uniform with long sleeves, a wide collar with two white stripes, a {accent} neckerchief and a knee-length pleated skirt"
+        },
+        {
+          "id": "blazer",
+          "pt": "Escola: blazer + saia xadrez",
+          "group": "Escola",
+          "legs": true,
+          "en": "a school uniform: a {main} blazer with an emblem on the chest over a white collared shirt with a {accent} ribbon tie, a knee-length plaid pleated skirt"
+        },
+        {
+          "id": "schoolvest",
+          "pt": "Escola: colete + camisa",
+          "group": "Escola",
+          "legs": true,
+          "en": "a school uniform: a {main} knit vest over a white short-sleeved collared shirt with a {accent} ribbon, a knee-length plaid pleated skirt"
+        },
+        {
+          "id": "schoolcardigan",
+          "pt": "Escola: cardigã sobre a camisa",
+          "group": "Escola",
+          "legs": true,
+          "en": "a school uniform: an oversized {main} cardigan worn properly on both shoulders, with sleeves covering half of her hands, over a white collared shirt with a {accent} ribbon, a knee-length plaid pleated skirt"
+        },
+        {
+          "id": "gym",
+          "pt": "Escola: educação física",
+          "group": "Escola",
+          "en": "a school gym uniform: a zipped-up {main} track jacket with {accent} stripes down the sleeves and matching long track pants"
+        },
+        {
+          "id": "cropjamas",
+          "pt": "Pijama cropped + shortinho",
+          "group": "Em casa",
+          "relaxed": true,
+          "legs": true,
+          "en": "a cozy {main} pajama set: a cropped short-sleeved top with {accent} piping that shows a little of her midriff and loose matching shorts that reach mid-thigh"
+        },
+        {
+          "id": "camijamas",
+          "pt": "Pijama de alcinha",
+          "group": "Em casa",
+          "relaxed": true,
+          "legs": true,
+          "en": "a soft cotton {main} pajama set: a camisole top with thin straps and loose {accent} sleep shorts that reach mid-thigh"
+        },
+        {
+          "id": "cropsweats",
+          "pt": "Moletom cropped + calça de moletom",
+          "group": "Em casa",
+          "relaxed": true,
+          "en": "a cozy cropped {main} hoodie that shows a little of her midriff, with sleeves covering half of her hands, and high-waisted {accent} sweatpants"
+        },
+        {
+          "id": "tankjamas",
+          "pt": "Regata + calça de pijama",
+          "group": "Em casa",
+          "relaxed": true,
+          "en": "a loose {main} tank top and long {accent} pajama pants with a little star pattern"
+        },
+        {
+          "id": "nightie",
+          "pt": "Camisola de alcinha",
+          "group": "Em casa",
+          "relaxed": true,
+          "legs": true,
+          "en": "a soft cotton {main} nightgown with thin straps that reaches her knees, with {accent} trim along the hem"
+        },
+        {
+          "id": "nightiesleeve",
+          "pt": "Camisola de manguinha com babado",
+          "group": "Em casa",
+          "legs": true,
+          "en": "a loose cotton {main} nightgown with puffed short sleeves, a rounded collar and a little {accent} ruffle at the hem that reaches her knees"
+        },
+        {
+          "id": "nightiecardigan",
+          "pt": "Camisola + cardigã",
+          "group": "Em casa",
+          "legs": true,
+          "en": "a soft cotton {main} nightgown that reaches her knees under a loose {accent} knit cardigan worn properly on both shoulders"
+        },
+        {
+          "id": "lounge",
+          "pt": "Moletom largo + shortinho",
+          "group": "Em casa",
+          "legs": true,
+          "en": "an oversized {main} sweatshirt worn properly on both shoulders, with sleeves covering half of her hands, over loose {accent} lounge shorts that reach mid-thigh"
+        },
+        {
+          "id": "theme-idol",
+          "pt": "Roupa de palco (idol)",
+          "theme": "idol",
+          "legs": true,
+          "en": "a frilly {main} idol stage outfit with a high collar, puffed short sleeves, {accent} ribbons and a knee-length tiered skirt"
+        },
+        {
+          "id": "theme-nerdy",
+          "pt": "Cardigã e saia xadrez (nerd)",
+          "theme": "nerdy",
+          "legs": true,
+          "en": "an oversized {main} cardigan worn properly on both shoulders over a white collared shirt with a {accent} ribbon, a knee-length plaid skirt"
+        },
+        {
+          "id": "theme-streamer",
+          "pt": "Moletom de stream",
+          "theme": "streamer",
+          "legs": true,
+          "en": "an oversized {main} hoodie with cat-ear details on the hood and sleeves covering half of her hands, and comfy {accent} shorts"
+        },
+        {
+          "id": "theme-gothic",
+          "pt": "Vestido gótico fofo",
+          "theme": "gothic",
+          "legs": true,
+          "props": {
+            "accent": null
+          },
+          "en": "a modest {main} gothic dress with black lace trim, a high collar, long sleeves and a knee-length layered skirt"
+        },
+        {
+          "id": "theme-magical",
+          "pt": "Roupa de garota mágica",
+          "theme": "magical",
+          "legs": true,
+          "en": "a modest magical girl outfit in {main} and {accent}: a dress with puffed sleeves, a big bow at the high collar and a knee-length layered skirt"
+        },
+        {
+          "id": "theme-sporty",
+          "pt": "Agasalho esportivo",
+          "theme": "sporty",
+          "covers": [
+            "feet"
+          ],
+          "en": "a zipped-up {main} track jacket with {accent} stripes down the sleeves, matching long track pants and sneakers"
+        },
+        {
+          "id": "theme-pastel",
+          "pt": "Moletom pastel + saia de tule",
+          "theme": "pastel",
+          "legs": true,
+          "en": "an oversized pastel {main} hoodie with little cloud and star prints and a knee-length {accent} tulle skirt"
+        },
+        {
+          "id": "exp2-bikini-classic",
+          "group": "Praia e piscina",
+          "pt": "Biquíni clássico",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a classic {main} triangle bikini with secure straps and {accent} side ties on the standard-coverage bottoms; both pieces are made of fully lined opaque fabric with standard bust and pelvic coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-bikini-halter",
+          "group": "Praia e piscina",
+          "pt": "Biquíni frente única",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a {main} halter bikini with {accent} edging and matching mid-rise bottoms; both pieces are made of fully lined opaque fabric with standard bust and pelvic coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-bikini-bandeau",
+          "group": "Praia e piscina",
+          "pt": "Biquíni tomara que caia",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a structured {main} bandeau bikini with a {accent} center knot and matching opaque mid-rise bottoms with standard coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-bikini-highwaist",
+          "group": "Praia e piscina",
+          "pt": "Biquíni retrô de cintura alta",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a supportive {main} balconette bikini top and high-waisted {accent} bikini bottoms in fully lined opaque fabric with full coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-bikini-sport",
+          "group": "Praia e piscina",
+          "pt": "Biquíni esportivo",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a scoop-neck {main} athletic bikini top and {accent} swim shorts in opaque lined fabric with secure coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-bikini-asymmetric",
+          "group": "Praia e piscina",
+          "pt": "Biquíni de um ombro e cava alta",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "an asymmetric one-shoulder {main} bikini top with a small {accent} strap detail and matching high-leg bikini bottoms; all panels are opaque and fully lined with standard front and rear coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-bikini-builder",
+          "group": "Praia e piscina",
+          "pt": "Biquíni por partes (conjunto)",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "props": {
+            "exp2SwimTopCut": {},
+            "exp2SwimBottomCut": {},
+            "exp2SwimFinish": {}
+          },
+          "en": "a coordinated {main} bikini set consisting of {exp2SwimTopCut} and {exp2SwimBottomCut} made from {exp2SwimFinish} with {accent} edging; the bust and pelvis remain securely covered by opaque fabric; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-swimsuit-scoop",
+          "group": "Praia e piscina",
+          "pt": "Maiô de gola arredondada",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a fully lined opaque {main} one-piece swimsuit with a scoop neckline and {accent} piping; its standard front and rear coverage stays secure; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-swimsuit-racer",
+          "group": "Praia e piscina",
+          "pt": "Maiô esportivo nadador",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a fully lined opaque {main} racerback swimsuit with {accent} athletic panels and secure standard coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-swimsuit-back",
+          "group": "Praia e piscina",
+          "pt": "Maiô de costas abertas",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a fully lined opaque {main} one-piece swimsuit with a {accent} halter strap and an open-back cut ending above the waist; the front and pelvis stay fully covered; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-swimsuit-cutout",
+          "group": "Praia e piscina",
+          "pt": "Maiô com recortes laterais",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a fully lined opaque {main} one-piece swimsuit with narrow cutouts at the sides of the waist and {accent} edging; solid front and rear panels preserve standard bust and pelvic coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-tankini",
+          "group": "Praia e piscina",
+          "pt": "Tankini com short",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a fully lined {main} tankini top and matching {accent} swim shorts in opaque fabric with secure coverage; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-swim-sarong",
+          "group": "Praia e piscina",
+          "pt": "Biquíni com canga",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "swimwear",
+          "en": "a fully lined opaque {main} bikini with standard coverage and a {accent} wrap sarong tied securely at the waist; her lower legs and feet are bare"
+        },
+        {
+          "id": "exp2-resort-linen",
+          "group": "Resort e verão",
+          "pt": "Linho com cropped e short",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "resort",
+          "en": "an opaque {main} linen cropped top with broad straps and matching high-waisted shorts; a loose {accent} linen shirt rests open over the outfit and flat sandals complete the look; her legs are bare"
+        },
+        {
+          "id": "exp2-resort-romper",
+          "group": "Resort e verão",
+          "pt": "Macaquinho de verão",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "resort",
+          "en": "an opaque {main} linen romper with a fitted waist and tailored shorts; a {accent} belt and flat sandals complete the look; her shoulders and legs are bare"
+        },
+        {
+          "id": "exp2-resort-wrap",
+          "group": "Resort e verão",
+          "pt": "Conjunto envelope de resort",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "resort",
+          "en": "an opaque {main} halter top and matching midi wrap skirt with a securely overlapping front; a {accent} waist tie and flat sandals complete the look; her lower legs are bare"
+        },
+        {
+          "id": "exp2-evening-satin",
+          "group": "Noite e glamour",
+          "pt": "Vestido de cetim com fenda",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "evening",
+          "en": "an opaque lined {main} satin midi dress with a draped neckline and a side slit ending above the knee; delicate {accent} strappy heels complete the look; her legs are bare"
+        },
+        {
+          "id": "exp2-evening-jumpsuit",
+          "group": "Noite e glamour",
+          "pt": "Macacão noturno de costas abertas",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "evening",
+          "en": "an opaque tailored {main} evening jumpsuit with long wide-leg trousers and an open back ending above the waist; a {accent} waist belt and heeled sandals complete the look"
+        },
+        {
+          "id": "exp2-lounge-satin",
+          "group": "Moda íntima adulta",
+          "pt": "Camisole e short de cetim",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "intimate-fashion",
+          "en": "an opaque lined {main} satin camisole and matching lounge shorts with small {accent} piping details; the top and shorts remain securely in place; her legs and feet are bare"
+        },
+        {
+          "id": "exp2-lined-lace-set",
+          "group": "Moda íntima adulta",
+          "pt": "Conjunto de renda forrada com robe",
+          "covers": [
+            "legs",
+            "feet"
+          ],
+          "modestyProfile": "intimate-fashion",
+          "en": "a matching {main} lace bralette and high-waisted briefs with full opaque lining and standard coverage; a loose {accent} satin robe rests open over the set; her legs and feet are bare"
+        }
+      ]
+    },
+    "dress": {
+      "pt": "Vestido",
+      "name": "dress",
+      "props": {
+        "color": {},
+        "pattern": {}
+      },
+      "pieces": [
+        {
+          "id": "builddress",
+          "group": "Montar por partes",
+          "pt": "Vestido (montar)",
+          "legs": true,
+          "props": {
+            "skirtLength": {},
+            "fabric": {
+              "allow": [
+                "cotton",
+                "linen",
+                "crepe",
+                "jersey",
+                "corduroy",
+                "flannel",
+                "velvet",
+                "knit",
+                "wool"
+              ]
+            },
+            "dressShape": {},
+            "sleeve": {},
+            "neckline": {
+              "default": "peterpan",
+              "allow": [
+                "crew",
+                "high",
+                "peterpan",
+                "sailor",
+                "ruffle",
+                "bow",
+                "shirt"
+              ]
+            },
+            "trim": {}
+          },
+          "en": "a {skirtLength} {color} {pattern} {fabric} {dressShape} dress with {sleeve} and {neckline} {trim}"
+        },
+        {
+          "id": "sweaterdress",
+          "group": "Do dia a dia",
+          "pt": "Suéter-vestido oversized",
+          "legs": true,
+          "props": {
+            "sleeves": {}
+          },
+          "en": "an oversized {color} {pattern} knit sweater dress worn properly on both shoulders with {sleeves}"
+        },
+        {
+          "id": "smock",
+          "group": "Do dia a dia",
+          "pt": "Vestido bata soltinho",
+          "legs": true,
+          "en": "a loose {color} {pattern} smock dress with long sleeves and a rounded collar"
+        },
+        {
+          "id": "pinafore",
+          "group": "Do dia a dia",
+          "pt": "Jardineira (pinafore) sobre blusa",
+          "legs": true,
+          "en": "a {color} {pattern} pinafore dress over a white long-sleeved blouse"
+        },
+        {
+          "id": "shirtdress",
+          "group": "Do dia a dia",
+          "pt": "Chemise com cinto",
+          "legs": true,
+          "en": "a {color} {pattern} button-up shirt dress with long sleeves and a soft belt"
+        },
+        {
+          "id": "summer",
+          "group": "Do dia a dia",
+          "pt": "Vestido de verão com mangas bufantes",
+          "legs": true,
+          "en": "a light {color} {pattern} summer dress with a high neckline and short puffed sleeves"
+        },
+        {
+          "id": "lolita",
+          "group": "Do dia a dia",
+          "pt": "Lolita suave",
+          "legs": true,
+          "en": "a modest lolita-style {color} {pattern} long-sleeved dress with lace trim and a high collar"
+        },
+        {
+          "id": "sailordress",
+          "group": "Do dia a dia",
+          "pt": "Vestido marinheiro",
+          "legs": true,
+          "en": "a {color} {pattern} sailor dress with a wide collar and long sleeves"
+        },
+        {
+          "id": "hoodiedress",
+          "group": "Do dia a dia",
+          "pt": "Moletom-vestido com orelhinhas",
+          "legs": true,
+          "props": {
+            "hood": {},
+            "sleeves": {}
+          },
+          "en": "an oversized {color} {pattern} hoodie dress with {hood} and {sleeves}"
+        },
+        {
+          "id": "apron",
+          "group": "Do dia a dia",
+          "pt": "Vestido avental (estilo café)",
+          "legs": true,
+          "en": "a long-sleeved {color} {pattern} dress with a high collar under a frilly white apron"
+        },
+        {
+          "id": "nightie",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de alcinha",
+          "relaxed": true,
+          "legs": true,
+          "en": "a soft {color} {pattern} cotton nightgown with thin straps that reaches her knees"
+        },
+        {
+          "id": "nightiesleeve",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de manguinha",
+          "legs": true,
+          "en": "a loose {color} {pattern} cotton nightgown with short sleeves and a rounded collar that reaches her knees"
+        },
+        {
+          "id": "nightgown",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola longa de dormir",
+          "en": "a long loose {color} {pattern} nightgown with long sleeves and a rounded collar"
+        },
+        {
+          "id": "knitlong",
+          "group": "Do dia a dia",
+          "pt": "Vestido longo de tricô",
+          "en": "a long {color} {pattern} knit dress with a high neckline and long sleeves"
+        },
+        {
+          "id": "tiered",
+          "group": "Do dia a dia",
+          "pt": "Vestido longo em camadas",
+          "en": "a long tiered {color} {pattern} dress with long puffed sleeves and a rounded collar"
+        },
+        {
+          "id": "exp2-evening-builder",
+          "group": "Noite e glamour",
+          "pt": "Vestido de noite (montar)",
+          "legs": true,
+          "modestyProfile": "evening",
+          "props": {
+            "exp2EveningFabric": {},
+            "exp2EveningNeckline": {},
+            "exp2EveningHem": {}
+          },
+          "en": "a {color} {pattern} evening dress in {exp2EveningFabric} with {exp2EveningNeckline} and {exp2EveningHem}"
+        },
+        {
+          "id": "exp2-slip-midi",
+          "group": "Noite e glamour",
+          "pt": "Vestido slip midi",
+          "legs": true,
+          "modestyProfile": "evening",
+          "en": "an opaque lined {color} {pattern} satin slip dress with slender straps and a mid-calf hem"
+        },
+        {
+          "id": "exp2-wrap-maxi",
+          "group": "Noite e glamour",
+          "pt": "Vestido envelope com fenda",
+          "legs": true,
+          "modestyProfile": "evening",
+          "en": "an opaque {color} {pattern} maxi wrap dress with a secure overlapping V neckline and a side slit ending above the knee"
+        },
+        {
+          "id": "exp2-open-back",
+          "group": "Noite e glamour",
+          "pt": "Vestido de costas abertas",
+          "modestyProfile": "evening",
+          "props": {
+            "pattern": null
+          },
+          "en": "an opaque lined {color} evening dress with a high front neckline and an open back ending above the waist and a long flowing skirt"
+        },
+        {
+          "id": "exp2-one-shoulder",
+          "group": "Noite e glamour",
+          "pt": "Vestido de um ombro",
+          "legs": true,
+          "modestyProfile": "evening",
+          "en": "an opaque {color} {pattern} one-shoulder midi dress with a softly fitted silhouette"
+        },
+        {
+          "id": "exp2-off-shoulder",
+          "group": "Noite e glamour",
+          "pt": "Vestido ombro a ombro",
+          "legs": true,
+          "modestyProfile": "evening",
+          "en": "an opaque lined {color} {pattern} off-the-shoulder dress with a structured bodice and a knee-length skirt"
+        },
+        {
+          "id": "exp2-cocktail",
+          "group": "Noite e glamour",
+          "pt": "Vestido curto de coquetel",
+          "legs": true,
+          "modestyProfile": "evening",
+          "props": {
+            "pattern": null
+          },
+          "en": "an opaque lined {color} cocktail dress with a secure sweetheart neckline and a fitted mid-thigh skirt"
+        },
+        {
+          "id": "exp2-beach-halter",
+          "group": "Resort e verão",
+          "pt": "Vestido de praia frente única",
+          "legs": true,
+          "modestyProfile": "resort",
+          "en": "an opaque {color} {pattern} halter sundress with an open upper back and a softly flowing knee-length skirt"
+        }
+      ]
+    },
+    "underTop": {
+      "pt": "Sutiã",
+      "name": "bra",
+      "props": {
+        "color": {},
+        "pattern": {}
+      },
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Não especificar",
+          "props": {
+            "color": null,
+            "pattern": null
+          },
+          "en": ""
+        },
+        {
+          "id": "softbra",
+          "pt": "Sutiã macio de algodão",
+          "en": "a soft {color} {pattern} cotton bra under her top"
+        },
+        {
+          "id": "bralette",
+          "pt": "Bralette confortável",
+          "en": "a comfortable {color} {pattern} bralette under her top"
+        },
+        {
+          "id": "sportsbra",
+          "pt": "Top esportivo",
+          "en": "a soft {color} {pattern} sports bra under her top"
+        },
+        {
+          "id": "seamlessbra",
+          "pt": "Sutiã sem costura",
+          "en": "a seamless {color} {pattern} bra under her top"
+        },
+        {
+          "id": "lacebra",
+          "pt": "Sutiã com detalhe de renda",
+          "en": "a {color} {pattern} bra with delicate lace trim under her top"
+        }
+      ]
+    },
+    "underBottom": {
+      "pt": "Calcinha",
+      "name": "underwear",
+      "props": {
+        "color": {},
+        "pattern": {}
+      },
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Não especificar",
+          "props": {
+            "color": null,
+            "pattern": null
+          },
+          "en": ""
+        },
+        {
+          "id": "briefs",
+          "pt": "Calcinha de algodão",
+          "en": "soft {color} {pattern} cotton briefs under her clothing"
+        },
+        {
+          "id": "boyshorts",
+          "pt": "Calcinha shortinho",
+          "en": "comfortable {color} {pattern} boyshort underwear under her clothing"
+        },
+        {
+          "id": "highwaist",
+          "pt": "Calcinha de cintura alta",
+          "en": "high-waisted {color} {pattern} briefs under her clothing"
+        },
+        {
+          "id": "seamless",
+          "pt": "Calcinha sem costura",
+          "en": "seamless {color} {pattern} underwear under her clothing"
+        },
+        {
+          "id": "lacebriefs",
+          "pt": "Calcinha com detalhe de renda",
+          "en": "{color} {pattern} briefs with delicate lace trim under her clothing"
+        },
+        {
+          "id": "lace",
+          "pt": "Calcinha de renda",
+          "en": "{color} {pattern} lace briefs under her clothing"
+        },
+        {
+          "id": "satin",
+          "pt": "Calcinha de cetim",
+          "en": "{color} {pattern} satin briefs under her clothing"
+        },
+        {
+          "id": "opaque",
+          "pt": "Calcinha de tecido opaco",
+          "en": "{color} {pattern} opaque briefs under her clothing"
+        },
+        {
+          "id": "ruffled",
+          "pt": "Calcinha com babados",
+          "en": "{color} {pattern} briefs with ruffled trim under her clothing"
+        },
+        {
+          "id": "bowfront",
+          "pt": "Calcinha com laço na frente",
+          "en": "{color} {pattern} briefs with a small bow at the front under her clothing"
+        },
+        {
+          "id": "bikinibriefs",
+          "pt": "Calcinha de corte biquíni",
+          "en": "{color} {pattern} bikini-cut briefs under her clothing"
+        },
+        {
+          "id": "fullbriefs",
+          "pt": "Calcinha de cobertura ampla",
+          "en": "{color} {pattern} full-coverage briefs under her clothing"
+        },
+        {
+          "id": "hipster",
+          "pt": "Calcinha hipster",
+          "en": "{color} {pattern} hipster briefs under her clothing"
+        },
+        {
+          "id": "cheeky",
+          "pt": "Calcinha cheeky",
+          "en": "{color} {pattern} cheeky-cut briefs under her clothing"
+        },
+        {
+          "id": "brazilian",
+          "pt": "Calcinha de corte brasileiro",
+          "en": "{color} {pattern} Brazilian-cut briefs under her clothing"
+        },
+        {
+          "id": "thong",
+          "pt": "Calcinha fio-dental",
+          "en": "a {color} {pattern} thong under her clothing"
+        },
+        {
+          "id": "gstring",
+          "pt": "Calcinha fio-dental com cordão",
+          "en": "a {color} {pattern} G-string under her clothing"
+        },
+        {
+          "id": "stringbikini",
+          "pt": "Calcinha biquíni de tirinhas",
+          "en": "{color} {pattern} string bikini briefs under her clothing"
+        },
+        {
+          "id": "highcut",
+          "pt": "Calcinha de corte cavado",
+          "en": "{color} {pattern} high-cut briefs under her clothing"
+        }
+      ]
+    },
+    "top": {
+      "pt": "Parte de cima",
+      "name": "top",
+      "props": {
+        "color": {},
+        "pattern": {}
+      },
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Sem blusa (sutiã à mostra)",
+          "relaxed": true,
+          "props": {
+            "color": null,
+            "pattern": null
+          },
+          "en": "no shirt or blouse"
+        },
+        {
+          "id": "buildblouse",
+          "group": "Montar por partes",
+          "pt": "Blusa (montar)",
+          "props": {
+            "fit": {},
+            "fabric": {
+              "allow": [
+                "cotton",
+                "linen",
+                "crepe",
+                "flannel",
+                "jersey",
+                "velvet"
+              ]
+            },
+            "sleeve": {
+              "default": "puff"
+            },
+            "neckline": {
+              "default": "peterpan",
+              "allow": [
+                "crew",
+                "high",
+                "peterpan",
+                "sailor",
+                "ruffle",
+                "bow",
+                "shirt"
+              ]
+            },
+            "trim": {}
+          },
+          "en": "a {fit} {color} {pattern} {fabric} blouse with {sleeve} and {neckline} {trim}"
+        },
+        {
+          "id": "buildsweater",
+          "group": "Montar por partes",
+          "pt": "Suéter (montar)",
+          "props": {
+            "fit": {
+              "default": "oversized"
+            },
+            "fabric": {
+              "default": "knit",
+              "allow": [
+                "knit",
+                "cableknit",
+                "mohair",
+                "fleece",
+                "wool"
+              ]
+            },
+            "sleeve": {
+              "allow": [
+                "long",
+                "puff",
+                "bishop",
+                "threequarter"
+              ]
+            },
+            "neckline": {
+              "allow": [
+                "crew",
+                "high",
+                "mock",
+                "turtle",
+                "peterpan"
+              ]
+            },
+            "trim": {}
+          },
+          "en": "a {fit} {color} {pattern} {fabric} sweater with {sleeve} and {neckline} {trim}"
+        },
+        {
+          "id": "buildtee",
+          "group": "Montar por partes",
+          "pt": "Camiseta (montar)",
+          "props": {
+            "fit": {},
+            "fabric": {
+              "allow": [
+                "cotton",
+                "jersey",
+                "linen"
+              ]
+            },
+            "sleeve": {
+              "default": "short",
+              "allow": [
+                "short",
+                "shortpuff",
+                "threequarter",
+                "long"
+              ]
+            },
+            "neckline": {
+              "allow": [
+                "crew",
+                "high"
+              ]
+            },
+            "trim": {}
+          },
+          "en": "a {fit} {color} {pattern} {fabric} t-shirt with {sleeve} and {neckline} {trim}"
+        },
+        {
+          "id": "buildshirt",
+          "group": "Montar por partes",
+          "pt": "Camisa de botão (montar)",
+          "props": {
+            "fit": {},
+            "fabric": {
+              "allow": [
+                "cotton",
+                "linen",
+                "flannel",
+                "denim",
+                "corduroy"
+              ]
+            },
+            "sleeve": {
+              "allow": [
+                "long",
+                "threequarter",
+                "short"
+              ]
+            },
+            "neckwear": {}
+          },
+          "en": "a {fit} {color} {pattern} {fabric} button-up shirt with {sleeve} buttoned all the way up with {neckwear}"
+        },
+        {
+          "id": "oversizedsweater",
+          "group": "Do dia a dia",
+          "pt": "Suéter oversized",
+          "props": {
+            "sleeves": {}
+          },
+          "en": "an oversized {color} {pattern} knit sweater worn properly on both shoulders with {sleeves}"
+        },
+        {
+          "id": "sweater",
+          "group": "Do dia a dia",
+          "pt": "Suéter de tricô",
+          "en": "a soft {color} {pattern} knit sweater with long sleeves"
+        },
+        {
+          "id": "turtleneck",
+          "group": "Do dia a dia",
+          "pt": "Gola alta",
+          "en": "a soft {color} {pattern} turtleneck sweater"
+        },
+        {
+          "id": "hoodie",
+          "group": "Do dia a dia",
+          "pt": "Moletom com orelhinhas no capuz",
+          "props": {
+            "hood": {},
+            "sleeves": {}
+          },
+          "en": "an oversized {color} {pattern} hoodie with {hood} and {sleeves}"
+        },
+        {
+          "id": "tshirt",
+          "group": "Do dia a dia",
+          "pt": "Camiseta larga",
+          "en": "a loose {color} {pattern} t-shirt with a high crew neckline"
+        },
+        {
+          "id": "blouse",
+          "group": "Do dia a dia",
+          "pt": "Blusa com laço na gola",
+          "en": "a {color} {pattern} blouse with long puffed sleeves and a soft bow at the high collar"
+        },
+        {
+          "id": "shirt",
+          "group": "Do dia a dia",
+          "pt": "Camisa de botão fechada",
+          "props": {
+            "neckwear": {}
+          },
+          "en": "a {color} {pattern} long-sleeved button-up shirt buttoned all the way up with {neckwear}"
+        },
+        {
+          "id": "sailor",
+          "group": "Do dia a dia",
+          "pt": "Blusa marinheiro",
+          "en": "a {color} {pattern} sailor-style blouse with a wide collar and long sleeves"
+        },
+        {
+          "id": "vest",
+          "group": "Do dia a dia",
+          "pt": "Colete de tricô sobre camisa",
+          "props": {
+            "neckwear": {}
+          },
+          "en": "a {color} {pattern} knit vest over a white long-sleeved collared shirt with {neckwear}"
+        },
+        {
+          "id": "schoolshirt",
+          "group": "Do dia a dia",
+          "pt": "Camisa de uniforme",
+          "props": {
+            "neckwear": {}
+          },
+          "en": "a {color} {pattern} collared school shirt with {neckwear}"
+        },
+        {
+          "id": "pajamatop",
+          "group": "Em casa e pijamas",
+          "pt": "Blusa de pijama",
+          "en": "a loose {color} {pattern} pajama top with long sleeves and a rounded collar"
+        },
+        {
+          "id": "fleece",
+          "group": "Do dia a dia",
+          "pt": "Blusa de fleece fofinha",
+          "en": "a fluffy {color} {pattern} fleece pullover with a high zip collar"
+        },
+        {
+          "id": "polo",
+          "group": "Do dia a dia",
+          "pt": "Camisa polo de manga longa",
+          "en": "a {color} {pattern} long-sleeved polo shirt"
+        },
+        {
+          "id": "henley",
+          "group": "Do dia a dia",
+          "pt": "Blusa de botãozinho (henley)",
+          "en": "a soft {color} {pattern} long-sleeved henley top buttoned up to the collar"
+        },
+        {
+          "id": "ruffle",
+          "group": "Do dia a dia",
+          "pt": "Blusa com gola de babado",
+          "en": "a {color} {pattern} blouse with a high ruffled collar and long sleeves"
+        },
+        {
+          "id": "croptee",
+          "group": "Em casa e pijamas",
+          "pt": "Camiseta cropped",
+          "relaxed": true,
+          "en": "a loose {color} {pattern} cropped t-shirt that shows a little of her midriff"
+        },
+        {
+          "id": "crophoodie",
+          "group": "Em casa e pijamas",
+          "pt": "Moletom cropped com orelhinhas",
+          "relaxed": true,
+          "props": {
+            "hood": {},
+            "sleeves": {}
+          },
+          "en": "a cozy cropped {color} {pattern} hoodie that shows a little of her midriff with {hood} and {sleeves}"
+        },
+        {
+          "id": "cropknit",
+          "group": "Em casa e pijamas",
+          "pt": "Suéter cropped de tricô",
+          "relaxed": true,
+          "en": "a soft cropped {color} {pattern} knit sweater with long sleeves that shows a little of her midriff"
+        },
+        {
+          "id": "tanktop",
+          "group": "Em casa e pijamas",
+          "pt": "Regata larga",
+          "relaxed": true,
+          "en": "a loose {color} {pattern} tank top"
+        },
+        {
+          "id": "camisole",
+          "group": "Em casa e pijamas",
+          "pt": "Camisetinha de alça (algodão)",
+          "relaxed": true,
+          "en": "a soft {color} {pattern} cotton camisole with thin straps"
+        },
+        {
+          "id": "ribbedtank",
+          "group": "Em casa e pijamas",
+          "pt": "Regata canelada leve",
+          "relaxed": true,
+          "en": "a lightweight {color} {pattern} ribbed cotton tank top"
+        },
+        {
+          "id": "loungetee",
+          "group": "Em casa e pijamas",
+          "pt": "Blusinha macia de manga curta",
+          "relaxed": true,
+          "en": "a soft lightweight {color} {pattern} short-sleeved lounge top"
+        },
+        {
+          "id": "sleepcami",
+          "group": "Em casa e pijamas",
+          "pt": "Blusinha de pijama com renda",
+          "relaxed": true,
+          "en": "a soft {color} {pattern} sleep camisole with delicate lace trim"
+        },
+        {
+          "id": "pajamashorttop",
+          "group": "Em casa e pijamas",
+          "pt": "Blusa de pijama de manga curta",
+          "relaxed": true,
+          "en": "a light {color} {pattern} short-sleeved pajama top with piping"
+        },
+        {
+          "id": "nightgowncami",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de alcinha",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a soft {color} {pattern} cotton nightgown with thin straps"
+        },
+        {
+          "id": "nightgownsleeve",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de manguinha",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a comfortable {color} {pattern} nightgown with short sleeves"
+        },
+        {
+          "id": "nightgownlace",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola com renda",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a soft {color} {pattern} nightgown with delicate lace trim"
+        },
+        {
+          "id": "nightgownsatin",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de cetim",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a comfortable {color} {pattern} satin nightgown with thin straps"
+        },
+        {
+          "id": "nightgownlong",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola longa",
+          "relaxed": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a long loose {color} {pattern} nightgown with short sleeves"
+        },
+        {
+          "id": "nightgownruffle",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola com babadinhos",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a soft {color} {pattern} nightgown with delicate ruffled trim and thin straps"
+        },
+        {
+          "id": "nightgownbow",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola com lacinho",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a comfortable {color} {pattern} cotton nightgown with a small bow at the neckline"
+        },
+        {
+          "id": "nightgownjersey",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de malha macia",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a loose {color} {pattern} jersey nightgown with short sleeves"
+        },
+        {
+          "id": "nightgownribbed",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola canelada",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a soft {color} {pattern} ribbed cotton nightgown with wide straps"
+        },
+        {
+          "id": "nightgownbutton",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola com botõezinhos",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a loose {color} {pattern} cotton nightgown with small buttons and short sleeves"
+        },
+        {
+          "id": "nightgownpuff",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de manga bufante",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a light {color} {pattern} nightgown with short puff sleeves and a softly gathered hem"
+        },
+        {
+          "id": "nightgownlacehem",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola com renda na barra",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a comfortable {color} {pattern} cotton nightgown with fine lace along the hem"
+        },
+        {
+          "id": "nightgownlongsleeve",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de manga longa",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a soft loose {color} {pattern} nightgown with long sleeves"
+        },
+        {
+          "id": "nightgownmidi",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola midi fluida",
+          "relaxed": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a flowing mid-calf {color} {pattern} nightgown with delicate straps"
+        },
+        {
+          "id": "nightgowncottonlace",
+          "group": "Em casa e pijamas",
+          "pt": "Camisola de algodão com renda",
+          "relaxed": true,
+          "legs": true,
+          "covers": [
+            "bottom"
+          ],
+          "en": "a soft {color} {pattern} cotton nightgown with delicate lace edging and a relaxed fit"
+        },
+        {
+          "id": "exp2-swim-top",
+          "group": "Praia e piscina",
+          "pt": "Top de biquíni (montar)",
+          "covers": [
+            "underTop"
+          ],
+          "modestyProfile": "swimwear",
+          "props": {
+            "exp2SwimTopCut": {},
+            "exp2SwimFinish": {}
+          },
+          "en": "a {color} {pattern} swim top designed as {exp2SwimTopCut} in {exp2SwimFinish} with secure opaque bust coverage"
+        },
+        {
+          "id": "exp2-halter-crop",
+          "group": "Resort e verão",
+          "pt": "Cropped frente única",
+          "modestyProfile": "resort",
+          "en": "an opaque {color} {pattern} halter crop top with a secure front and an open upper back"
+        },
+        {
+          "id": "exp2-wrap-crop",
+          "group": "Resort e verão",
+          "pt": "Cropped envelope",
+          "modestyProfile": "resort",
+          "en": "an opaque {color} {pattern} wrap crop top with a securely overlapping V neckline and a waist tie"
+        },
+        {
+          "id": "exp2-fashion-bustier",
+          "group": "Moda íntima adulta",
+          "pt": "Bustier de renda forrada",
+          "modestyProfile": "intimate-fashion",
+          "props": {
+            "pattern": null
+          },
+          "en": "a structured {color} lace fashion bustier with a full opaque lining and secure sweetheart neckline"
+        },
+        {
+          "id": "exp2-satin-cami",
+          "group": "Moda íntima adulta",
+          "pt": "Camisole de cetim",
+          "modestyProfile": "intimate-fashion",
+          "en": "an opaque lined {color} {pattern} satin camisole with slender shoulder straps and a softly draped neckline"
+        },
+        {
+          "id": "exp2-off-shoulder",
+          "group": "Noite e glamour",
+          "pt": "Top ombro a ombro",
+          "modestyProfile": "evening",
+          "en": "an opaque {color} {pattern} off-the-shoulder top with a fitted waist and softly gathered sleeves"
+        }
+      ]
+    },
+    "outer": {
+      "pt": "Por cima",
+      "name": "outerwear",
+      "props": {
+        "color": {
+          "default": "camel"
+        }
+      },
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Nada",
+          "props": {
+            "color": null
+          },
+          "en": ""
+        },
+        {
+          "id": "buildcardigan",
+          "group": "Montar por partes",
+          "pt": "Cardigã (montar)",
+          "props": {
+            "fit": {
+              "default": "oversized"
+            },
+            "fabric": {
+              "default": "knit",
+              "allow": [
+                "knit",
+                "cableknit",
+                "mohair",
+                "fleece"
+              ]
+            },
+            "pattern": {},
+            "trim": {}
+          },
+          "en": "a {fit} {color} {pattern} {fabric} cardigan worn properly on both shoulders {trim}"
+        },
+        {
+          "id": "buildjacket",
+          "group": "Montar por partes",
+          "pt": "Jaqueta (montar)",
+          "props": {
+            "fit": {},
+            "fabric": {
+              "default": "denim",
+              "allow": [
+                "denim",
+                "corduroy",
+                "wool",
+                "tweed",
+                "fleece",
+                "quilted",
+                "canvas",
+                "velvet"
+              ]
+            },
+            "pattern": {}
+          },
+          "en": "a {fit} {color} {pattern} {fabric} jacket"
+        },
+        {
+          "id": "cardigan",
+          "group": "Do dia a dia",
+          "pt": "Cardigã oversized",
+          "en": "an oversized {color} cardigan worn properly on both shoulders"
+        },
+        {
+          "id": "coat",
+          "group": "Do dia a dia",
+          "pt": "Casaco longo de lã",
+          "en": "a long {color} wool coat with large buttons"
+        },
+        {
+          "id": "duffle",
+          "group": "Do dia a dia",
+          "pt": "Casaco duffle com capuz",
+          "en": "a {color} duffle coat with toggle buttons and a hood"
+        },
+        {
+          "id": "trench",
+          "group": "Do dia a dia",
+          "pt": "Trench coat",
+          "en": "a {color} trench coat with a soft belt"
+        },
+        {
+          "id": "bomber",
+          "group": "Do dia a dia",
+          "pt": "Jaqueta bomber",
+          "en": "an oversized {color} bomber jacket"
+        },
+        {
+          "id": "denim",
+          "group": "Do dia a dia",
+          "pt": "Jaqueta jeans",
+          "en": "a {color} denim jacket"
+        },
+        {
+          "id": "raincoat",
+          "group": "Do dia a dia",
+          "pt": "Capa de chuva",
+          "en": "a glossy {color} raincoat with the hood down"
+        },
+        {
+          "id": "capelet",
+          "group": "Do dia a dia",
+          "pt": "Capinha curta com laço",
+          "en": "a short {color} capelet tied with a ribbon"
+        },
+        {
+          "id": "poncho",
+          "group": "Do dia a dia",
+          "pt": "Poncho de tricô",
+          "en": "a cozy {color} knit poncho"
+        },
+        {
+          "id": "apron",
+          "group": "Do dia a dia",
+          "pt": "Avental com babado",
+          "en": "a frilly {color} apron"
+        },
+        {
+          "id": "blazer",
+          "group": "Do dia a dia",
+          "pt": "Blazer de uniforme",
+          "en": "a {color} school blazer with an emblem on the chest"
+        },
+        {
+          "id": "varsity",
+          "group": "Do dia a dia",
+          "pt": "Jaqueta college",
+          "en": "a {color} varsity jacket with cream sleeves"
+        },
+        {
+          "id": "fleecejacket",
+          "group": "Do dia a dia",
+          "pt": "Jaqueta de fleece",
+          "en": "a fluffy {color} fleece jacket"
+        },
+        {
+          "id": "haori",
+          "group": "Do dia a dia",
+          "pt": "Haori",
+          "en": "a light {color} haori jacket with a subtle pattern"
+        },
+        {
+          "id": "puffer",
+          "group": "Do dia a dia",
+          "pt": "Jaqueta puffer",
+          "en": "a puffy {color} winter jacket with a fur-trimmed hood down"
+        },
+        {
+          "id": "openhoodie",
+          "group": "Do dia a dia",
+          "pt": "Moletom aberto",
+          "en": "an open oversized {color} zip-up hoodie worn on both shoulders"
+        },
+        {
+          "id": "blanket",
+          "group": "Do dia a dia",
+          "pt": "Cobertor nos ombros",
+          "props": {
+            "color": {
+              "default": "cream"
+            }
+          },
+          "en": "a soft {color} blanket draped over her shoulders"
+        },
+        {
+          "id": "longcardigan",
+          "group": "Do dia a dia",
+          "pt": "Cardigã longo até o joelho",
+          "en": "a long {color} knit cardigan that reaches her knees"
+        },
+        {
+          "id": "puffervest",
+          "group": "Do dia a dia",
+          "pt": "Colete puffer",
+          "en": "a puffy {color} quilted vest"
+        },
+        {
+          "id": "cape",
+          "group": "Do dia a dia",
+          "pt": "Capa de lã com capuz",
+          "en": "a {color} wool cape with the hood down"
+        },
+        {
+          "id": "exp2-beach-shirt",
+          "group": "Resort e verão",
+          "pt": "Camisa de praia aberta",
+          "en": "a loose {color} linen beach shirt worn open over the selected clothing"
+        },
+        {
+          "id": "exp2-resort-kimono",
+          "group": "Resort e verão",
+          "pt": "Kimono leve de resort",
+          "en": "a flowing {color} crepe resort cover-up worn open over the selected clothing"
+        },
+        {
+          "id": "exp2-crochet-coverup",
+          "group": "Resort e verão",
+          "pt": "Saída de praia em crochê",
+          "en": "an open-work {color} crochet beach cover-up worn over the selected opaque outfit"
+        },
+        {
+          "id": "exp2-evening-bolero",
+          "group": "Noite e glamour",
+          "pt": "Bolero de noite",
+          "en": "a short {color} satin evening bolero worn over the selected outfit"
+        }
+      ]
+    },
+    "bottom": {
+      "pt": "Parte de baixo",
+      "name": "bottom",
+      "props": {
+        "color": {
+          "default": "brown"
+        },
+        "pattern": {}
+      },
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Sem calça ou saia",
+          "legs": true,
+          "props": {
+            "color": null,
+            "pattern": null
+          },
+          "en": "no trousers or skirt"
+        },
+        {
+          "id": "buildskirt",
+          "group": "Montar por partes",
+          "pt": "Saia (montar)",
+          "legs": true,
+          "props": {
+            "skirtLength": {},
+            "fabric": {
+              "default": "wool",
+              "allow": [
+                "cotton",
+                "linen",
+                "denim",
+                "corduroy",
+                "wool",
+                "tweed",
+                "flannel",
+                "velvet",
+                "knit"
+              ]
+            },
+            "skirtShape": {},
+            "trim": {}
+          },
+          "en": "a {skirtLength} {color} {pattern} {fabric} {skirtShape} skirt {trim}"
+        },
+        {
+          "id": "buildpants",
+          "group": "Montar por partes",
+          "pt": "Calça (montar)",
+          "props": {
+            "pantsLength": {},
+            "pantsCut": {},
+            "fabric": {
+              "default": "corduroy",
+              "allow": [
+                "cotton",
+                "linen",
+                "denim",
+                "corduroy",
+                "wool",
+                "tweed",
+                "flannel"
+              ]
+            }
+          },
+          "en": "{pantsLength} {pantsCut} {color} {pattern} {fabric} trousers"
+        },
+        {
+          "id": "pleated",
+          "group": "Do dia a dia",
+          "pt": "Saia plissada",
+          "legs": true,
+          "props": {
+            "skirtLength": {}
+          },
+          "en": "a {skirtLength} {color} {pattern} pleated skirt"
+        },
+        {
+          "id": "pleatedstripe",
+          "group": "Do dia a dia",
+          "pt": "Saia plissada com listras brancas na barra",
+          "legs": true,
+          "props": {
+            "skirtLength": {}
+          },
+          "en": "a {skirtLength} {color} {pattern} pleated skirt with two thin white stripes near the hem"
+        },
+        {
+          "id": "aline",
+          "group": "Do dia a dia",
+          "pt": "Saia evasê",
+          "legs": true,
+          "props": {
+            "skirtLength": {}
+          },
+          "en": "a {skirtLength} {color} {pattern} A-line skirt"
+        },
+        {
+          "id": "suspender",
+          "group": "Do dia a dia",
+          "pt": "Saia com suspensório",
+          "legs": true,
+          "props": {
+            "skirtLength": {}
+          },
+          "en": "a {skirtLength} {color} {pattern} skirt with thin suspenders"
+        },
+        {
+          "id": "denimskirt",
+          "group": "Do dia a dia",
+          "pt": "Saia jeans",
+          "legs": true,
+          "props": {
+            "skirtLength": {},
+            "pattern": null
+          },
+          "en": "a {skirtLength} {color} denim skirt"
+        },
+        {
+          "id": "longskirt",
+          "group": "Do dia a dia",
+          "pt": "Saia longa",
+          "en": "a long flowing {color} {pattern} skirt"
+        },
+        {
+          "id": "tieredskirt",
+          "group": "Do dia a dia",
+          "pt": "Saia longa em camadas",
+          "en": "a long tiered {color} {pattern} skirt"
+        },
+        {
+          "id": "shorts",
+          "group": "Do dia a dia",
+          "pt": "Short largo",
+          "legs": true,
+          "en": "loose {color} {pattern} shorts"
+        },
+        {
+          "id": "culottes",
+          "group": "Do dia a dia",
+          "pt": "Pantacourt",
+          "legs": true,
+          "en": "wide {color} {pattern} culottes that reach below the knee"
+        },
+        {
+          "id": "trousers",
+          "group": "Do dia a dia",
+          "pt": "Calça reta",
+          "en": "straight-leg {color} {pattern} trousers"
+        },
+        {
+          "id": "wideleg",
+          "group": "Do dia a dia",
+          "pt": "Pantalona",
+          "en": "wide-leg {color} {pattern} trousers"
+        },
+        {
+          "id": "cargo",
+          "group": "Do dia a dia",
+          "pt": "Calça cargo",
+          "props": {
+            "pattern": null
+          },
+          "en": "loose {color} cargo pants"
+        },
+        {
+          "id": "sweatpants",
+          "group": "Do dia a dia",
+          "pt": "Calça de moletom",
+          "props": {
+            "pattern": null
+          },
+          "en": "soft {color} sweatpants"
+        },
+        {
+          "id": "pajamapants",
+          "group": "Em casa e pijamas",
+          "pt": "Calça de pijama",
+          "en": "loose {color} {pattern} pajama pants"
+        },
+        {
+          "id": "jeans",
+          "group": "Do dia a dia",
+          "pt": "Calça jeans larga",
+          "props": {
+            "pattern": null
+          },
+          "en": "loose {color} jeans"
+        },
+        {
+          "id": "overalls",
+          "group": "Do dia a dia",
+          "pt": "Jardineira (calça)",
+          "props": {
+            "pattern": null
+          },
+          "en": "loose {color} denim overalls"
+        },
+        {
+          "id": "sleepshorts",
+          "group": "Em casa e pijamas",
+          "pt": "Short de pijama largo",
+          "legs": true,
+          "en": "loose {color} {pattern} pajama shorts that reach mid-thigh"
+        },
+        {
+          "id": "shortsleep",
+          "group": "Em casa e pijamas",
+          "pt": "Shortinho curto de pijama",
+          "relaxed": true,
+          "legs": true,
+          "en": "soft {color} {pattern} short pajama shorts"
+        },
+        {
+          "id": "cottonlounge",
+          "group": "Em casa e pijamas",
+          "pt": "Shortinho de algodão",
+          "relaxed": true,
+          "legs": true,
+          "en": "comfortable short {color} {pattern} cotton lounge shorts"
+        },
+        {
+          "id": "rufflesleep",
+          "group": "Em casa e pijamas",
+          "pt": "Shortinho de pijama com babadinho",
+          "relaxed": true,
+          "legs": true,
+          "en": "short {color} {pattern} pajama shorts with a delicate ruffled hem"
+        },
+        {
+          "id": "leggings",
+          "group": "Do dia a dia",
+          "pt": "Legging",
+          "props": {
+            "pattern": null
+          },
+          "en": "soft {color} leggings"
+        },
+        {
+          "id": "highwaist",
+          "group": "Do dia a dia",
+          "pt": "Calça de moletom de cintura alta",
+          "props": {
+            "pattern": null
+          },
+          "en": "high-waisted {color} sweatpants"
+        },
+        {
+          "id": "exp2-swim-bottom",
+          "group": "Praia e piscina",
+          "pt": "Parte de baixo de biquíni (montar)",
+          "legs": true,
+          "covers": [
+            "underBottom"
+          ],
+          "modestyProfile": "swimwear",
+          "props": {
+            "exp2SwimBottomCut": {},
+            "exp2SwimFinish": {}
+          },
+          "en": "{color} {pattern} {exp2SwimBottomCut} in {exp2SwimFinish}"
+        },
+        {
+          "id": "exp2-linen-shorts",
+          "group": "Resort e verão",
+          "pt": "Short de linho de cintura alta",
+          "legs": true,
+          "modestyProfile": "resort",
+          "en": "opaque {color} {pattern} high-waisted linen shorts with a tailored fit"
+        },
+        {
+          "id": "exp2-wrap-midi",
+          "group": "Resort e verão",
+          "pt": "Saia midi envelope",
+          "legs": true,
+          "modestyProfile": "resort",
+          "en": "an opaque {color} {pattern} midi wrap skirt with a secure overlapping front and a side tie"
+        },
+        {
+          "id": "exp2-sarong-skirt",
+          "group": "Resort e verão",
+          "pt": "Saia curta tipo canga",
+          "legs": true,
+          "modestyProfile": "resort",
+          "en": "an opaque {color} {pattern} wrap skirt tied securely at the side with an overlapping mid-thigh hem"
+        },
+        {
+          "id": "exp2-satin-trousers",
+          "group": "Noite e glamour",
+          "pt": "Pantalona de cetim",
+          "modestyProfile": "evening",
+          "en": "opaque lined {color} {pattern} satin wide-leg trousers with a high tailored waist"
+        }
+      ]
+    },
+    "legs": {
+      "pt": "Meias",
+      "name": "legwear",
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Nenhuma à mostra",
+          "en": ""
+        },
+        {
+          "id": "thighhigh",
+          "pt": "Meia 7/8 escura",
+          "en": "dark gray thigh-high socks"
+        },
+        {
+          "id": "thighblack",
+          "pt": "Meia 7/8 preta",
+          "en": "black thigh-high socks"
+        },
+        {
+          "id": "thighstripe",
+          "pt": "Meia 7/8 preta com listras brancas no topo",
+          "en": "black thigh-high socks with two thin white stripes around the top"
+        },
+        {
+          "id": "thighwhite",
+          "pt": "Meia 7/8 branca",
+          "en": "white thigh-high socks"
+        },
+        {
+          "id": "tights",
+          "pt": "Meia-calça preta",
+          "en": "black tights"
+        },
+        {
+          "id": "kneewhite",
+          "pt": "Meia branca até o joelho",
+          "en": "white knee-high socks"
+        },
+        {
+          "id": "kneeblack",
+          "pt": "Meia preta até o joelho",
+          "en": "black knee-high socks"
+        },
+        {
+          "id": "striped",
+          "pt": "Meia listrada",
+          "props": {
+            "color": {
+              "default": "@accentColor"
+            }
+          },
+          "en": "striped knee-high socks in {color} and white"
+        },
+        {
+          "id": "pawsocks",
+          "pt": "Meia com patinhas",
+          "props": {
+            "color": {
+              "default": "@accentColor"
+            }
+          },
+          "en": "{color} knee-high socks with a small cat-paw print"
+        },
+        {
+          "id": "legwarmers",
+          "pt": "Polainas",
+          "props": {
+            "color": {
+              "default": "beige"
+            }
+          },
+          "en": "slouchy {color} leg warmers"
+        },
+        {
+          "id": "ankle",
+          "pt": "Meia soquete",
+          "en": "short ankle socks"
+        },
+        {
+          "id": "frilly",
+          "pt": "Soquete com babadinho",
+          "en": "white ankle socks with a little lace frill"
+        },
+        {
+          "id": "tightswhite",
+          "pt": "Meia-calça branca",
+          "en": "white tights"
+        },
+        {
+          "id": "tightsribbed",
+          "pt": "Meia-calça canelada colorida",
+          "props": {
+            "color": {
+              "default": "@accentColor"
+            }
+          },
+          "en": "{color} ribbed tights"
+        },
+        {
+          "id": "exp2-bare-legs",
+          "group": "Resort e verão",
+          "pt": "Pernas sem meias",
+          "en": "bare legs without stockings or socks"
+        },
+        {
+          "id": "exp2-opaque-tights",
+          "group": "Noite e glamour",
+          "pt": "Meia-calça opaca de noite",
+          "en": "smooth opaque black tights"
+        },
+        {
+          "id": "exp2-dotted-tights",
+          "group": "Noite e glamour",
+          "pt": "Meia-calça de poás",
+          "en": "black dotted fashion tights"
+        }
+      ]
+    },
+    "feet": {
+      "pt": "Calçado",
+      "name": "shoes",
+      "props": {
+        "color": {
+          "default": "brown"
+        }
+      },
+      "pieces": [
+        {
+          "id": "none",
+          "pt": "Não especificar",
+          "props": {
+            "color": null
+          },
+          "en": ""
+        },
+        {
+          "id": "loafers",
+          "pt": "Mocassim",
+          "en": "{color} loafers"
+        },
+        {
+          "id": "maryjanes",
+          "pt": "Sapato boneca (Mary Jane)",
+          "en": "{color} Mary Jane shoes"
+        },
+        {
+          "id": "platform",
+          "pt": "Sapato boneca de plataforma",
+          "en": "chunky {color} platform Mary Jane shoes"
+        },
+        {
+          "id": "sneakers",
+          "pt": "Tênis",
+          "en": "chunky {color} sneakers"
+        },
+        {
+          "id": "canvas",
+          "pt": "Tênis de lona",
+          "en": "{color} canvas sneakers"
+        },
+        {
+          "id": "ankleboots",
+          "pt": "Bota curta",
+          "en": "{color} ankle boots"
+        },
+        {
+          "id": "rainboots",
+          "pt": "Galocha",
+          "en": "{color} rubber rain boots"
+        },
+        {
+          "id": "slippers",
+          "pt": "Pantufa de gatinho",
+          "en": "fluffy {color} cat-face slippers"
+        },
+        {
+          "id": "sandals",
+          "pt": "Sandália com tira",
+          "en": "{color} strap sandals"
+        },
+        {
+          "id": "uwabaki",
+          "pt": "Sapatilha de escola (uwabaki)",
+          "en": "white indoor school slippers with {color} toes"
+        },
+        {
+          "id": "balletflats",
+          "pt": "Sapatilha com lacinho",
+          "en": "{color} ballet flats with a small bow"
+        },
+        {
+          "id": "kneeboots",
+          "pt": "Bota de cano alto sem salto",
+          "en": "flat {color} knee-high boots"
+        },
+        {
+          "id": "snowboots",
+          "pt": "Bota de neve fofinha",
+          "en": "fluffy {color} snow boots"
+        },
+        {
+          "id": "geta",
+          "pt": "Geta (tamanco de madeira)",
+          "en": "wooden geta sandals with {color} straps"
+        },
+        {
+          "id": "exp2-barefoot",
+          "group": "Praia e piscina",
+          "pt": "Pés descalços",
+          "props": {
+            "color": null
+          },
+          "en": "bare feet"
+        },
+        {
+          "id": "exp2-flat-sandals",
+          "group": "Resort e verão",
+          "pt": "Sandálias rasteiras",
+          "en": "flat {color} leather sandals"
+        },
+        {
+          "id": "exp2-espadrille-wedges",
+          "group": "Resort e verão",
+          "pt": "Anabela de espadrille",
+          "en": "{color} canvas espadrille wedges with ankle ties"
+        },
+        {
+          "id": "exp2-strappy-heels",
+          "group": "Noite e glamour",
+          "pt": "Sandálias de salto fino",
+          "en": "{color} strappy evening sandals with slim heels"
+        },
+        {
+          "id": "exp2-satin-mules",
+          "group": "Noite e glamour",
+          "pt": "Mules de cetim",
+          "en": "{color} satin mules with a low sculpted heel"
+        },
+        {
+          "id": "exp2-water-shoes",
+          "group": "Praia e piscina",
+          "pt": "Sapatilha aquática",
+          "en": "{color} lightweight water shoes"
+        }
+      ]
+    }
   }
 }

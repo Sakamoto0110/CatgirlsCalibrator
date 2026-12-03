@@ -3,75 +3,1753 @@
     "A prefab is a pose. pose goes into {{pose}} (no trailing period) and may use any placeholder; a pose that is only a variable ({{idlePose}}) opens a 'Variação da pose' field.",
     "defaults apply when the prefab is picked, except for locked fields. Leave character fields out so the character carries over between poses."
   ],
-  "categories": ["Em pé", "Sentada e deitada", "Close", "Ação", "Escola", "Mascote", "Wallpaper", "Editorial e glamour"],
+  "categories": [
+    "Em pé",
+    "Sentada e deitada",
+    "Close",
+    "Ação",
+    "Escola",
+    "Mascote",
+    "Wallpaper",
+    "Editorial e glamour",
+    "Praia e piscina",
+    "Resort e verão",
+    "Noite e glamour",
+    "Moda íntima editorial"
+  ],
   "prefabs": [
-    {"id": "patinha", "name": "Patinha tímida", "category": "Em pé", "desc": "Mão em patinha no queixo, a outra puxando o casaco.", "pose": "shoulders slightly turned, one sleeve-covered hand curled into a cat-paw gesture under her chin, the other hand lightly tugging the edge of her top, head tilted to the side", "defaults": {"camera": "closeabove", "expression": "hintsmug", "gaze": "viewer", "vibe": "cozy", "outfit": "cardigan"}},
-    {"id": "idle", "name": "Idle (parada, em pé)", "category": "Em pé", "desc": "Em pé e relaxada; escolha a variação no campo Pose.", "pose": "{{idlePose}}", "defaults": {"camera": "full", "expression": "sweet", "gaze": "viewer", "vibe": "cozy"}},
-    {"id": "cachecol", "name": "Cachecol ao vento", "category": "Em pé", "desc": "Segura o cachecol junto ao rosto, ponta voando.", "pose": "standing in three-quarter view, both hands holding a long, chunky knitted scarf up near her cheeks, one end of the scarf blowing in the wind to the side, weight on one leg, head tilted slightly", "defaults": {"camera": "knees", "expression": "sweet", "gaze": "viewer", "vibe": "cozy", "outfit": "wintercoat", "palette": "cool"}},
-    {"id": "ombro", "name": "Olhar por cima do ombro", "category": "Em pé", "desc": "De costas, vira só a cabeça para trás.", "pose": "body turned away from the viewer, looking back over her shoulder, both hands loosely clasped behind her back[cat:, tail curling to the side]", "defaults": {"camera": "knees", "expression": "surprised", "gaze": "viewer", "vibe": "cozy", "outfit": "sweaterdress"}},
-    {"id": "espreguicando", "name": "Espreguiçando", "category": "Em pé", "desc": "Braços para cima como um gato acordando.", "pose": "stretching both arms up over her head like a cat waking up, fingers interlaced, one eye squeezed shut[cat:, tail standing straight up]", "defaults": {"camera": "waist", "expression": "sleepy", "gaze": "viewer", "vibe": "sleepy", "outfit": "pajamas"}},
-    {"id": "aceno", "name": "Acenando", "category": "Em pé", "desc": "Dá tchau com uma mão levantada.", "pose": "waving at the viewer with one hand raised beside her face, the other hand holding the strap of a small shoulder bag[cat:, ears perked up]", "defaults": {"camera": "waist", "expression": "happy", "gaze": "viewer", "vibe": "energetic", "outfit": "street"}},
-    {"id": "paz", "name": "Sinal de paz", "category": "Em pé", "desc": "V da vitória perto do olho, cabeça inclinada.", "pose": "making a peace sign next to one eye, leaning her head toward it, the other hand resting on her hip", "defaults": {"camera": "closeabove", "expression": "wink", "gaze": "viewer", "vibe": "playful", "outfit": "hoodie"}},
-    {"id": "nya", "name": "Nya! (duas patinhas)", "category": "Em pé", "desc": "As duas mãos em patinha ao lado do rosto.", "pose": "both hands curled into cat paws and raised beside her face in a playful \"nya\" pose, shoulders slightly raised[cat:, tail curled into a question mark]", "defaults": {"camera": "waist", "expression": "smug", "gaze": "viewer", "vibe": "playful", "outfit": "hoodie"}},
-    {"id": "orelha", "name": "Ajeitando o cabelo", "category": "Em pé", "desc": "Coloca uma mecha atrás da orelha de gato.", "pose": "tucking a strand of hair behind [cat:one of her cat ears|her ear] with one hand, the other arm relaxed at her side, head slightly lowered", "defaults": {"camera": "portrait", "expression": "shy", "gaze": "upward", "vibe": "cozy", "outfit": "turtleneck"}},
-    {"id": "caneca", "name": "Caneca quentinha", "category": "Em pé", "desc": "Segura uma caneca de chocolate quente com as duas mãos.", "pose": "holding a warm mug of hot cocoa with both hands close to her chin, soft steam rising from it, sleeves covering half of her hands", "defaults": {"camera": "closeabove", "expression": "sweet", "gaze": "viewer", "vibe": "cozy", "outfit": "sweaterdress", "palette": "warm"}},
-    {"id": "pelucia", "name": "Abraçando pelúcia", "category": "Em pé", "desc": "Abraça um gato de pelúcia grande.", "pose": "hugging a large, soft cat plushie against her chest with both arms, chin resting on the plushie's head", "defaults": {"camera": "waist", "expression": "sweet", "gaze": "viewer", "vibe": "cozy", "outfit": "pajamas"}},
-    {"id": "guardachuva", "name": "Guarda-chuva", "category": "Em pé", "desc": "Guarda-chuva transparente no ombro, olhando a chuva.", "pose": "holding a clear umbrella over her shoulder with both hands, raindrops on the umbrella[cat:, ears slightly flattened by the rain sound]", "defaults": {"camera": "knees", "expression": "curious", "gaze": "sky", "vibe": "cool", "outfit": "raincoat", "palette": "cool"}},
-    {"id": "livro", "name": "Livro no peito", "category": "Em pé", "desc": "Abraça um livro aberto e espia por cima dele.", "pose": "holding an open book against her lower face with both hands, peeking over its top edge[cat:, ears perked up]", "defaults": {"camera": "portrait", "expression": "shy", "gaze": "viewer", "vibe": "cozy", "outfit": "office"}},
-    {"id": "tedio", "name": "Rosto na mão (tédio)", "category": "Sentada e deitada", "desc": "Sentada no chão, joelho dobrado, apoiando o rosto.", "pose": "sitting on the floor with one knee raised, leaning back on one hand, resting her cheek on her other hand, head tilted[cat:, tail lying lazily on the floor]", "defaults": {"camera": "fullabove", "expression": "bored", "gaze": "viewer", "vibe": "cool", "outfit": "sweaterdress"}},
-    {"id": "joelhos", "name": "Abraçando os joelhos", "category": "Sentada e deitada", "desc": "Encolhida abraçando os joelhos, queixo apoiado.", "pose": "sitting on the floor hugging her knees close to her chest, chin resting on her knees[cat:, tail wrapped around her feet]", "defaults": {"camera": "high", "expression": "shy", "gaze": "upward", "vibe": "sleepy", "outfit": "hoodie"}},
-    {"id": "delado", "name": "Sentada de lado", "category": "Sentada e deitada", "desc": "Pernas dobradas para um lado, mãos no colo.", "pose": "sitting gracefully on the floor with her legs folded to one side, hands resting in her lap, back straight[cat:, tail curled beside her]", "defaults": {"camera": "full", "expression": "sweet", "gaze": "viewer", "vibe": "elegant", "outfit": "gothic"}},
-    {"id": "brucos", "name": "Deitada de bruços", "category": "Sentada e deitada", "desc": "Deitada, apoiada nos cotovelos, queixo nas mãos.", "pose": "lying on her stomach on a soft rug, propped up on her elbows with her chin resting on her hands[cat:, her tail swaying behind her]", "defaults": {"camera": "high", "expression": "happy", "gaze": "viewer", "vibe": "cozy", "outfit": "pajamas"}},
-    {"id": "soneca", "name": "Soneca de gato", "category": "Sentada e deitada", "desc": "Dormindo enrolada como um gato.", "pose": "curled up asleep on her side like a cat on a soft blanket, hands tucked near her face[cat:, tail wrapped around her body]", "defaults": {"camera": "high", "expression": "asleep", "gaze": "closed", "vibe": "sleepy", "outfit": "pajamas"}},
-    {"id": "janela", "name": "Na janela", "category": "Sentada e deitada", "desc": "Sentada no parapeito, olhando a chuva lá fora.", "pose": "sitting on a wide windowsill with one knee up, arms resting on that knee, gazing out of the window[cat:, tail hanging down over the edge]", "defaults": {"camera": "knees", "expression": "aloof", "gaze": "away", "vibe": "cool", "outfit": "sweaterdress", "background": "window", "palette": "cool"}},
-    {"id": "caixa", "name": "Dentro da caixa", "category": "Sentada e deitada", "desc": "Enfiada numa caixa de papelão pequena demais.", "pose": "sitting inside a cardboard box that is clearly too small for her, only her head, shoulders and [cat:paw-like ]hands peeking over the edge[cat:, ears perked up, tail sticking out of one side]", "defaults": {"camera": "high", "expression": "curious", "gaze": "upward", "vibe": "playful", "outfit": "hoodie"}},
-    {"id": "retrato", "name": "Retrato close", "category": "Close", "desc": "Cabeça e ombros, mão tocando a bochecha.", "pose": "head and shoulders, body turned slightly, head tilted, one hand lightly touching her cheek", "defaults": {"camera": "portrait", "expression": "hintsmug", "gaze": "viewer", "vibe": "cozy"}},
-    {"id": "espiando", "name": "Espiando da borda", "category": "Close", "desc": "Aparece só metade, espiando da beirada do quadro.", "pose": "peeking in from the right edge of the frame as if hiding behind it: only her head, one shoulder, one hand gripping the edge[cat: and one cat ear] are visible", "defaults": {"camera": "portrait", "expression": "curious", "gaze": "viewer", "vibe": "playful"}},
-    {"id": "bocejo", "name": "Bocejo", "category": "Close", "desc": "Bocejando com a manga na boca, esfregando o olho.", "pose": "yawning while covering her mouth with a sleeve-covered hand, the other hand rubbing one eye[cat:, ears drooping slightly]", "defaults": {"camera": "waist", "expression": "sleepy", "gaze": "viewer", "vibe": "sleepy", "outfit": "pajamas"}},
-    {"id": "selfie", "name": "Selfie", "category": "Close", "desc": "Tirando selfie com sinal de paz.", "pose": "taking a selfie, one arm extended toward the camera holding a phone, the other hand making a peace sign, cheek tilted toward the phone", "defaults": {"camera": "selfie", "expression": "happy", "gaze": "viewer", "vibe": "energetic", "outfit": "street"}},
-    {"id": "travesseiro", "name": "Abraçada no travesseiro", "category": "Close", "desc": "Rosto meio escondido num travesseiro.", "pose": "hugging a big pillow with both arms, the lower half of her face hidden behind it, only her eyes[cat: and ears] peeking over", "defaults": {"camera": "portrait", "expression": "shy", "gaze": "viewer", "vibe": "sleepy", "outfit": "pajamas"}},
-    {"id": "pulo", "name": "Pulinho feliz", "category": "Ação", "desc": "Pulando no lugar, cabelo e cauda voando.", "pose": "jumping happily in place with both feet off the ground, arms raised in joy, hair[cat: and tail] flowing upward", "defaults": {"camera": "full", "expression": "happy", "gaze": "viewer", "vibe": "energetic", "outfit": "sporty"}},
-    {"id": "novelo", "name": "Novelo de lã", "category": "Ação", "desc": "Ajoelhada brincando com um novelo.", "pose": "kneeling on the floor and batting playfully at a ball of {{accentColor}} yarn with one [cat:paw-like ]hand, the yarn unraveling around her[cat:, tail raised, ears perked]", "defaults": {"camera": "fullabove", "expression": "curious", "gaze": "down", "vibe": "playful", "outfit": "cardigan"}},
-    {"id": "neve", "name": "Pegando neve", "category": "Ação", "desc": "Estica a mão para os flocos de neve caindo.", "pose": "reaching one hand up toward softly falling snowflakes, the other hand holding the end of her scarf, breath visible in the cold air", "defaults": {"camera": "knees", "expression": "curious", "gaze": "sky", "vibe": "cozy", "outfit": "wintercoat", "palette": "cool"}},
-    {"id": "giro", "name": "Girando", "category": "Ação", "desc": "Rodopiando, roupa e cabelo em movimento.", "pose": "twirling in place with her arms slightly out, her clothes[cat:,| and] hair[cat: and tail] swirling with the motion", "defaults": {"camera": "full", "expression": "happy", "gaze": "viewer", "vibe": "energetic", "outfit": "sundress", "palette": "spring"}},
-    {"id": "bruxinha", "name": "Feitiço", "category": "Ação", "desc": "Bruxinha lançando um feitiço com brilhos.", "pose": "casting a little spell with one hand raised, small sparkles and stars swirling around her fingers, her cape fluttering, the other hand holding the brim of her hat", "defaults": {"camera": "knees", "expression": "determined", "gaze": "viewer", "vibe": "playful", "outfit": "witch", "palette": "night"}},
-    {"id": "esc-carteira", "name": "Na carteira", "category": "Escola", "desc": "Sentada na carteira, queixo na mão, lápis no caderno.", "pose": "sitting at a school desk, chin resting on one hand, the other hand holding a pencil over an open notebook", "defaults": {"background": "classroom", "camera": "waist", "expression": "hintsmug", "gaze": "viewer", "vibe": "cozy", "outfit": "schoolvest", "palette": "warm"}},
-    {"id": "esc-bochecha", "name": "Dedo na bochecha", "category": "Escola", "desc": "Pensando numa pergunta, dedo na bochecha.", "pose": "one index finger pressed thoughtfully to her cheek, the other hand holding a pencil, head tilted as if thinking about a hard question", "defaults": {"background": "classroom", "camera": "waist", "expression": "curious", "gaze": "viewer", "vibe": "playful", "outfit": "sailor"}},
-    {"id": "esc-mao", "name": "Levantando a mão", "category": "Escola", "desc": "Mão para cima, sabe a resposta.", "pose": "sitting up straight at her desk, raising one hand high as if she knows the answer, the other hand resting on her notebook", "defaults": {"background": "classroom", "camera": "waist", "expression": "determined", "gaze": "viewer", "vibe": "energetic", "outfit": "blazer"}},
-    {"id": "esc-janela", "name": "Janela da sala", "category": "Escola", "desc": "Na janela da sala, olhando para trás, cortina ao vento.", "pose": "standing by the classroom window with one hand resting on the window frame, looking back over her shoulder at the viewer, the curtain drifting in the breeze", "defaults": {"background": "classroom", "camera": "knees", "expression": "sweet", "gaze": "viewer", "vibe": "cozy", "outfit": "schoolcardigan", "palette": "warm"}},
-    {"id": "esc-portao", "name": "Chegando no portão", "category": "Escola", "desc": "Bolsa na mão, acenando no portão com cerejeiras.", "pose": "standing at the school gate, her school bag held in one hand in front of her, the other hand raised in a small wave", "defaults": {"background": "schoolgate", "camera": "knees", "expression": "happy", "gaze": "viewer", "vibe": "energetic", "outfit": "blazer", "palette": "spring"}},
-    {"id": "esc-corredor", "name": "Corredor com livros", "category": "Escola", "desc": "Andando no corredor com livros, olha para você.", "pose": "walking down the hallway carrying a few books in both arms, glancing sideways at the viewer mid-step[cat:, tail swaying behind her]", "defaults": {"background": "hallway", "camera": "knees", "expression": "hintsmug", "gaze": "viewer", "vibe": "cozy", "outfit": "sailor"}},
-    {"id": "esc-bento", "name": "Lanche no terraço", "category": "Escola", "desc": "Bentô no colo no terraço, hashi na mão.", "pose": "sitting on the school rooftop with a bento box on her lap, holding chopsticks with a bite of food halfway to her mouth", "defaults": {"background": "schoolroof", "camera": "knees", "expression": "happy", "gaze": "viewer", "vibe": "playful", "outfit": "schoolvest"}},
-    {"id": "esc-quadro", "name": "No quadro-negro", "category": "Escola", "desc": "Pega no flagra escrevendo no quadro.", "pose": "standing at the blackboard holding a piece of chalk, half turned toward the viewer as if caught mid-sentence, the board covered in simple doodles with no readable text", "defaults": {"background": "classroom", "camera": "knees", "expression": "surprised", "gaze": "viewer", "vibe": "playful", "outfit": "schoolcardigan"}},
-    {"id": "mascote", "name": "Mascote de desktop", "category": "Mascote", "desc": "Corpo inteiro e fundo transparente; escolha a variação no campo Pose.", "pose": "{{mascotPose}}", "defaults": {"format": "mascot", "background": "transparent", "camera": "full", "expression": "hintsmug", "gaze": "viewer", "vibe": "cozy"}},
-    {"id": "wp-cafe", "name": "Café à janela", "category": "Wallpaper", "desc": "Sentada no café, xícara nas mãos, chuva lá fora.", "pose": "sitting at a small café table by the window, both hands around a warm cup, looking out at the rainy street", "defaults": {"format": "landscape", "background": "cafe", "camera": "waist", "expression": "sweet", "gaze": "away", "vibe": "cozy", "outfit": "turtleneck", "palette": "warm"}},
-    {"id": "wp-telhado", "name": "Telhado ao pôr do sol", "category": "Wallpaper", "desc": "Sentada na beira do telhado olhando a cidade.", "pose": "sitting on a rooftop ledge with her legs hanging over the edge, hands on the ledge beside her,[cat: tail curled around one arm,] looking at the city", "defaults": {"format": "landscape", "background": "rooftop", "camera": "full", "expression": "aloof", "gaze": "away", "vibe": "cool", "outfit": "street", "palette": "sunset"}},
-    {"id": "wp-biblioteca", "name": "Biblioteca", "category": "Wallpaper", "desc": "Na ponta dos pés pegando um livro alto.", "pose": "standing on tiptoe between tall bookshelves, reaching up to pull a book from a high shelf[cat:, tail raised for balance]", "defaults": {"format": "landscape", "background": "library", "camera": "full", "expression": "curious", "gaze": "sky", "vibe": "cozy", "outfit": "office", "palette": "warm"}},
-    {"id": "wp-neve", "name": "Noite de neve", "category": "Wallpaper", "desc": "Na rua com neve, segurando o cachecol.", "pose": "standing on a snowy street, both hands holding her scarf up to her cheeks, snowflakes on her hair and ears", "defaults": {"format": "landscape", "background": "snow", "camera": "knees", "expression": "sweet", "gaze": "viewer", "vibe": "cozy", "outfit": "wintercoat", "palette": "night"}},
-    {"id": "wp-sakura", "name": "Cerejeiras", "category": "Wallpaper", "desc": "Pétalas caindo, ela tenta pegar uma.", "pose": "standing under cherry blossom trees, one hand reaching out to catch a falling petal, the breeze moving her hair", "defaults": {"format": "landscape", "background": "sakura", "camera": "knees", "expression": "happy", "gaze": "sky", "vibe": "cozy", "outfit": "sundress", "palette": "spring"}},
-    {"id": "ed-lapel", "name": "Ajuste de lapela", "category": "Editorial e glamour", "desc": "Em pé, mão na lapela, postura confiante.", "pose": "standing in three-quarter view with one hand adjusting her jacket lapel and the other resting naturally at her side", "defaults": {"camera": "knees", "expression": "cool-confidence", "gaze": "direct-steady", "vibe": "editorial", "background": "studio-noir", "outfit": "office", "palette": "mono"}},
-    {"id": "ed-hair", "name": "Cabelo para trás", "category": "Editorial e glamour", "desc": "Mão levando o cabelo para trás, olhar calmo.", "pose": "standing gracefully while sweeping a strand of hair back over her shoulder, her face turned toward the camera", "defaults": {"camera": "waist", "expression": "knowing-smile", "gaze": "direct-soft", "vibe": "editorial", "background": "studio-velvet", "outfit": "turtleneck", "palette": "warm"}},
-    {"id": "ed-silhouette", "name": "Silhueta editorial", "category": "Editorial e glamour", "desc": "Perfil, braços relaxados, luz lateral.", "pose": "standing in three-quarter side profile with relaxed shoulders, one foot slightly forward and her head turned toward the light", "defaults": {"camera": "full", "expression": "editorial-calm", "gaze": "off-camera", "vibe": "editorial", "background": "studio-shadow", "outfit": "office", "palette": "warm"}},
-    {"id": "ed-stair", "name": "Na escadaria", "category": "Editorial e glamour", "desc": "Em pé num degrau, mão sobre o corrimão.", "pose": "standing on a marble stair with one hand lightly touching the railing, body turned three-quarters toward the viewer", "defaults": {"camera": "full", "expression": "composed-pride", "gaze": "direct-steady", "vibe": "luxury", "background": "grand-stair", "outfit": "turtleneck", "palette": "warm"}},
-    {"id": "ed-curtain", "name": "Junto à cortina", "category": "Editorial e glamour", "desc": "Mão na cortina, rosto iluminado de lado.", "pose": "standing by a draped curtain, lightly touching its edge with one hand while turning her face toward the light", "defaults": {"camera": "knees", "expression": "soft-focus", "gaze": "off-camera", "vibe": "luxury", "background": "studio-silk", "outfit": "sundress", "palette": "warm"}},
-    {"id": "ed-clutch", "name": "Com bolsa de mão", "category": "Editorial e glamour", "desc": "Segura uma bolsa de mão, postura de evento.", "pose": "standing with a small evening clutch held in both hands, ankles lightly crossed, shoulders relaxed", "defaults": {"camera": "full", "expression": "radiant", "gaze": "direct-soft", "vibe": "evening", "background": "opera-foyer", "outfit": "office", "palette": "warm"}},
-    {"id": "ed-runway", "name": "Passo de passarela", "category": "Editorial e glamour", "desc": "Passo natural em direção à câmera.", "pose": "walking toward the camera with a composed natural stride, arms relaxed and head upright", "defaults": {"camera": "full", "expression": "magnetic-gaze", "gaze": "direct-steady", "vibe": "editorial", "background": "studio-arch", "outfit": "street", "palette": "mono"}},
-    {"id": "ed-profile", "name": "Retrato em perfil", "category": "Editorial e glamour", "desc": "Perfil do rosto, mão no cabelo.", "pose": "head and shoulders in side profile, one hand gently arranging a loose strand of hair behind her shoulder", "defaults": {"camera": "portrait", "expression": "reflective", "gaze": "distance", "vibe": "editorial", "background": "studio-rose", "outfit": "turtleneck", "palette": "warm"}},
-    {"id": "ed-perfume", "name": "Editorial com perfume", "category": "Editorial e glamour", "desc": "Segura um frasco ao lado do rosto.", "pose": "head and shoulders in three-quarter view, holding a small glass perfume bottle beside her face with a relaxed hand", "defaults": {"camera": "portrait", "expression": "mysterious-smile", "gaze": "direct-soft", "vibe": "luxury", "background": "studio-perfume", "outfit": "office", "palette": "warm"}},
-    {"id": "ed-noir", "name": "Retrato noir", "category": "Editorial e glamour", "desc": "Cabeça levemente inclinada, luz de recorte.", "pose": "a poised head-and-shoulders portrait with her chin slightly lowered, shoulders angled and one hand resting on her forearm", "defaults": {"camera": "portrait", "expression": "curved-brow", "gaze": "direct-steady", "vibe": "noir-glamour", "background": "studio-noir", "outfit": "gothic", "palette": "mono"}},
-    {"id": "ed-chair", "name": "Sentada em poltrona", "category": "Editorial e glamour", "desc": "Sentada em diagonal, mãos no braço e no colo.", "pose": "sitting at a slight angle in an upholstered armchair, one hand resting on its arm and the other on her lap, feet resting naturally on the floor", "defaults": {"camera": "knees", "expression": "cool-confidence", "gaze": "direct-soft", "vibe": "luxury", "background": "evening-lounge", "outfit": "turtleneck", "palette": "warm"}},
-    {"id": "ed-stool", "name": "Banco de estúdio", "category": "Editorial e glamour", "desc": "Sentada com tornozelos cruzados e coluna ereta.", "pose": "sitting upright on a studio stool with ankles lightly crossed and hands resting loosely together on her lap", "defaults": {"camera": "full", "expression": "editorial-calm", "gaze": "direct-steady", "vibe": "editorial", "background": "studio-cobalt", "outfit": "office", "palette": "cool"}},
-    {"id": "ed-sofa", "name": "Sofá de veludo", "category": "Editorial e glamour", "desc": "Sentada de lado, braço apoiado.", "pose": "sitting at one end of a velvet sofa, one arm resting on its back, the other hand in her lap, feet placed naturally together", "defaults": {"camera": "knees", "expression": "mysterious-smile", "gaze": "side-glance", "vibe": "noir-glamour", "background": "evening-lounge", "outfit": "gothic", "palette": "night"}},
-    {"id": "ed-window", "name": "Retrato à janela", "category": "Editorial e glamour", "desc": "De pé junto à janela, mãos relaxadas.", "pose": "standing beside a tall window with one hand resting against its frame, looking thoughtfully into the distant city", "defaults": {"camera": "knees", "expression": "dreamy-smile", "gaze": "distance", "vibe": "evening", "background": "city-window-night", "outfit": "turtleneck", "palette": "night"}},
-    {"id": "ed-dinner", "name": "À mesa de jantar", "category": "Editorial e glamour", "desc": "Sentada à mesa, mão ao lado da xícara.", "pose": "sitting upright at a candlelit restaurant table with one hand beside a cup and the other resting gently on the table", "defaults": {"camera": "waist", "expression": "romantic-smile", "gaze": "direct-soft", "vibe": "romantic", "background": "candle-dinner", "outfit": "office", "palette": "warm"}},
-    {"id": "ed-terrace", "name": "No terraço noturno", "category": "Editorial e glamour", "desc": "Encostada de leve no parapeito, rosto voltado.", "pose": "standing near a rooftop terrace railing, both hands resting lightly on it while turning toward the viewer", "defaults": {"camera": "knees", "expression": "knowing-smile", "gaze": "side-glance", "vibe": "evening", "background": "terrace-candles", "outfit": "turtleneck", "palette": "night"}},
-    {"id": "ed-moon", "name": "À luz da lua", "category": "Editorial e glamour", "desc": "Na sacada, cabelo movido pelo vento.", "pose": "standing on a balcony in a light breeze, one hand on the railing and the other gently holding a loose strand of hair", "defaults": {"camera": "knees", "expression": "soft-focus", "gaze": "off-camera", "vibe": "romantic", "background": "moon-balcony", "outfit": "sundress", "palette": "night"}},
-    {"id": "ed-gallery", "name": "Na galeria", "category": "Editorial e glamour", "desc": "Andando pela galeria, olhando uma escultura.", "pose": "walking slowly through an art gallery, one hand loosely holding a small bag, head turned toward a sculpture", "defaults": {"camera": "full", "expression": "reflective", "gaze": "off-camera", "vibe": "editorial", "background": "gallery-evening", "outfit": "office", "palette": "warm"}},
-    {"id": "ed-rose", "name": "Entre rosas", "category": "Editorial e glamour", "desc": "Segura uma rosa, sorriso discreto.", "pose": "standing in a rose garden holding a single rose at chest height with both hands, head gently tilted", "defaults": {"camera": "waist", "expression": "romantic-smile", "gaze": "direct-soft", "vibe": "romantic", "background": "rose-garden", "outfit": "sundress", "palette": "spring"}},
-    {"id": "ed-rain", "name": "Depois da chuva", "category": "Editorial e glamour", "desc": "Sob uma arcada, uma mão no casaco.", "pose": "standing beneath a covered arcade, one hand holding the edge of her coat and the other relaxed, face turned toward the viewer", "defaults": {"camera": "knees", "expression": "gentle-amusement", "gaze": "side-glance", "vibe": "noir-glamour", "background": "rain-arcade", "outfit": "wintercoat", "palette": "night"}},
-    {"id": "ed-coast", "name": "Terraço mediterrâneo", "category": "Editorial e glamour", "desc": "Em pé, uma mão na balaustrada, vista do mar.", "pose": "standing beside a white stone balustrade overlooking the sea, one hand resting on the stone and head turned slightly toward the camera", "defaults": {"camera": "full", "expression": "radiant", "gaze": "off-camera", "vibe": "luxury", "background": "coastal-terrace", "outfit": "sundress", "palette": "warm"}},
-    {"id": "ed-lake", "name": "Banco à beira do lago", "category": "Editorial e glamour", "desc": "Sentada de lado, mãos juntas no colo.", "pose": "sitting on a lakeside bench with her body turned slightly to one side, hands loosely clasped on her lap and face angled toward the water", "defaults": {"camera": "knees", "expression": "dreamy-smile", "gaze": "distance", "vibe": "romantic", "background": "lake-dusk", "outfit": "turtleneck", "palette": "night"}},
-    {"id": "ed-lobby", "name": "No átrio clássico", "category": "Editorial e glamour", "desc": "Postura de chegada, ajustando o punho.", "pose": "standing in a grand atrium with one hand adjusting her sleeve cuff, shoulders relaxed and chin gently raised", "defaults": {"camera": "knees", "expression": "composed-pride", "gaze": "direct-steady", "vibe": "luxury", "background": "hotel-atrium", "outfit": "office", "palette": "warm"}},
-    {"id": "ed-harbor", "name": "Caminhada no porto", "category": "Editorial e glamour", "desc": "Caminhando de perfil, cabeça voltada.", "pose": "walking along a harbor promenade in side view, her head turned slightly toward the camera and arms moving naturally", "defaults": {"camera": "full", "expression": "light-laugh", "gaze": "side-glance", "vibe": "evening", "background": "evening-harbor", "outfit": "street", "palette": "night"}}
+    {
+      "id": "patinha",
+      "name": "Patinha tímida",
+      "category": "Em pé",
+      "desc": "Mão em patinha no queixo, a outra puxando o casaco.",
+      "pose": "shoulders slightly turned, one sleeve-covered hand curled into a cat-paw gesture under her chin, the other hand lightly tugging the edge of her top, head tilted to the side",
+      "defaults": {
+        "camera": "closeabove",
+        "expression": "hintsmug",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "cardigan"
+      }
+    },
+    {
+      "id": "idle",
+      "name": "Idle (parada, em pé)",
+      "category": "Em pé",
+      "desc": "Em pé e relaxada; escolha a variação no campo Pose.",
+      "pose": "{{idlePose}}",
+      "defaults": {
+        "camera": "full",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "cozy"
+      }
+    },
+    {
+      "id": "cachecol",
+      "name": "Cachecol ao vento",
+      "category": "Em pé",
+      "desc": "Segura o cachecol junto ao rosto, ponta voando.",
+      "pose": "standing in three-quarter view, both hands holding a long, chunky knitted scarf up near her cheeks, one end of the scarf blowing in the wind to the side, weight on one leg, head tilted slightly",
+      "defaults": {
+        "camera": "knees",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "wintercoat",
+        "palette": "cool"
+      }
+    },
+    {
+      "id": "ombro",
+      "name": "Olhar por cima do ombro",
+      "category": "Em pé",
+      "desc": "De costas, vira só a cabeça para trás.",
+      "pose": "body turned away from the viewer, looking back over her shoulder, both hands loosely clasped behind her back[cat:, tail curling to the side]",
+      "defaults": {
+        "camera": "knees",
+        "expression": "surprised",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "sweaterdress"
+      }
+    },
+    {
+      "id": "espreguicando",
+      "name": "Espreguiçando",
+      "category": "Em pé",
+      "desc": "Braços para cima como um gato acordando.",
+      "pose": "stretching both arms up over her head like a cat waking up, fingers interlaced, one eye squeezed shut[cat:, tail standing straight up]",
+      "defaults": {
+        "camera": "waist",
+        "expression": "sleepy",
+        "gaze": "viewer",
+        "vibe": "sleepy",
+        "outfit": "pajamas"
+      }
+    },
+    {
+      "id": "aceno",
+      "name": "Acenando",
+      "category": "Em pé",
+      "desc": "Dá tchau com uma mão levantada.",
+      "pose": "waving at the viewer with one hand raised beside her face, the other hand holding the strap of a small shoulder bag[cat:, ears perked up]",
+      "defaults": {
+        "camera": "waist",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "energetic",
+        "outfit": "street"
+      }
+    },
+    {
+      "id": "paz",
+      "name": "Sinal de paz",
+      "category": "Em pé",
+      "desc": "V da vitória perto do olho, cabeça inclinada.",
+      "pose": "making a peace sign next to one eye, leaning her head toward it, the other hand resting on her hip",
+      "defaults": {
+        "camera": "closeabove",
+        "expression": "wink",
+        "gaze": "viewer",
+        "vibe": "playful",
+        "outfit": "hoodie"
+      }
+    },
+    {
+      "id": "nya",
+      "name": "Nya! (duas patinhas)",
+      "category": "Em pé",
+      "desc": "As duas mãos em patinha ao lado do rosto.",
+      "pose": "both hands curled into cat paws and raised beside her face in a playful \"nya\" pose, shoulders slightly raised[cat:, tail curled into a question mark]",
+      "defaults": {
+        "camera": "waist",
+        "expression": "smug",
+        "gaze": "viewer",
+        "vibe": "playful",
+        "outfit": "hoodie"
+      }
+    },
+    {
+      "id": "orelha",
+      "name": "Ajeitando o cabelo",
+      "category": "Em pé",
+      "desc": "Coloca uma mecha atrás da orelha de gato.",
+      "pose": "tucking a strand of hair behind [cat:one of her cat ears|her ear] with one hand, the other arm relaxed at her side, head slightly lowered",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "shy",
+        "gaze": "upward",
+        "vibe": "cozy",
+        "outfit": "turtleneck"
+      }
+    },
+    {
+      "id": "caneca",
+      "name": "Caneca quentinha",
+      "category": "Em pé",
+      "desc": "Segura uma caneca de chocolate quente com as duas mãos.",
+      "pose": "holding a warm mug of hot cocoa with both hands close to her chin, soft steam rising from it, sleeves covering half of her hands",
+      "defaults": {
+        "camera": "closeabove",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "sweaterdress",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "pelucia",
+      "name": "Abraçando pelúcia",
+      "category": "Em pé",
+      "desc": "Abraça um gato de pelúcia grande.",
+      "pose": "hugging a large, soft cat plushie against her chest with both arms, chin resting on the plushie's head",
+      "defaults": {
+        "camera": "waist",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "pajamas"
+      }
+    },
+    {
+      "id": "guardachuva",
+      "name": "Guarda-chuva",
+      "category": "Em pé",
+      "desc": "Guarda-chuva transparente no ombro, olhando a chuva.",
+      "pose": "holding a clear umbrella over her shoulder with both hands, raindrops on the umbrella[cat:, ears slightly flattened by the rain sound]",
+      "defaults": {
+        "camera": "knees",
+        "expression": "curious",
+        "gaze": "sky",
+        "vibe": "cool",
+        "outfit": "raincoat",
+        "palette": "cool"
+      }
+    },
+    {
+      "id": "livro",
+      "name": "Livro no peito",
+      "category": "Em pé",
+      "desc": "Abraça um livro aberto e espia por cima dele.",
+      "pose": "holding an open book against her lower face with both hands, peeking over its top edge[cat:, ears perked up]",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "shy",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "office"
+      }
+    },
+    {
+      "id": "tedio",
+      "name": "Rosto na mão (tédio)",
+      "category": "Sentada e deitada",
+      "desc": "Sentada no chão, joelho dobrado, apoiando o rosto.",
+      "pose": "sitting on the floor with one knee raised, leaning back on one hand, resting her cheek on her other hand, head tilted[cat:, tail lying lazily on the floor]",
+      "defaults": {
+        "camera": "fullabove",
+        "expression": "bored",
+        "gaze": "viewer",
+        "vibe": "cool",
+        "outfit": "sweaterdress"
+      }
+    },
+    {
+      "id": "joelhos",
+      "name": "Abraçando os joelhos",
+      "category": "Sentada e deitada",
+      "desc": "Encolhida abraçando os joelhos, queixo apoiado.",
+      "pose": "sitting on the floor hugging her knees close to her chest, chin resting on her knees[cat:, tail wrapped around her feet]",
+      "defaults": {
+        "camera": "high",
+        "expression": "shy",
+        "gaze": "upward",
+        "vibe": "sleepy",
+        "outfit": "hoodie"
+      }
+    },
+    {
+      "id": "delado",
+      "name": "Sentada de lado",
+      "category": "Sentada e deitada",
+      "desc": "Pernas dobradas para um lado, mãos no colo.",
+      "pose": "sitting gracefully on the floor with her legs folded to one side, hands resting in her lap, back straight[cat:, tail curled beside her]",
+      "defaults": {
+        "camera": "full",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "elegant",
+        "outfit": "gothic"
+      }
+    },
+    {
+      "id": "brucos",
+      "name": "Deitada de bruços",
+      "category": "Sentada e deitada",
+      "desc": "Deitada, apoiada nos cotovelos, queixo nas mãos.",
+      "pose": "lying on her stomach on a soft rug, propped up on her elbows with her chin resting on her hands[cat:, her tail swaying behind her]",
+      "defaults": {
+        "camera": "high",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "pajamas"
+      }
+    },
+    {
+      "id": "soneca",
+      "name": "Soneca de gato",
+      "category": "Sentada e deitada",
+      "desc": "Dormindo enrolada como um gato.",
+      "pose": "curled up asleep on her side like a cat on a soft blanket, hands tucked near her face[cat:, tail wrapped around her body]",
+      "defaults": {
+        "camera": "high",
+        "expression": "asleep",
+        "gaze": "closed",
+        "vibe": "sleepy",
+        "outfit": "pajamas"
+      }
+    },
+    {
+      "id": "janela",
+      "name": "Na janela",
+      "category": "Sentada e deitada",
+      "desc": "Sentada no parapeito, olhando a chuva lá fora.",
+      "pose": "sitting on a wide windowsill with one knee up, arms resting on that knee, gazing out of the window[cat:, tail hanging down over the edge]",
+      "defaults": {
+        "camera": "knees",
+        "expression": "aloof",
+        "gaze": "away",
+        "vibe": "cool",
+        "outfit": "sweaterdress",
+        "background": "window",
+        "palette": "cool"
+      }
+    },
+    {
+      "id": "caixa",
+      "name": "Dentro da caixa",
+      "category": "Sentada e deitada",
+      "desc": "Enfiada numa caixa de papelão pequena demais.",
+      "pose": "sitting inside a cardboard box that is clearly too small for her, only her head, shoulders and [cat:paw-like ]hands peeking over the edge[cat:, ears perked up, tail sticking out of one side]",
+      "defaults": {
+        "camera": "high",
+        "expression": "curious",
+        "gaze": "upward",
+        "vibe": "playful",
+        "outfit": "hoodie"
+      }
+    },
+    {
+      "id": "retrato",
+      "name": "Retrato close",
+      "category": "Close",
+      "desc": "Cabeça e ombros, mão tocando a bochecha.",
+      "pose": "head and shoulders, body turned slightly, head tilted, one hand lightly touching her cheek",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "hintsmug",
+        "gaze": "viewer",
+        "vibe": "cozy"
+      }
+    },
+    {
+      "id": "espiando",
+      "name": "Espiando da borda",
+      "category": "Close",
+      "desc": "Aparece só metade, espiando da beirada do quadro.",
+      "pose": "peeking in from the right edge of the frame as if hiding behind it: only her head, one shoulder, one hand gripping the edge[cat: and one cat ear] are visible",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "curious",
+        "gaze": "viewer",
+        "vibe": "playful"
+      }
+    },
+    {
+      "id": "bocejo",
+      "name": "Bocejo",
+      "category": "Close",
+      "desc": "Bocejando com a manga na boca, esfregando o olho.",
+      "pose": "yawning while covering her mouth with a sleeve-covered hand, the other hand rubbing one eye[cat:, ears drooping slightly]",
+      "defaults": {
+        "camera": "waist",
+        "expression": "sleepy",
+        "gaze": "viewer",
+        "vibe": "sleepy",
+        "outfit": "pajamas"
+      }
+    },
+    {
+      "id": "selfie",
+      "name": "Selfie",
+      "category": "Close",
+      "desc": "Tirando selfie com sinal de paz.",
+      "pose": "taking a selfie, one arm extended toward the camera holding a phone, the other hand making a peace sign, cheek tilted toward the phone",
+      "defaults": {
+        "camera": "selfie",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "energetic",
+        "outfit": "street"
+      }
+    },
+    {
+      "id": "travesseiro",
+      "name": "Abraçada no travesseiro",
+      "category": "Close",
+      "desc": "Rosto meio escondido num travesseiro.",
+      "pose": "hugging a big pillow with both arms, the lower half of her face hidden behind it, only her eyes[cat: and ears] peeking over",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "shy",
+        "gaze": "viewer",
+        "vibe": "sleepy",
+        "outfit": "pajamas"
+      }
+    },
+    {
+      "id": "pulo",
+      "name": "Pulinho feliz",
+      "category": "Ação",
+      "desc": "Pulando no lugar, cabelo e cauda voando.",
+      "pose": "jumping happily in place with both feet off the ground, arms raised in joy, hair[cat: and tail] flowing upward",
+      "defaults": {
+        "camera": "full",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "energetic",
+        "outfit": "sporty"
+      }
+    },
+    {
+      "id": "novelo",
+      "name": "Novelo de lã",
+      "category": "Ação",
+      "desc": "Ajoelhada brincando com um novelo.",
+      "pose": "kneeling on the floor and batting playfully at a ball of {{accentColor}} yarn with one [cat:paw-like ]hand, the yarn unraveling around her[cat:, tail raised, ears perked]",
+      "defaults": {
+        "camera": "fullabove",
+        "expression": "curious",
+        "gaze": "down",
+        "vibe": "playful",
+        "outfit": "cardigan"
+      }
+    },
+    {
+      "id": "neve",
+      "name": "Pegando neve",
+      "category": "Ação",
+      "desc": "Estica a mão para os flocos de neve caindo.",
+      "pose": "reaching one hand up toward softly falling snowflakes, the other hand holding the end of her scarf, breath visible in the cold air",
+      "defaults": {
+        "camera": "knees",
+        "expression": "curious",
+        "gaze": "sky",
+        "vibe": "cozy",
+        "outfit": "wintercoat",
+        "palette": "cool"
+      }
+    },
+    {
+      "id": "giro",
+      "name": "Girando",
+      "category": "Ação",
+      "desc": "Rodopiando, roupa e cabelo em movimento.",
+      "pose": "twirling in place with her arms slightly out, her clothes[cat:,| and] hair[cat: and tail] swirling with the motion",
+      "defaults": {
+        "camera": "full",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "energetic",
+        "outfit": "sundress",
+        "palette": "spring"
+      }
+    },
+    {
+      "id": "bruxinha",
+      "name": "Feitiço",
+      "category": "Ação",
+      "desc": "Bruxinha lançando um feitiço com brilhos.",
+      "pose": "casting a little spell with one hand raised, small sparkles and stars swirling around her fingers, her cape fluttering, the other hand holding the brim of her hat",
+      "defaults": {
+        "camera": "knees",
+        "expression": "determined",
+        "gaze": "viewer",
+        "vibe": "playful",
+        "outfit": "witch",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "esc-carteira",
+      "name": "Na carteira",
+      "category": "Escola",
+      "desc": "Sentada na carteira, queixo na mão, lápis no caderno.",
+      "pose": "sitting at a school desk, chin resting on one hand, the other hand holding a pencil over an open notebook",
+      "defaults": {
+        "background": "classroom",
+        "camera": "waist",
+        "expression": "hintsmug",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "schoolvest",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "esc-bochecha",
+      "name": "Dedo na bochecha",
+      "category": "Escola",
+      "desc": "Pensando numa pergunta, dedo na bochecha.",
+      "pose": "one index finger pressed thoughtfully to her cheek, the other hand holding a pencil, head tilted as if thinking about a hard question",
+      "defaults": {
+        "background": "classroom",
+        "camera": "waist",
+        "expression": "curious",
+        "gaze": "viewer",
+        "vibe": "playful",
+        "outfit": "sailor"
+      }
+    },
+    {
+      "id": "esc-mao",
+      "name": "Levantando a mão",
+      "category": "Escola",
+      "desc": "Mão para cima, sabe a resposta.",
+      "pose": "sitting up straight at her desk, raising one hand high as if she knows the answer, the other hand resting on her notebook",
+      "defaults": {
+        "background": "classroom",
+        "camera": "waist",
+        "expression": "determined",
+        "gaze": "viewer",
+        "vibe": "energetic",
+        "outfit": "blazer"
+      }
+    },
+    {
+      "id": "esc-janela",
+      "name": "Janela da sala",
+      "category": "Escola",
+      "desc": "Na janela da sala, olhando para trás, cortina ao vento.",
+      "pose": "standing by the classroom window with one hand resting on the window frame, looking back over her shoulder at the viewer, the curtain drifting in the breeze",
+      "defaults": {
+        "background": "classroom",
+        "camera": "knees",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "schoolcardigan",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "esc-portao",
+      "name": "Chegando no portão",
+      "category": "Escola",
+      "desc": "Bolsa na mão, acenando no portão com cerejeiras.",
+      "pose": "standing at the school gate, her school bag held in one hand in front of her, the other hand raised in a small wave",
+      "defaults": {
+        "background": "schoolgate",
+        "camera": "knees",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "energetic",
+        "outfit": "blazer",
+        "palette": "spring"
+      }
+    },
+    {
+      "id": "esc-corredor",
+      "name": "Corredor com livros",
+      "category": "Escola",
+      "desc": "Andando no corredor com livros, olha para você.",
+      "pose": "walking down the hallway carrying a few books in both arms, glancing sideways at the viewer mid-step[cat:, tail swaying behind her]",
+      "defaults": {
+        "background": "hallway",
+        "camera": "knees",
+        "expression": "hintsmug",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "sailor"
+      }
+    },
+    {
+      "id": "esc-bento",
+      "name": "Lanche no terraço",
+      "category": "Escola",
+      "desc": "Bentô no colo no terraço, hashi na mão.",
+      "pose": "sitting on the school rooftop with a bento box on her lap, holding chopsticks with a bite of food halfway to her mouth",
+      "defaults": {
+        "background": "schoolroof",
+        "camera": "knees",
+        "expression": "happy",
+        "gaze": "viewer",
+        "vibe": "playful",
+        "outfit": "schoolvest"
+      }
+    },
+    {
+      "id": "esc-quadro",
+      "name": "No quadro-negro",
+      "category": "Escola",
+      "desc": "Pega no flagra escrevendo no quadro.",
+      "pose": "standing at the blackboard holding a piece of chalk, half turned toward the viewer as if caught mid-sentence, the board covered in simple doodles with no readable text",
+      "defaults": {
+        "background": "classroom",
+        "camera": "knees",
+        "expression": "surprised",
+        "gaze": "viewer",
+        "vibe": "playful",
+        "outfit": "schoolcardigan"
+      }
+    },
+    {
+      "id": "mascote",
+      "name": "Mascote de desktop",
+      "category": "Mascote",
+      "desc": "Corpo inteiro e fundo transparente; escolha a variação no campo Pose.",
+      "pose": "{{mascotPose}}",
+      "defaults": {
+        "format": "mascot",
+        "background": "transparent",
+        "camera": "full",
+        "expression": "hintsmug",
+        "gaze": "viewer",
+        "vibe": "cozy"
+      }
+    },
+    {
+      "id": "wp-cafe",
+      "name": "Café à janela",
+      "category": "Wallpaper",
+      "desc": "Sentada no café, xícara nas mãos, chuva lá fora.",
+      "pose": "sitting at a small café table by the window, both hands around a warm cup, looking out at the rainy street",
+      "defaults": {
+        "format": "landscape",
+        "background": "cafe",
+        "camera": "waist",
+        "expression": "sweet",
+        "gaze": "away",
+        "vibe": "cozy",
+        "outfit": "turtleneck",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "wp-telhado",
+      "name": "Telhado ao pôr do sol",
+      "category": "Wallpaper",
+      "desc": "Sentada na beira do telhado olhando a cidade.",
+      "pose": "sitting on a rooftop ledge with her legs hanging over the edge, hands on the ledge beside her,[cat: tail curled around one arm,] looking at the city",
+      "defaults": {
+        "format": "landscape",
+        "background": "rooftop",
+        "camera": "full",
+        "expression": "aloof",
+        "gaze": "away",
+        "vibe": "cool",
+        "outfit": "street",
+        "palette": "sunset"
+      }
+    },
+    {
+      "id": "wp-biblioteca",
+      "name": "Biblioteca",
+      "category": "Wallpaper",
+      "desc": "Na ponta dos pés pegando um livro alto.",
+      "pose": "standing on tiptoe between tall bookshelves, reaching up to pull a book from a high shelf[cat:, tail raised for balance]",
+      "defaults": {
+        "format": "landscape",
+        "background": "library",
+        "camera": "full",
+        "expression": "curious",
+        "gaze": "sky",
+        "vibe": "cozy",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "wp-neve",
+      "name": "Noite de neve",
+      "category": "Wallpaper",
+      "desc": "Na rua com neve, segurando o cachecol.",
+      "pose": "standing on a snowy street, both hands holding her scarf up to her cheeks, snowflakes on her hair and ears",
+      "defaults": {
+        "format": "landscape",
+        "background": "snow",
+        "camera": "knees",
+        "expression": "sweet",
+        "gaze": "viewer",
+        "vibe": "cozy",
+        "outfit": "wintercoat",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "wp-sakura",
+      "name": "Cerejeiras",
+      "category": "Wallpaper",
+      "desc": "Pétalas caindo, ela tenta pegar uma.",
+      "pose": "standing under cherry blossom trees, one hand reaching out to catch a falling petal, the breeze moving her hair",
+      "defaults": {
+        "format": "landscape",
+        "background": "sakura",
+        "camera": "knees",
+        "expression": "happy",
+        "gaze": "sky",
+        "vibe": "cozy",
+        "outfit": "sundress",
+        "palette": "spring"
+      }
+    },
+    {
+      "id": "ed-lapel",
+      "name": "Ajuste de lapela",
+      "category": "Editorial e glamour",
+      "desc": "Em pé, mão na lapela, postura confiante.",
+      "pose": "standing in three-quarter view with one hand adjusting her jacket lapel and the other resting naturally at her side",
+      "defaults": {
+        "camera": "knees",
+        "expression": "cool-confidence",
+        "gaze": "direct-steady",
+        "vibe": "editorial",
+        "background": "studio-noir",
+        "outfit": "office",
+        "palette": "mono"
+      }
+    },
+    {
+      "id": "ed-hair",
+      "name": "Cabelo para trás",
+      "category": "Editorial e glamour",
+      "desc": "Mão levando o cabelo para trás, olhar calmo.",
+      "pose": "standing gracefully while sweeping a strand of hair back over her shoulder, her face turned toward the camera",
+      "defaults": {
+        "camera": "waist",
+        "expression": "knowing-smile",
+        "gaze": "direct-soft",
+        "vibe": "editorial",
+        "background": "studio-velvet",
+        "outfit": "turtleneck",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-silhouette",
+      "name": "Silhueta editorial",
+      "category": "Editorial e glamour",
+      "desc": "Perfil, braços relaxados, luz lateral.",
+      "pose": "standing in three-quarter side profile with relaxed shoulders, one foot slightly forward and her head turned toward the light",
+      "defaults": {
+        "camera": "full",
+        "expression": "editorial-calm",
+        "gaze": "off-camera",
+        "vibe": "editorial",
+        "background": "studio-shadow",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-stair",
+      "name": "Na escadaria",
+      "category": "Editorial e glamour",
+      "desc": "Em pé num degrau, mão sobre o corrimão.",
+      "pose": "standing on a marble stair with one hand lightly touching the railing, body turned three-quarters toward the viewer",
+      "defaults": {
+        "camera": "full",
+        "expression": "composed-pride",
+        "gaze": "direct-steady",
+        "vibe": "luxury",
+        "background": "grand-stair",
+        "outfit": "turtleneck",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-curtain",
+      "name": "Junto à cortina",
+      "category": "Editorial e glamour",
+      "desc": "Mão na cortina, rosto iluminado de lado.",
+      "pose": "standing by a draped curtain, lightly touching its edge with one hand while turning her face toward the light",
+      "defaults": {
+        "camera": "knees",
+        "expression": "soft-focus",
+        "gaze": "off-camera",
+        "vibe": "luxury",
+        "background": "studio-silk",
+        "outfit": "sundress",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-clutch",
+      "name": "Com bolsa de mão",
+      "category": "Editorial e glamour",
+      "desc": "Segura uma bolsa de mão, postura de evento.",
+      "pose": "standing with a small evening clutch held in both hands, ankles lightly crossed, shoulders relaxed",
+      "defaults": {
+        "camera": "full",
+        "expression": "radiant",
+        "gaze": "direct-soft",
+        "vibe": "evening",
+        "background": "opera-foyer",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-runway",
+      "name": "Passo de passarela",
+      "category": "Editorial e glamour",
+      "desc": "Passo natural em direção à câmera.",
+      "pose": "walking toward the camera with a composed natural stride, arms relaxed and head upright",
+      "defaults": {
+        "camera": "full",
+        "expression": "magnetic-gaze",
+        "gaze": "direct-steady",
+        "vibe": "editorial",
+        "background": "studio-arch",
+        "outfit": "street",
+        "palette": "mono"
+      }
+    },
+    {
+      "id": "ed-profile",
+      "name": "Retrato em perfil",
+      "category": "Editorial e glamour",
+      "desc": "Perfil do rosto, mão no cabelo.",
+      "pose": "head and shoulders in side profile, one hand gently arranging a loose strand of hair behind her shoulder",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "reflective",
+        "gaze": "distance",
+        "vibe": "editorial",
+        "background": "studio-rose",
+        "outfit": "turtleneck",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-perfume",
+      "name": "Editorial com perfume",
+      "category": "Editorial e glamour",
+      "desc": "Segura um frasco ao lado do rosto.",
+      "pose": "head and shoulders in three-quarter view, holding a small glass perfume bottle beside her face with a relaxed hand",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "mysterious-smile",
+        "gaze": "direct-soft",
+        "vibe": "luxury",
+        "background": "studio-perfume",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-noir",
+      "name": "Retrato noir",
+      "category": "Editorial e glamour",
+      "desc": "Cabeça levemente inclinada, luz de recorte.",
+      "pose": "a poised head-and-shoulders portrait with her chin slightly lowered, shoulders angled and one hand resting on her forearm",
+      "defaults": {
+        "camera": "portrait",
+        "expression": "curved-brow",
+        "gaze": "direct-steady",
+        "vibe": "noir-glamour",
+        "background": "studio-noir",
+        "outfit": "gothic",
+        "palette": "mono"
+      }
+    },
+    {
+      "id": "ed-chair",
+      "name": "Sentada em poltrona",
+      "category": "Editorial e glamour",
+      "desc": "Sentada em diagonal, mãos no braço e no colo.",
+      "pose": "sitting at a slight angle in an upholstered armchair, one hand resting on its arm and the other on her lap, feet resting naturally on the floor",
+      "defaults": {
+        "camera": "knees",
+        "expression": "cool-confidence",
+        "gaze": "direct-soft",
+        "vibe": "luxury",
+        "background": "evening-lounge",
+        "outfit": "turtleneck",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-stool",
+      "name": "Banco de estúdio",
+      "category": "Editorial e glamour",
+      "desc": "Sentada com tornozelos cruzados e coluna ereta.",
+      "pose": "sitting upright on a studio stool with ankles lightly crossed and hands resting loosely together on her lap",
+      "defaults": {
+        "camera": "full",
+        "expression": "editorial-calm",
+        "gaze": "direct-steady",
+        "vibe": "editorial",
+        "background": "studio-cobalt",
+        "outfit": "office",
+        "palette": "cool"
+      }
+    },
+    {
+      "id": "ed-sofa",
+      "name": "Sofá de veludo",
+      "category": "Editorial e glamour",
+      "desc": "Sentada de lado, braço apoiado.",
+      "pose": "sitting at one end of a velvet sofa, one arm resting on its back, the other hand in her lap, feet placed naturally together",
+      "defaults": {
+        "camera": "knees",
+        "expression": "mysterious-smile",
+        "gaze": "side-glance",
+        "vibe": "noir-glamour",
+        "background": "evening-lounge",
+        "outfit": "gothic",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "ed-window",
+      "name": "Retrato à janela",
+      "category": "Editorial e glamour",
+      "desc": "De pé junto à janela, mãos relaxadas.",
+      "pose": "standing beside a tall window with one hand resting against its frame, looking thoughtfully into the distant city",
+      "defaults": {
+        "camera": "knees",
+        "expression": "dreamy-smile",
+        "gaze": "distance",
+        "vibe": "evening",
+        "background": "city-window-night",
+        "outfit": "turtleneck",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "ed-dinner",
+      "name": "À mesa de jantar",
+      "category": "Editorial e glamour",
+      "desc": "Sentada à mesa, mão ao lado da xícara.",
+      "pose": "sitting upright at a candlelit restaurant table with one hand beside a cup and the other resting gently on the table",
+      "defaults": {
+        "camera": "waist",
+        "expression": "romantic-smile",
+        "gaze": "direct-soft",
+        "vibe": "romantic",
+        "background": "candle-dinner",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-terrace",
+      "name": "No terraço noturno",
+      "category": "Editorial e glamour",
+      "desc": "Encostada de leve no parapeito, rosto voltado.",
+      "pose": "standing near a rooftop terrace railing, both hands resting lightly on it while turning toward the viewer",
+      "defaults": {
+        "camera": "knees",
+        "expression": "knowing-smile",
+        "gaze": "side-glance",
+        "vibe": "evening",
+        "background": "terrace-candles",
+        "outfit": "turtleneck",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "ed-moon",
+      "name": "À luz da lua",
+      "category": "Editorial e glamour",
+      "desc": "Na sacada, cabelo movido pelo vento.",
+      "pose": "standing on a balcony in a light breeze, one hand on the railing and the other gently holding a loose strand of hair",
+      "defaults": {
+        "camera": "knees",
+        "expression": "soft-focus",
+        "gaze": "off-camera",
+        "vibe": "romantic",
+        "background": "moon-balcony",
+        "outfit": "sundress",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "ed-gallery",
+      "name": "Na galeria",
+      "category": "Editorial e glamour",
+      "desc": "Andando pela galeria, olhando uma escultura.",
+      "pose": "walking slowly through an art gallery, one hand loosely holding a small bag, head turned toward a sculpture",
+      "defaults": {
+        "camera": "full",
+        "expression": "reflective",
+        "gaze": "off-camera",
+        "vibe": "editorial",
+        "background": "gallery-evening",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-rose",
+      "name": "Entre rosas",
+      "category": "Editorial e glamour",
+      "desc": "Segura uma rosa, sorriso discreto.",
+      "pose": "standing in a rose garden holding a single rose at chest height with both hands, head gently tilted",
+      "defaults": {
+        "camera": "waist",
+        "expression": "romantic-smile",
+        "gaze": "direct-soft",
+        "vibe": "romantic",
+        "background": "rose-garden",
+        "outfit": "sundress",
+        "palette": "spring"
+      }
+    },
+    {
+      "id": "ed-rain",
+      "name": "Depois da chuva",
+      "category": "Editorial e glamour",
+      "desc": "Sob uma arcada, uma mão no casaco.",
+      "pose": "standing beneath a covered arcade, one hand holding the edge of her coat and the other relaxed, face turned toward the viewer",
+      "defaults": {
+        "camera": "knees",
+        "expression": "gentle-amusement",
+        "gaze": "side-glance",
+        "vibe": "noir-glamour",
+        "background": "rain-arcade",
+        "outfit": "wintercoat",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "ed-coast",
+      "name": "Terraço mediterrâneo",
+      "category": "Editorial e glamour",
+      "desc": "Em pé, uma mão na balaustrada, vista do mar.",
+      "pose": "standing beside a white stone balustrade overlooking the sea, one hand resting on the stone and head turned slightly toward the camera",
+      "defaults": {
+        "camera": "full",
+        "expression": "radiant",
+        "gaze": "off-camera",
+        "vibe": "luxury",
+        "background": "coastal-terrace",
+        "outfit": "sundress",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-lake",
+      "name": "Banco à beira do lago",
+      "category": "Editorial e glamour",
+      "desc": "Sentada de lado, mãos juntas no colo.",
+      "pose": "sitting on a lakeside bench with her body turned slightly to one side, hands loosely clasped on her lap and face angled toward the water",
+      "defaults": {
+        "camera": "knees",
+        "expression": "dreamy-smile",
+        "gaze": "distance",
+        "vibe": "romantic",
+        "background": "lake-dusk",
+        "outfit": "turtleneck",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "ed-lobby",
+      "name": "No átrio clássico",
+      "category": "Editorial e glamour",
+      "desc": "Postura de chegada, ajustando o punho.",
+      "pose": "standing in a grand atrium with one hand adjusting her sleeve cuff, shoulders relaxed and chin gently raised",
+      "defaults": {
+        "camera": "knees",
+        "expression": "composed-pride",
+        "gaze": "direct-steady",
+        "vibe": "luxury",
+        "background": "hotel-atrium",
+        "outfit": "office",
+        "palette": "warm"
+      }
+    },
+    {
+      "id": "ed-harbor",
+      "name": "Caminhada no porto",
+      "category": "Editorial e glamour",
+      "desc": "Caminhando de perfil, cabeça voltada.",
+      "pose": "walking along a harbor promenade in side view, her head turned slightly toward the camera and arms moving naturally",
+      "defaults": {
+        "camera": "full",
+        "expression": "light-laugh",
+        "gaze": "side-glance",
+        "vibe": "evening",
+        "background": "evening-harbor",
+        "outfit": "street",
+        "palette": "night"
+      }
+    },
+    {
+      "id": "exp2-pf-shore-classic",
+      "name": "Biquíni à beira-mar",
+      "category": "Praia e piscina",
+      "desc": "Biquíni clássico, postura confiante e luz natural.",
+      "pose": "standing at the waterline in a relaxed three-quarter stance with one hand resting on her hip and her head turned toward the camera",
+      "defaults": {
+        "outfit": "exp2-bikini-classic",
+        "background": "exp2-beach-white",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-flirt-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-small-waves"
+      }
+    },
+    {
+      "id": "exp2-pf-halter-breeze",
+      "name": "Frente única na brisa",
+      "category": "Praia e piscina",
+      "desc": "Biquíni frente única e cabelo levado pela brisa.",
+      "pose": "standing near the shoreline with one hand gently gathering her hair behind her head and the other arm relaxed at her side",
+      "defaults": {
+        "outfit": "exp2-bikini-halter",
+        "background": "exp2-beach-rock",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-coy-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-playful-flirt",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-breeze"
+      }
+    },
+    {
+      "id": "exp2-pf-retro-sun",
+      "name": "Retrô sob o sol",
+      "category": "Praia e piscina",
+      "desc": "Biquíni de cintura alta em editorial de verão.",
+      "pose": "standing with her weight on one leg and her shoulders gently angled toward the camera with both hands relaxed at her sides",
+      "defaults": {
+        "outfit": "exp2-bikini-highwaist",
+        "background": "exp2-beach-palm",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-sun-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-clear"
+      }
+    },
+    {
+      "id": "exp2-pf-bandeau-cabana",
+      "name": "Tomara que caia na cabana",
+      "category": "Praia e piscina",
+      "desc": "Biquíni estruturado em uma cabana de praia.",
+      "pose": "sitting upright on the edge of a low cabana platform with her knees together and her hands resting naturally beside her",
+      "defaults": {
+        "outfit": "exp2-bikini-bandeau",
+        "background": "exp2-beach-cabana",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-half-lidded",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-calm"
+      }
+    },
+    {
+      "id": "exp2-pf-asymmetric-volcanic",
+      "name": "Assimetria na areia negra",
+      "category": "Praia e piscina",
+      "desc": "Biquíni de um ombro e cava alta com contraste de paisagem.",
+      "pose": "standing in a natural contrapposto on the sand with one shoulder turned toward the viewer and one hand resting lightly at her waist",
+      "defaults": {
+        "outfit": "exp2-bikini-asymmetric",
+        "background": "exp2-beach-black",
+        "sceneLighting": "exp2-light-overcast",
+        "expression": "exp2-intent-look",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-clouds"
+      }
+    },
+    {
+      "id": "exp2-pf-cutout-club",
+      "name": "Recortes no beach club",
+      "category": "Praia e piscina",
+      "desc": "Maiô de recortes laterais em deck de praia.",
+      "pose": "standing beside a wooden deck railing with one hand resting on it and her body angled three quarters toward the camera",
+      "defaults": {
+        "outfit": "exp2-swimsuit-cutout",
+        "background": "exp2-beach-club",
+        "sceneLighting": "exp2-light-golden",
+        "expression": "exp2-flirt-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-clear"
+      }
+    },
+    {
+      "id": "exp2-pf-openback-infinity",
+      "name": "Costas abertas na piscina",
+      "category": "Praia e piscina",
+      "desc": "Maiô de costas abertas visto em três quartos.",
+      "pose": "standing beside the infinity pool with her back at a three-quarter angle to the camera and her head gently turned over one shoulder",
+      "defaults": {
+        "outfit": "exp2-swimsuit-back",
+        "background": "exp2-pool-infinity",
+        "sceneLighting": "exp2-light-back-rim",
+        "expression": "exp2-poised-lips",
+        "gaze": "exp2-over-shoulder",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-back-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-racer-pool",
+      "name": "Nadador em luz de piscina",
+      "category": "Praia e piscina",
+      "desc": "Maiô esportivo com apresentação natural e atlética.",
+      "pose": "standing on the dry pool deck with a folded towel over one shoulder and her free hand relaxed at her side",
+      "defaults": {
+        "outfit": "exp2-swimsuit-racer",
+        "background": "exp2-pool-villa",
+        "sceneLighting": "exp2-light-pool-reflect",
+        "expression": "exp2-sun-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-pool-eye-level",
+        "palette": "exp2-lagoon",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-tankini-lagoon",
+      "name": "Tankini na lagoa",
+      "category": "Praia e piscina",
+      "desc": "Conjunto com short à margem da lagoa.",
+      "pose": "taking a relaxed step along the sandy lagoon shore with a natural upright posture and her gaze toward the horizon",
+      "defaults": {
+        "outfit": "exp2-tankini",
+        "background": "exp2-beach-lagoon",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-sun-smile",
+        "gaze": "exp2-horizon",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-lagoon",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-calm"
+      }
+    },
+    {
+      "id": "exp2-pf-sarong-tidepool",
+      "name": "Canga entre piscinas naturais",
+      "category": "Praia e piscina",
+      "desc": "Biquíni com canga em composição costeira.",
+      "pose": "standing on a flat dry rock beside shallow tide pools with her feet placed securely and her hands resting naturally at her sides",
+      "defaults": {
+        "outfit": "exp2-swim-sarong",
+        "background": "exp2-beach-tidepools",
+        "sceneLighting": "exp2-light-golden",
+        "expression": "exp2-sun-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-small-waves"
+      }
+    },
+    {
+      "id": "exp2-pf-bikini-custom",
+      "name": "Biquíni configurável",
+      "category": "Praia e piscina",
+      "desc": "Conjunto com cortes e acabamento editáveis; a pose também abre variações.",
+      "pose": "{{idlePose}}",
+      "defaults": {
+        "outfit": "exp2-bikini-builder",
+        "background": "exp2-beach-palm",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-flirt-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-playful-flirt",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-breeze",
+        "idlePose": "exp2-hand-hip-angle"
+      }
+    },
+    {
+      "id": "exp2-pf-sport-pier",
+      "name": "Esportivo no píer",
+      "category": "Praia e piscina",
+      "desc": "Top de banho e short em postura descontraída.",
+      "pose": "standing on the pier with one hand resting on the railing and her shoulders relaxed while looking out toward the water",
+      "defaults": {
+        "outfit": "exp2-bikini-sport",
+        "background": "exp2-beach-pier",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-sun-smile",
+        "gaze": "exp2-horizon",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-lagoon",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-calm"
+      }
+    },
+    {
+      "id": "exp2-pf-mosaic-scoop",
+      "name": "Maiô junto ao mosaico",
+      "category": "Praia e piscina",
+      "desc": "Maiô clássico diante de uma piscina de mosaico.",
+      "pose": "sitting upright on a dry poolside bench with her feet on the deck and her hands resting together in her lap",
+      "defaults": {
+        "outfit": "exp2-swimsuit-scoop",
+        "background": "exp2-pool-mosaic",
+        "sceneLighting": "exp2-light-pool-reflect",
+        "expression": "exp2-coy-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-lagoon",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-rooftop-bandeau",
+      "name": "Piscina na hora azul",
+      "category": "Praia e piscina",
+      "desc": "Biquíni estruturado e iluminação de fim de tarde.",
+      "pose": "standing beside the rooftop pool with her upper body turned gently toward the camera and one hand resting lightly on her hip",
+      "defaults": {
+        "outfit": "exp2-bikini-bandeau",
+        "background": "exp2-pool-rooftop",
+        "sceneLighting": "exp2-light-blue-hour",
+        "expression": "exp2-intent-look",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-pool-eye-level",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-cove-shoulder",
+      "name": "Olhar sobre o ombro",
+      "category": "Praia e piscina",
+      "desc": "Biquíni clássico e retorno de olhar numa enseada.",
+      "pose": "standing at a three-quarter angle away from the camera with her head gently turned back and her arms resting loosely at her sides",
+      "defaults": {
+        "outfit": "exp2-bikini-classic",
+        "background": "exp2-beach-cove",
+        "sceneLighting": "exp2-light-golden",
+        "expression": "exp2-coy-smile",
+        "gaze": "exp2-over-shoulder",
+        "vibe": "exp2-playful-flirt",
+        "camera": "exp2-back-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-calm"
+      }
+    },
+    {
+      "id": "exp2-pf-highleg-lounge",
+      "name": "Cava alta na espreguiçadeira",
+      "category": "Praia e piscina",
+      "desc": "Biquíni assimétrico em composição de moda de praia.",
+      "pose": "resting on a poolside lounge chair with her upper body supported by the raised backrest and her hands placed naturally on the armrests",
+      "defaults": {
+        "outfit": "exp2-bikini-asymmetric",
+        "background": "exp2-pool-villa",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-half-lidded",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-linen-boardwalk",
+      "name": "Linho no passadiço",
+      "category": "Resort e verão",
+      "desc": "Cropped e short de linho em passeio costeiro.",
+      "pose": "walking slowly along the boardwalk with a natural arm swing and her head turned slightly toward the camera",
+      "defaults": {
+        "outfit": "exp2-resort-linen",
+        "background": "exp2-beach-boardwalk",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-sun-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-breeze"
+      }
+    },
+    {
+      "id": "exp2-pf-romper-veranda",
+      "name": "Macaquinho na varanda",
+      "category": "Resort e verão",
+      "desc": "Roupa de verão em uma varanda de resort.",
+      "pose": "sitting upright in a woven chair with her ankles comfortably crossed and one hand resting on the chair arm",
+      "defaults": {
+        "outfit": "exp2-resort-romper",
+        "background": "exp2-resort-veranda",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-coy-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-wrap-courtyard",
+      "name": "Envelope no pátio",
+      "category": "Resort e verão",
+      "desc": "Frente única e saia envelope com luz dourada.",
+      "pose": "standing in the courtyard with her weight on one leg and her hands loosely joined at her waist",
+      "defaults": {
+        "outfit": "exp2-resort-wrap",
+        "background": "exp2-resort-courtyard",
+        "sceneLighting": "exp2-light-golden",
+        "expression": "exp2-flirt-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-wrap-balcony",
+      "name": "Varanda com vista para o mar",
+      "category": "Resort e verão",
+      "desc": "Conjunto envelope e postura calma em varanda.",
+      "pose": "standing beside the open balcony doorway with one hand resting on the doorframe and her gaze directed toward the sea",
+      "defaults": {
+        "outfit": "exp2-resort-wrap",
+        "background": "exp2-suite-balcony",
+        "sceneLighting": "exp2-light-window-side",
+        "expression": "exp2-poised-lips",
+        "gaze": "exp2-horizon",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-sarong-cabana",
+      "name": "Pausa na cabana",
+      "category": "Resort e verão",
+      "desc": "Biquíni com canga e uma composição relaxada.",
+      "pose": "sitting comfortably on the low cabana platform with her knees angled to one side and one hand resting beside her",
+      "defaults": {
+        "outfit": "exp2-swim-sarong",
+        "background": "exp2-beach-cabana",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-soft-blush",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-breeze"
+      }
+    },
+    {
+      "id": "exp2-pf-linen-sunset",
+      "name": "Linho no fim da tarde",
+      "category": "Resort e verão",
+      "desc": "Camadas abertas de linho sob luz dourada.",
+      "pose": "standing near the dunes with one hand holding the loose edge of her outer shirt away from the breeze and the other arm relaxed",
+      "defaults": {
+        "outfit": "exp2-resort-linen",
+        "background": "exp2-beach-dunes",
+        "sceneLighting": "exp2-light-golden",
+        "expression": "exp2-amused-wink",
+        "gaze": "viewer",
+        "vibe": "exp2-playful-flirt",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-breeze"
+      }
+    },
+    {
+      "id": "exp2-pf-romper-lagoon",
+      "name": "Verão junto à lagoa",
+      "category": "Resort e verão",
+      "desc": "Macaquinho de linho e paisagem ampla.",
+      "pose": "standing on the sandy path beside the lagoon with a relaxed upright posture and her head turned toward the camera",
+      "defaults": {
+        "outfit": "exp2-resort-romper",
+        "background": "exp2-beach-lagoon",
+        "sceneLighting": "exp2-light-sun-diffused",
+        "expression": "exp2-sun-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-beach-confidence",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-lagoon",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-clear"
+      }
+    },
+    {
+      "id": "exp2-pf-wrap-pier",
+      "name": "Frente única no píer",
+      "category": "Resort e verão",
+      "desc": "Conjunto envelope e luz suave no litoral.",
+      "pose": "standing along the pier railing with one elbow resting lightly on it and her shoulders turned toward the viewer",
+      "defaults": {
+        "outfit": "exp2-resort-wrap",
+        "background": "exp2-beach-pier",
+        "sceneLighting": "exp2-light-overcast",
+        "expression": "exp2-poised-lips",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-coastal",
+        "format": "portrait",
+        "focus": "balanced",
+        "coastalWeather": "exp2-weather-haze"
+      }
+    },
+    {
+      "id": "exp2-pf-satin-rooftop",
+      "name": "Cetim no rooftop",
+      "category": "Noite e glamour",
+      "desc": "Vestido com decote drapeado e fenda em editorial noturno.",
+      "pose": "standing beside a terrace seat in a natural contrapposto with one hand resting lightly at her waist",
+      "defaults": {
+        "outfit": "exp2-evening-satin",
+        "background": "exp2-rooftop-evening",
+        "sceneLighting": "exp2-light-blue-hour",
+        "expression": "exp2-intent-look",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-jumpsuit-back",
+      "name": "Macacão de costas abertas",
+      "category": "Noite e glamour",
+      "desc": "Silhueta de alfaiataria vista em três quartos.",
+      "pose": "standing at a three-quarter angle away from the camera with her head turned gently over one shoulder and both arms relaxed",
+      "defaults": {
+        "outfit": "exp2-evening-jumpsuit",
+        "background": "exp2-rooftop-evening",
+        "sceneLighting": "exp2-light-back-rim",
+        "expression": "exp2-poised-lips",
+        "gaze": "exp2-over-shoulder",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-back-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-satin-vanity",
+      "name": "Preparação diante do espelho",
+      "category": "Noite e glamour",
+      "desc": "Vestido de cetim e penteadeira iluminada.",
+      "pose": "sitting upright at a vanity with her hands resting on the tabletop and her face turned toward the camera beside the mirror",
+      "defaults": {
+        "outfit": "exp2-evening-satin",
+        "background": "exp2-vanity-lights",
+        "sceneLighting": "exp2-light-amber-lamp",
+        "expression": "exp2-coy-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-jumpsuit-balcony",
+      "name": "Alfaiataria na varanda",
+      "category": "Noite e glamour",
+      "desc": "Macacão noturno em uma composição de luz lateral.",
+      "pose": "standing beside the balcony window with one hand resting on the frame and her chin turned slightly toward the light",
+      "defaults": {
+        "outfit": "exp2-evening-jumpsuit",
+        "background": "exp2-suite-balcony",
+        "sceneLighting": "exp2-light-window-side",
+        "expression": "exp2-poised-lips",
+        "gaze": "exp2-side-return",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-satin-mirror",
+      "name": "Editorial com espelho inteiro",
+      "category": "Noite e glamour",
+      "desc": "Vestido drapeado em ambiente de prova de roupas.",
+      "pose": "standing beside a full-length mirror with one hand resting lightly on her hip and her shoulders angled toward the camera",
+      "defaults": {
+        "outfit": "exp2-evening-satin",
+        "background": "exp2-dressing-mirror",
+        "sceneLighting": "exp2-light-softbox",
+        "expression": "exp2-flirt-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-playful-flirt",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-jumpsuit-studio",
+      "name": "Estúdio em rosa e azul",
+      "category": "Noite e glamour",
+      "desc": "Macacão de festa com iluminação editorial colorida.",
+      "pose": "sitting upright on the edge of a chaise with her ankles crossed and her hands resting naturally beside her",
+      "defaults": {
+        "outfit": "exp2-evening-jumpsuit",
+        "background": "exp2-studio-intimate",
+        "sceneLighting": "exp2-light-rose-cobalt",
+        "expression": "exp2-intent-look",
+        "gaze": "viewer",
+        "vibe": "exp2-subtle-sensual",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-camisole-window",
+      "name": "Cetim na luz da janela",
+      "category": "Moda íntima editorial",
+      "desc": "Camisole e short opacos com apresentação íntima editorial.",
+      "pose": "sitting upright on the edge of the neatly made bed with her knees together and her hands resting naturally in her lap",
+      "defaults": {
+        "outfit": "exp2-lounge-satin",
+        "background": "exp2-suite-linen",
+        "sceneLighting": "exp2-light-window-side",
+        "expression": "exp2-soft-blush",
+        "gaze": "exp2-downward-soft",
+        "vibe": "exp2-intimate-fashion",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-camisole-mirror",
+      "name": "Camisole no camarim",
+      "category": "Moda íntima editorial",
+      "desc": "Conjunto de cetim com pose de catálogo de moda íntima.",
+      "pose": "standing beside a full-length mirror with her shoulders gently turned toward the viewer and one hand resting at her waist",
+      "defaults": {
+        "outfit": "exp2-lounge-satin",
+        "background": "exp2-dressing-mirror",
+        "sceneLighting": "exp2-light-softbox",
+        "expression": "exp2-flirt-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-intimate-fashion",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-camisole-chaise",
+      "name": "Cetim na chaise",
+      "category": "Moda íntima editorial",
+      "desc": "Conjunto opaco em pose reclinada de editorial.",
+      "pose": "resting on a chaise with her upper body supported by the raised backrest and her hands relaxed on the upholstery beside her",
+      "defaults": {
+        "outfit": "exp2-lounge-satin",
+        "background": "exp2-studio-intimate",
+        "sceneLighting": "exp2-light-amber-lamp",
+        "expression": "exp2-half-lidded",
+        "gaze": "viewer",
+        "vibe": "exp2-intimate-fashion",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-lace-window",
+      "name": "Renda forrada e robe",
+      "category": "Moda íntima editorial",
+      "desc": "Bralette e peça inferior de cintura alta com forro opaco e robe aberto.",
+      "pose": "standing beside the window with one hand resting lightly at her waist and her shoulders angled toward the soft light",
+      "defaults": {
+        "outfit": "exp2-lined-lace-set",
+        "background": "exp2-suite-linen",
+        "sceneLighting": "exp2-light-window-side",
+        "expression": "exp2-poised-lips",
+        "gaze": "exp2-side-return",
+        "vibe": "exp2-intimate-fashion",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-lace-studio",
+      "name": "Renda em editorial de estúdio",
+      "category": "Moda íntima editorial",
+      "desc": "Conjunto de renda forrada em composição confiante.",
+      "pose": "standing in a natural contrapposto with one hand resting on her hip and the other arm relaxed alongside the open robe",
+      "defaults": {
+        "outfit": "exp2-lined-lace-set",
+        "background": "exp2-studio-intimate",
+        "sceneLighting": "exp2-light-softbox",
+        "expression": "exp2-intent-look",
+        "gaze": "viewer",
+        "vibe": "exp2-intimate-fashion",
+        "camera": "exp2-full-threequarter",
+        "palette": "exp2-rose-noir",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    },
+    {
+      "id": "exp2-pf-lace-vanity",
+      "name": "Robe junto à penteadeira",
+      "category": "Moda íntima editorial",
+      "desc": "Conjunto forrado, robe e iluminação âmbar.",
+      "pose": "sitting upright on a vanity stool with her knees together and her hands resting in her lap while looking gently toward the camera",
+      "defaults": {
+        "outfit": "exp2-lined-lace-set",
+        "background": "exp2-vanity-lights",
+        "sceneLighting": "exp2-light-amber-lamp",
+        "expression": "exp2-coy-smile",
+        "gaze": "viewer",
+        "vibe": "exp2-intimate-fashion",
+        "camera": "exp2-seated-editorial",
+        "palette": "exp2-coral-gold",
+        "format": "portrait",
+        "focus": "balanced"
+      }
+    }
   ]
 }

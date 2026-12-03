@@ -247,6 +247,10 @@ class GraphBuilder:
                 if piece.get("relaxed") is True:
                     self.reference(("outfits", piece_path + ("relaxed",)), [("outfits", ("modesty", "relaxed"))],
                                    "selects-modesty", "relaxed")
+                if "modestyProfile" in piece:
+                    profile = piece["modestyProfile"]
+                    self.reference(("outfits", piece_path + ("modestyProfile",)), [("outfits", ("modesty", profile))],
+                                   "selects-modesty", profile)
 
         self.dimension("prefabs", ("prefabs",), "prefabs", ("prefabs",), prefabs["prefabs"], "prefabs.selection")
         for index, prefab in enumerate(prefabs["prefabs"]):

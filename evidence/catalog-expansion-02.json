@@ -1,0 +1,283 @@
+{
+  "status": "explorer-implementation-validated",
+  "sourceBase": "cbf2f5316105c492089ce3c4eac239178cdd76ad",
+  "handoff": {
+    "driveFileId": "1BbcnaQhNytAyrizdn_GMUe-nTTChTPeM",
+    "zipSha256": "029d522be34c840fa0e2ee8cdacc44143691c8a997adb5e19f5c26a2bd3e3693",
+    "patchSha256": "5e41e9d831007a9857e954d79238938ac5ae2fe904355fcff84318a3c6821bb0",
+    "manifestEntriesVerified": 23,
+    "guardedNotesApplied": 2,
+    "mergeOperationsApplied": {
+      "catalog.json": 96,
+      "outfits.json": 63,
+      "prefabs.json": 40
+    },
+    "idempotentByteForByte": true
+  },
+  "sourceSha256Before": {
+    "catalog.json": "b410c4e2d28b5f5ccd1aaa4c09372e1549106f1b45820150c528689cd126a1d0",
+    "outfits.json": "2483fc6513aed7a2998b4be25e4d88f0b447eee634d298a8e378dace4c9154e2",
+    "prefabs.json": "ba632bc53f92ecff28cd598d4eec1c96b02d417bff57bf58eecbeb04e455ae03"
+  },
+  "sourceSha256Consumed": {
+    "catalog.json": "90a6600153420bf00cd8b0c524744c2068a683c351c615947385b37668db7b8d",
+    "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+    "prefabs.json": "5dfaf8ddd373ec837a3b67fc1dbe265cebe70b13b456a19e4e3254414299538a"
+  },
+  "immutableCandidateMatch": true,
+  "datasetSha256": "dbae0acb59fcb24f683e9098879d47397ca5dc6530eae6455f3d922de3145678",
+  "executableSha256": "17768351a91e0da248455b4a99c30050f49df0274c67641520931ebcc3cb471e",
+  "graph": {
+    "old": {
+      "dimensions": 70,
+      "edges": 8708,
+      "enumeratedCardinalitySum": 929,
+      "maximumDepth": 9,
+      "vertices": 5122
+    },
+    "expanded": {
+      "dimensions": 79,
+      "edges": 12710,
+      "enumeratedCardinalitySum": 1169,
+      "maximumDepth": 9,
+      "vertices": 6880
+    },
+    "previousVerticesRetained": 5122,
+    "previousEdgeKeysRetained": 8708,
+    "previousAxisChoicesRetained": 929,
+    "newRelations": {
+      "co-occurrence": 879,
+      "contains": 1758,
+      "covers-slot": 84,
+      "default": 8,
+      "exposes-slot": 22,
+      "member-of": 39,
+      "piece-template-property": 188,
+      "prefab-default": 754,
+      "removes-property": 8,
+      "selects-modesty": 78,
+      "template-condition": 8,
+      "template-input": 156,
+      "uses-property": 20
+    },
+    "coOccurrenceVerified": 1631,
+    "explicitProfileDeclarations": 39,
+    "projectedProfileDeclarations": 39,
+    "unresolvedReferences": 0,
+    "ambiguousDeclarations": 0,
+    "explicitSemanticDeclarationsIndependentlyVerified": 2228,
+    "effectivePiecePropertyReferencesIndependentlyVerified": 477,
+    "reproducedByteForByte": true
+  },
+  "baseline": {
+    "generation": 4,
+    "snapshotId": "42c0244c46600ac1651c9d42b992014b2025bc88bc7fe6438314355d37ba3dc3",
+    "sdk": "0.6.0.0",
+    "sdkId": "1db5853b197098a53f28b4199433ce4ed1d322d92329f79aa64decbb2fcfc6b7",
+    "configureConsumer": "op-6f9e2c69af734a51b34399858a481bed",
+    "testConsumer": "op-033da24391ff430590ec65ce786e268c"
+  },
+  "ctest": [
+    "graph-model-layout",
+    "authored-overlay-persistence",
+    "partial-catalog-constraints",
+    "implicit-configuration-search"
+  ],
+  "nativeReplay": {
+    "graphics": {
+      "GL_RENDERER": "llvmpipe (LLVM 23.1.2, 256 bits)",
+      "GL_VENDOR": "Mesa",
+      "GL_VERSION": "4.6 (Core Profile) Mesa 26.2.4 (git-9a0169f2a7)",
+      "remoteSession": true
+    },
+    "window": {
+      "dpi": 96,
+      "framebuffer": [
+        856,
+        900
+      ],
+      "maximized": false,
+      "visible": false
+    },
+    "expansion": {
+      "cameraStable": true,
+      "draftPreserved": true,
+      "profileDeclaration": "outfits#/k:slots/k:full/k:pieces/id:exp2-bikini-builder/k:modestyProfile",
+      "states": 13,
+      "status": "SAT",
+      "witnessVertex": "catalog#/k:vars/k:sceneLighting/k:options/id:exp2-light-golden"
+    },
+    "existingInteractionCases": [
+      "viewport-picking",
+      "nested-folds",
+      "scene-follow",
+      "cross-source-relation",
+      "macro",
+      "subdomain",
+      "axis",
+      "option",
+      "canonical-domain",
+      "source-hierarchy",
+      "inspect-relation",
+      "follow-destination",
+      "back",
+      "stationary-selection",
+      "focus",
+      "reset",
+      "keyboard-zoom"
+    ],
+    "authoredReplay": {
+      "create-edit": "passed",
+      "reopen-remove": "passed",
+      "reopen-empty": "passed"
+    }
+  },
+  "sameDatasetGeometry": {
+    "comparison": "Full overview framebuffer bytes, same graph, map, SDK, and Mesa renderer; pre-integration and final Explorer binaries.",
+    "framebuffer": [
+      856,
+      397
+    ],
+    "pixelIdentical": true,
+    "sha256": "5f12887e04d1fa636c52397a80007b17a8c0a07c3d594049dbf60d030d2f9fe7",
+    "previousExecutableSha256": "9e4f15bcc93ca26698b84132450ae009cd9278d409a1716d0c7e425f195d180e"
+  },
+  "csp": {
+    "expansionSubspace": {
+      "conflicts": 0,
+      "effective": "9",
+      "elapsedMs": 0.9199,
+      "exact": true,
+      "independentCardinality": "",
+      "propagationPasses": 12,
+      "pruned": 0,
+      "raw": "16",
+      "states": 30,
+      "status": "SAT",
+      "stop": "Search exhausted",
+      "unresolved": 0
+    },
+    "hiddenContainment": {
+      "conflicts": 2,
+      "effective": "0",
+      "elapsedMs": 0.7728,
+      "exact": true,
+      "independentCardinality": "",
+      "propagationPasses": 12,
+      "pruned": 2,
+      "raw": "0",
+      "states": 13,
+      "status": "UNSAT",
+      "stop": "Search exhausted",
+      "unresolved": 0
+    },
+    "unmodeledFallback": {
+      "conflicts": 0,
+      "effective": "0",
+      "elapsedMs": 1.7441,
+      "exact": false,
+      "independentCardinality": "",
+      "propagationPasses": 18,
+      "pruned": 0,
+      "raw": "0",
+      "states": 12,
+      "status": "UNKNOWN",
+      "stop": "Search exhausted",
+      "unresolved": 1
+    }
+  },
+  "studioCoreProbe": {
+    "baseCommit": "472377504998365a8b514754806969d0d0e57953",
+    "checkout": "CatgirlPromptBuilder-expansion02",
+    "coreSourceSha256": {
+      "Catalog.cs": "363081992d01fee52f3ae7e26ebe94a92a693ccf20e3de13ba548d8bc3d3519e",
+      "ColorWords.cs": "7a36c60638b33caa9c2c10918453964b81b7b8f34b6cc0de4bed321197249f72",
+      "ImageOps.cs": "e4c294016c5a9716c123eaa1244760ba80e457427761085904a4a6bf04631ebb",
+      "Npc.cs": "4289ef492e55712f8c0050ad2b1734d62f3741765b8d2f1de57f5ae2416ab53d",
+      "OutfitEngine.cs": "13157c41c1ecf6dc3cc126fb10df33bd34ec9824a0547cf71d3d4d0b5e5184a4",
+      "PromptEngine.cs": "d990a2227b158eb7bf80e8074c833739f383431225c8298c98d11266f5553f50",
+      "Selection.cs": "6ec79814b402ed12e0290aa2dada87330efbe2f98ced5fd8fca650719fc2b15d"
+    },
+    "scope": "Read-only copy of the in-progress Studio/Core sources tested against the complete Explorer candidate.",
+    "sourceSha256": {
+      "catalog.json": "90a6600153420bf00cd8b0c524744c2068a683c351c615947385b37668db7b8d",
+      "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "prefabs.json": "5dfaf8ddd373ec837a3b67fc1dbe265cebe70b13b456a19e4e3254414299538a"
+    },
+    "checks": [
+      "theme offer uses the selected theme",
+      "theme mismatch in the concrete consumer falls back",
+      "null removes an inherited property",
+      "covers suppresses a slot and retains its selection",
+      "mode membership excludes the other wardrobe slots",
+      "the piece covering main controls legwear",
+      "piece allow lists expose different domains",
+      "chosen allowed value takes precedence over a default",
+      "slot inheritance and local override preserve canonical shared choices",
+      "catalog reference supplies an optional default",
+      "fixed value precedes chosen value and allow list in a controlled variant",
+      "mutual coverage includes both hidden pieces in a controlled variant",
+      "desktop multi-picker enforces declared exclusion slots",
+      "core import and desktop picker have separate policies",
+      "the concrete consumer has a wardrobe fallback when top and underTop are none",
+      "prefab defaults are applied by the desktop action outside the outfit rules",
+      "consumer exhaustive conditional counts and witness projections match",
+      "the coastal background reaches all three expanded fields",
+      "the pool background reaches scene lighting only",
+      "a legacy background does not pick up new fields",
+      "new neutral choices emit no standalone text",
+      "the core import preserves both board choices independently of the picker",
+      "applying the outfit default through core retains its ready alias",
+      "core coverage suppresses both underwear slots and retains their stored values",
+      "expanded piece selectors survive the core selection round-trip",
+      "the expansion property subspace matches exhaustive real core coverage and effective choices",
+      "the ready profile takes precedence over the legacy blanket",
+      "mixed base garment profiles stay scoped and the inactive full profile does not leak",
+      "legacy default and relaxed garment instructions remain unchanged"
+    ],
+    "configurationSearch": {
+      "exhaustiveStates": 64,
+      "raw": 48,
+      "effective": 32,
+      "witnessesReplayed": 33,
+      "rowsReplayed": 200,
+      "expansion02": {
+        "raw": 16,
+        "effective": 9,
+        "coverageAndPropertiesCompared": true,
+        "profileCompositionCompared": true
+      }
+    },
+    "commitCodeMatch": "793f99bbb0fb95153dfb6cf499f9daf92c5b39b2",
+    "coreSourcesDifferingFromCommittedRevision": []
+  },
+  "studioFinalSnapshot": {
+    "readOnlyHead": "793f99bbb0fb95153dfb6cf499f9daf92c5b39b2",
+    "workingDataSha256": {
+      "catalog.json": "3e1181721c5236faf4867e7a345c8cfc37c4958f39ab405dcc08cb0f4221684d",
+      "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "prefabs.json": "c56eb6aed1eba929a57ee8e524bf879210c4afa548a5883603eda9d2f1a77c9e"
+    },
+    "matchingFiles": [
+      "outfits.json"
+    ],
+    "expansion01OptionsAbsentFromStudioWorkingData": {
+      "idlePose": 16,
+      "background": 36,
+      "vibe": 6,
+      "expression": 16,
+      "gaze": 6
+    },
+    "expansion01PresetsAbsentFromStudioWorkingData": 24,
+    "fullParity": "pending Studio/Core publication of a consolidated three-file snapshot",
+    "committedRevision": "793f99bbb0fb95153dfb6cf499f9daf92c5b39b2",
+    "committedDataSha256": {
+      "catalog.json": "3e1181721c5236faf4867e7a345c8cfc37c4958f39ab405dcc08cb0f4221684d",
+      "outfits.json": "1f69509f9a00d2df3870ea3147382e308f6dabcfbc784516a2f37ab64df19ebd",
+      "prefabs.json": "c56eb6aed1eba929a57ee8e524bf879210c4afa548a5883603eda9d2f1a77c9e"
+    },
+    "commitMatches": [
+      "outfits.json"
+    ]
+  }
+}

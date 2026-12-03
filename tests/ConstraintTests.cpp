@@ -196,6 +196,152 @@ void ConsumerEdgeCases(Graph graph) {
           "A concrete wardrobe fallback was treated as a definite removal");
     std::cout << "PASS fixed precedence and mutual coverage on controlled graph variants\n";
 }
+
+void ExpansionProfiles(const Graph& graph) {
+    Fixture f(graph);
+    const auto profile = [&](std::string_view key) { return f.Id("outfits#/k:modesty/k:" + std::string(key)); };
+    const auto piece = [](const std::string& slot, std::string_view key) { return slot + "/k:pieces/id:" + std::string(key); };
+    const auto legs = Outfit + "legs", feet = Outfit + "feet";
+    const auto thighhigh = piece(legs, "thighhigh"), loafers = piece(feet, "loafers");
+    const auto classic = piece(Full, "exp2-bikini-classic");
+    const auto cardigan = piece(Full, "cardigan"), camijamas = piece(Full, "camijamas");
+    const auto checkLegacy = [&](std::string_view key) {
+        const auto evaluated = f.state.Profiles();
+        Check(evaluated.complete && evaluated.garments.empty() && evaluated.legacy == profile(key),
+              "Legacy profile changed for the active outfit");
+    };
+    f.Toggle(Mode, Ready);
+    f.Toggle(Full, cardigan);
+    f.Toggle(legs, thighhigh);
+    f.Toggle(feet, loafers);
+    checkLegacy("default");
+    f.Toggle(Full, cardigan);
+    f.Toggle(Full, camijamas);
+    checkLegacy("relaxed");
+    f.Toggle(Full, camijamas);
+    f.Toggle(Full, classic);
+    const auto ready = f.state.Profiles();
+    Check(ready.complete && !ready.legacy && ready.garments.size() == 1 &&
+          ready.garments[0].piece == f.Id(classic) && ready.garments[0].slot == f.Id(Full) &&
+          ready.garments[0].profile == profile("swimwear") &&
+          ready.garments[0].declaration == f.Id(classic + "/k:modestyProfile"),
+          "Ready garment profile did not retain its source or precedence");
+    for (const auto& [slot, value] : {std::pair{legs, thighhigh}, std::pair{feet, loafers}}) {
+        const auto& option = f.Option(slot, value);
+        Check(option.selected && option.state == OptionState::Inapplicable, "Coverage erased a ready-outfit draft choice");
+    }
+    f.Toggle(Full, classic);
+    f.Toggle(Full, cardigan);
+    Check(f.Option(legs, thighhigh).state == OptionState::Available &&
+          f.Option(feet, loafers).state == OptionState::Available, "Legacy legwear or footwear was not restored");
+    f.Toggle(Full, cardigan);
+    f.Toggle(Full, classic);
+    f.Toggle(Mode, Ready);
+    f.Toggle(Mode, Pieces);
+
+    const auto underTop = Outfit + "underTop", underBottom = Outfit + "underBottom", outer = Outfit + "outer";
+    const auto softbra = piece(underTop, "softbra"), briefs = piece(underBottom, "briefs");
+    const auto swimTop = piece(Top, "exp2-swim-top"), swimBottom = piece(Bottom, "exp2-swim-bottom");
+    const auto cami = piece(Top, "exp2-satin-cami"), sweater = piece(Top, "oversizedsweater");
+    f.Toggle(underTop, softbra);
+    f.Toggle(underBottom, briefs);
+    f.Toggle(outer, piece(outer, "none"));
+    f.Toggle(Top, cami);
+    f.Toggle(Bottom, Pleated);
+    auto mixed = f.state.Profiles();
+    Check(mixed.complete && !mixed.legacy && mixed.garments.size() == 1 &&
+          mixed.garments[0].piece == f.Id(cami) && mixed.garments[0].profile == profile("intimate-fashion") &&
+          f.Option(Bottom, Pleated).state == OptionState::Available,
+          "An explicit top profile leaked to a legacy bottom or came from an inactive outfit");
+    f.Toggle(Top, cami);
+    f.Toggle(Top, sweater);
+    f.Toggle(Bottom, Pleated);
+    f.Toggle(Bottom, swimBottom);
+    mixed = f.state.Profiles();
+    Check(mixed.complete && mixed.garments.size() == 1 && mixed.garments[0].slot == f.Id(Bottom) &&
+          mixed.garments[0].profile == profile("swimwear") && f.Option(Top, sweater).state == OptionState::Available,
+          "An explicit bottom profile altered a legacy top");
+    f.Toggle(Top, sweater);
+    f.Toggle(Top, swimTop);
+    const auto split = f.state.Profiles();
+    Check(split.complete && split.garments.size() == 2 && split.garments[0].slot != split.garments[1].slot &&
+          split.garments[0].profile == split.garments[1].profile && f.Option(underTop, softbra).selected &&
+          f.Option(underTop, softbra).state == OptionState::Inapplicable && f.Option(underBottom, briefs).selected &&
+          f.Option(underBottom, briefs).state == OptionState::Inapplicable, "Split profiles or underslot coverage changed");
+
+    const auto bustier = piece(Top, "exp2-fashion-bustier"), shorts = piece(Bottom, "exp2-linen-shorts");
+    f.Toggle(Top, swimTop);
+    f.Toggle(Bottom, swimBottom);
+    f.Toggle(Top, bustier);
+    f.Toggle(Bottom, shorts);
+    mixed = f.state.Profiles();
+    Check(mixed.complete && !mixed.legacy && mixed.garments.size() == 2 &&
+          std::ranges::any_of(mixed.garments, [&](const auto& row) {
+              return row.slot == f.Id(Top) && row.piece == f.Id(bustier) && row.profile == profile("intimate-fashion");
+          }) && std::ranges::any_of(mixed.garments, [&](const auto& row) {
+              return row.slot == f.Id(Bottom) && row.piece == f.Id(shorts) && row.profile == profile("resort");
+          }) && f.Read(Props + "pattern", Top).applicability == OptionState::Inapplicable,
+          "Mixed profiles lost their scopes or a null override leaked a property");
+
+    // A hidden swimmer still contributes its cover before profile collection.
+    Graph reciprocal = graph;
+    const auto covers = AppendField(reciprocal, f.Id(shorts), "k:covers", "covers", "array", "");
+    AppendField(reciprocal, covers, "i:0", "0", "string", "top");
+    const auto topCovers = reciprocal.ids.at(swimTop + "/k:covers");
+    AppendField(reciprocal, topCovers, "i:1", "1", "string", "bottom");
+    Fixture coupled(reciprocal);
+    coupled.Toggle(Mode, Pieces);
+    coupled.Toggle(Top, swimTop);
+    coupled.Toggle(Bottom, shorts);
+    Check(coupled.Option(Top, swimTop).state == OptionState::Inapplicable &&
+          coupled.Option(Bottom, shorts).state == OptionState::Inapplicable &&
+          coupled.Option(underTop, softbra).state == OptionState::Inapplicable &&
+          coupled.state.Profiles().garments.empty(), "Reciprocal coverage was filtered before resolving visible profiles");
+    Graph accessory = graph;
+    AppendField(accessory, f.Id(loafers), "k:modestyProfile", "modestyProfile", "string", "swimwear");
+    Fixture readyWithShoes(accessory);
+    readyWithShoes.Toggle(Mode, Ready);
+    readyWithShoes.Toggle(Full, cardigan);
+    readyWithShoes.Toggle(legs, thighhigh);
+    readyWithShoes.Toggle(feet, loafers);
+    const auto legacyWithShoes = readyWithShoes.state.Profiles();
+    Check(legacyWithShoes.complete && legacyWithShoes.garments.empty() && legacyWithShoes.legacy == profile("default"),
+          "An accessory profile took over the legacy garment");
+    std::cout << "PASS expansion profile provenance, legacy fallback, mixed outfits and reciprocal coverage\n";
+}
+
+void ExpansionProperties(const Graph& graph) {
+    Fixture f(graph);
+    const auto finish = Props + "exp2SwimFinish";
+    const auto matte = finish + "/k:options/id:exp2-matte";
+    f.Toggle(Mode, Ready);
+    f.Toggle(Full, Full + "/k:pieces/id:exp2-bikini-builder");
+    f.Toggle(finish, matte, Full);
+    Check(f.Option(finish, matte, Full).selected && f.Option(finish, matte, Full).state == OptionState::Available &&
+          f.Option(finish, matte, Top).state == OptionState::Inapplicable &&
+          !f.Option(finish, matte, Top).selected, "Swim finish lost its shared option or its slot scope");
+    f.Toggle(Props + "main", Beige, Full);
+    f.Toggle(Vars + "accentColor", Beige);
+    Check(f.Option(Props + "main", Beige, Full).state == OptionState::Available &&
+          f.Read(Props + "accent", Full).suggestion->values == std::vector<Vertex>{f.Id(Beige)},
+          "Inherited colors or the referenced accent default changed");
+    f.Toggle(Mode, Ready);
+    f.Toggle(Mode, Dress);
+    const auto dress = Outfit + "dress";
+    f.Toggle(dress, dress + "/k:pieces/id:exp2-evening-builder");
+    for (const auto field : {"exp2EveningFabric", "exp2EveningNeckline", "exp2EveningHem"}) {
+        const auto& domain = f.Read(Props + field, dress);
+        Check(domain.applicability == OptionState::Available && domain.suggestion &&
+              domain.suggestion->values.size() == 1, "Evening builder property or its default was not discovered");
+    }
+    Check(f.Option(finish, matte, Full).selected && f.Option(finish, matte, Full).state == OptionState::Inapplicable,
+          "Changing outfit mode reset or exposed a dormant property");
+    const auto beach = Vars + "beachProps";
+    const auto board = beach + "/k:options/id:exp2-prop-board", paddle = beach + "/k:options/id:exp2-prop-paddleboard";
+    f.Toggle(beach, board);
+    Check(f.Option(beach, paddle).state == OptionState::Blocked, "Expanded picker did not recognize the board exclusion slot");
+    std::cout << "PASS scoped expansion properties, defaults and the beach-prop picker\n";
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -206,6 +352,8 @@ int main(int argc, char** argv) {
         SlotsAndProperties(graph);
         Independent(graph);
         ConsumerEdgeCases(graph);
+        ExpansionProfiles(graph);
+        ExpansionProperties(graph);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

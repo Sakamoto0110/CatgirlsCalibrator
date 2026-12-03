@@ -11,9 +11,17 @@
     "id is a stable key stored in favorites and image .json files: do not rename one that was used.",
     "[cat: text | other] keeps text when the chosen species has the trait cat (a cat-girl), and other (or nothing) otherwise; use it for her ears, her tail and cat-like body language.",
     "identity: true marks a variable as part of who the character is (species, face, hair, body). An NPC keeps these the same across all her images.",
-    "House rules: always an adult cat-girl or human woman. Cute and cozy, sophisticated fashion-editorial and non-explicit romantic aesthetics are supported. Keep clothing non-revealing and school-themed content non-romantic."
+    "House rules: always an adult cat-girl or human woman. Legacy selections retain their existing cozy or non-sensual safeguards. New swimwear, resort, evening and intimate-fashion selections use explicit garment profiles that preserve their intended cuts and opaque coverage. Clothing does not automatically select a sensual pose or mood. Final SFW/NSFW classification depends on the combination and context. School-themed content remains non-romantic."
   ],
-  "groups": ["Pose", "Imagem", "Personagem", "Corpo", "Roupa", "Clima e expressão", "Câmera e estilo"],
+  "groups": [
+    "Pose",
+    "Imagem",
+    "Personagem",
+    "Corpo",
+    "Roupa",
+    "Clima e expressão",
+    "Câmera e estilo"
+  ],
   "blocks": {
     "prompt": "{{format}} {{background}}\n\n{{character}} {{figure}} {{theme}} {{outfitSentence}} {{hairAccessory}} {{accessory}}\n\n{{vibe}} {{outfitModesty}}\n\nFocus: {{focus}}\n\nPose: {{pose}}.\n\nExpression: {{expression}}, {{gaze}}.\n\nCamera: {{camera}}.\n\nStyle: {{style}} Color: {{palette}}.\n\n{{rules}}",
     "character": "An adult {{species}} with {{hairColor}} hair in {{hairStyle}}[cat:,| and] {{eyeColor}} eyes[cat:, {{ears}}, and {{tail}}]. {{eyeShape}} {{faceMark}}",
@@ -24,634 +32,3587 @@
   },
   "lists": {
     "colors": [
-      {"id": "beige", "hex": "#E8D9C0", "pt": "Bege", "en": "beige"},
-      {"id": "cream", "hex": "#F5EFE3", "pt": "Creme", "en": "cream-white"},
-      {"id": "white", "hex": "#FFFFFF", "pt": "Branco", "en": "white"},
-      {"id": "black", "hex": "#1E1E24", "pt": "Preto", "en": "black"},
-      {"id": "charcoal", "hex": "#4A4A52", "pt": "Grafite", "en": "charcoal gray"},
-      {"id": "lightgray", "hex": "#C9C9CF", "pt": "Cinza claro", "en": "light gray"},
-      {"id": "navy", "hex": "#24315E", "pt": "Azul marinho", "en": "navy blue"},
-      {"id": "skyblue", "hex": "#9CC9EB", "pt": "Azul claro", "en": "light sky blue"},
-      {"id": "teal", "hex": "#3A8C8C", "pt": "Verde-azulado", "en": "teal"},
-      {"id": "mint", "hex": "#A8E0C8", "pt": "Menta", "en": "mint green"},
-      {"id": "sage", "hex": "#A3B39A", "pt": "Verde sálvia", "en": "sage green"},
-      {"id": "forest", "hex": "#2F5D46", "pt": "Verde floresta", "en": "forest green"},
-      {"id": "lavender", "hex": "#C8B6E2", "pt": "Lavanda", "en": "lavender"},
-      {"id": "plum", "hex": "#5B2A4E", "pt": "Ameixa", "en": "dark plum"},
-      {"id": "purple", "hex": "#7A4BA3", "pt": "Roxo", "en": "purple"},
-      {"id": "pink", "hex": "#F6C1D3", "pt": "Rosa pastel", "en": "pastel pink"},
-      {"id": "rose", "hex": "#D6A3A8", "pt": "Rosa antigo", "en": "dusty rose"},
-      {"id": "red", "hex": "#C8323C", "pt": "Vermelho", "en": "red"},
-      {"id": "burgundy", "hex": "#7A1F33", "pt": "Bordô", "en": "burgundy"},
-      {"id": "mustard", "hex": "#D9A925", "pt": "Mostarda", "en": "mustard yellow"},
-      {"id": "butter", "hex": "#F6E3A1", "pt": "Amarelo manteiga", "en": "butter yellow"},
-      {"id": "orange", "hex": "#F4A261", "pt": "Laranja", "en": "soft orange"},
-      {"id": "peach", "hex": "#F7C8A8", "pt": "Pêssego", "en": "peach"},
-      {"id": "coral", "hex": "#EE8A7E", "pt": "Coral", "en": "coral pink"},
-      {"id": "olive", "hex": "#7D7F45", "pt": "Verde oliva", "en": "olive green"},
-      {"id": "denim", "hex": "#5B7DA8", "pt": "Azul jeans", "en": "denim blue"},
-      {"id": "slate", "hex": "#5F6C80", "pt": "Azul ardósia", "en": "slate blue"},
-      {"id": "camel", "hex": "#C19A6B", "pt": "Caramelo", "en": "camel"},
-      {"id": "brown", "hex": "#5C3A21", "pt": "Marrom", "en": "chocolate brown"}
+      {
+        "id": "beige",
+        "hex": "#E8D9C0",
+        "pt": "Bege",
+        "en": "beige"
+      },
+      {
+        "id": "cream",
+        "hex": "#F5EFE3",
+        "pt": "Creme",
+        "en": "cream-white"
+      },
+      {
+        "id": "white",
+        "hex": "#FFFFFF",
+        "pt": "Branco",
+        "en": "white"
+      },
+      {
+        "id": "black",
+        "hex": "#1E1E24",
+        "pt": "Preto",
+        "en": "black"
+      },
+      {
+        "id": "charcoal",
+        "hex": "#4A4A52",
+        "pt": "Grafite",
+        "en": "charcoal gray"
+      },
+      {
+        "id": "lightgray",
+        "hex": "#C9C9CF",
+        "pt": "Cinza claro",
+        "en": "light gray"
+      },
+      {
+        "id": "navy",
+        "hex": "#24315E",
+        "pt": "Azul marinho",
+        "en": "navy blue"
+      },
+      {
+        "id": "skyblue",
+        "hex": "#9CC9EB",
+        "pt": "Azul claro",
+        "en": "light sky blue"
+      },
+      {
+        "id": "teal",
+        "hex": "#3A8C8C",
+        "pt": "Verde-azulado",
+        "en": "teal"
+      },
+      {
+        "id": "mint",
+        "hex": "#A8E0C8",
+        "pt": "Menta",
+        "en": "mint green"
+      },
+      {
+        "id": "sage",
+        "hex": "#A3B39A",
+        "pt": "Verde sálvia",
+        "en": "sage green"
+      },
+      {
+        "id": "forest",
+        "hex": "#2F5D46",
+        "pt": "Verde floresta",
+        "en": "forest green"
+      },
+      {
+        "id": "lavender",
+        "hex": "#C8B6E2",
+        "pt": "Lavanda",
+        "en": "lavender"
+      },
+      {
+        "id": "plum",
+        "hex": "#5B2A4E",
+        "pt": "Ameixa",
+        "en": "dark plum"
+      },
+      {
+        "id": "purple",
+        "hex": "#7A4BA3",
+        "pt": "Roxo",
+        "en": "purple"
+      },
+      {
+        "id": "pink",
+        "hex": "#F6C1D3",
+        "pt": "Rosa pastel",
+        "en": "pastel pink"
+      },
+      {
+        "id": "rose",
+        "hex": "#D6A3A8",
+        "pt": "Rosa antigo",
+        "en": "dusty rose"
+      },
+      {
+        "id": "red",
+        "hex": "#C8323C",
+        "pt": "Vermelho",
+        "en": "red"
+      },
+      {
+        "id": "burgundy",
+        "hex": "#7A1F33",
+        "pt": "Bordô",
+        "en": "burgundy"
+      },
+      {
+        "id": "mustard",
+        "hex": "#D9A925",
+        "pt": "Mostarda",
+        "en": "mustard yellow"
+      },
+      {
+        "id": "butter",
+        "hex": "#F6E3A1",
+        "pt": "Amarelo manteiga",
+        "en": "butter yellow"
+      },
+      {
+        "id": "orange",
+        "hex": "#F4A261",
+        "pt": "Laranja",
+        "en": "soft orange"
+      },
+      {
+        "id": "peach",
+        "hex": "#F7C8A8",
+        "pt": "Pêssego",
+        "en": "peach"
+      },
+      {
+        "id": "coral",
+        "hex": "#EE8A7E",
+        "pt": "Coral",
+        "en": "coral pink"
+      },
+      {
+        "id": "olive",
+        "hex": "#7D7F45",
+        "pt": "Verde oliva",
+        "en": "olive green"
+      },
+      {
+        "id": "denim",
+        "hex": "#5B7DA8",
+        "pt": "Azul jeans",
+        "en": "denim blue"
+      },
+      {
+        "id": "slate",
+        "hex": "#5F6C80",
+        "pt": "Azul ardósia",
+        "en": "slate blue"
+      },
+      {
+        "id": "camel",
+        "hex": "#C19A6B",
+        "pt": "Caramelo",
+        "en": "camel"
+      },
+      {
+        "id": "brown",
+        "hex": "#5C3A21",
+        "pt": "Marrom",
+        "en": "chocolate brown"
+      }
     ],
     "patterns": [
-      {"id": "none", "pt": "Lisa", "en": ""},
-      {"id": "stripes", "pt": "Listrada", "en": "striped"},
-      {"id": "polka", "pt": "Bolinhas", "en": "polka-dot"},
-      {"id": "plaid", "pt": "Xadrez", "en": "plaid"},
-      {"id": "gingham", "pt": "Xadrez vichy", "en": "gingham"},
-      {"id": "argyle", "pt": "Losangos (argyle)", "en": "argyle"},
-      {"id": "floral", "pt": "Florzinhas", "en": "small floral-print"},
-      {"id": "hearts", "pt": "Coraçõezinhos", "en": "heart-print"},
-      {"id": "paws", "pt": "Patinhas de gato", "en": "cat-paw-print"},
-      {"id": "stars", "pt": "Estrelinhas", "en": "star-print"},
-      {"id": "moons", "pt": "Luas crescentes", "en": "crescent-moon-print"},
-      {"id": "clouds", "pt": "Nuvenzinhas", "en": "cloud-print"},
-      {"id": "strawberries", "pt": "Moranguinhos", "en": "strawberry-print"},
-      {"id": "cherries", "pt": "Cerejinhas", "en": "cherry-print"},
-      {"id": "checker", "pt": "Quadriculado grande", "en": "checkerboard"},
-      {"id": "houndstooth", "pt": "Pied-de-poule", "en": "houndstooth"},
-      {"id": "fairisle", "pt": "Tricô nórdico (fair isle)", "en": "Fair Isle"}
+      {
+        "id": "none",
+        "pt": "Lisa",
+        "en": ""
+      },
+      {
+        "id": "stripes",
+        "pt": "Listrada",
+        "en": "striped"
+      },
+      {
+        "id": "polka",
+        "pt": "Bolinhas",
+        "en": "polka-dot"
+      },
+      {
+        "id": "plaid",
+        "pt": "Xadrez",
+        "en": "plaid"
+      },
+      {
+        "id": "gingham",
+        "pt": "Xadrez vichy",
+        "en": "gingham"
+      },
+      {
+        "id": "argyle",
+        "pt": "Losangos (argyle)",
+        "en": "argyle"
+      },
+      {
+        "id": "floral",
+        "pt": "Florzinhas",
+        "en": "small floral-print"
+      },
+      {
+        "id": "hearts",
+        "pt": "Coraçõezinhos",
+        "en": "heart-print"
+      },
+      {
+        "id": "paws",
+        "pt": "Patinhas de gato",
+        "en": "cat-paw-print"
+      },
+      {
+        "id": "stars",
+        "pt": "Estrelinhas",
+        "en": "star-print"
+      },
+      {
+        "id": "moons",
+        "pt": "Luas crescentes",
+        "en": "crescent-moon-print"
+      },
+      {
+        "id": "clouds",
+        "pt": "Nuvenzinhas",
+        "en": "cloud-print"
+      },
+      {
+        "id": "strawberries",
+        "pt": "Moranguinhos",
+        "en": "strawberry-print"
+      },
+      {
+        "id": "cherries",
+        "pt": "Cerejinhas",
+        "en": "cherry-print"
+      },
+      {
+        "id": "checker",
+        "pt": "Quadriculado grande",
+        "en": "checkerboard"
+      },
+      {
+        "id": "houndstooth",
+        "pt": "Pied-de-poule",
+        "en": "houndstooth"
+      },
+      {
+        "id": "fairisle",
+        "pt": "Tricô nórdico (fair isle)",
+        "en": "Fair Isle"
+      }
     ]
   },
   "vars": {
-    "idlePose": { "label": "Variação da pose", "name": "pose", "group": "Pose", "default": "behind",
+    "idlePose": {
+      "label": "Variação da pose",
+      "name": "pose",
+      "group": "Pose",
+      "default": "behind",
       "options": [
-      {"id": "behind", "pt": "Mãos para trás", "en": "standing relaxed with her weight on one leg, both hands loosely clasped behind her back, head tilted slightly"},
-      {"id": "front", "pt": "Mãos juntas na frente", "en": "standing relaxed, both hands lightly holding each other in front of her, shoulders soft"},
-      {"id": "sleeves", "pt": "Mãos escondidas nas mangas", "en": "standing relaxed, both hands hidden inside her long sleeves and held close under her chin"},
-      {"id": "breeze", "pt": "Cabelo ao vento", "en": "standing relaxed in a gentle breeze, her hair[cat: and tail] drifting to one side, one hand tucking a strand of hair behind her ear"},
-      {"id": "tiptoe", "pt": "Na ponta dos pés, esperando", "en": "standing on tiptoe with her hands clasped behind her back, as if waiting for someone"},
-      {"id": "bag", "pt": "Segurando a alça da bolsa", "en": "standing relaxed, one hand holding the strap of a small shoulder bag, the other hanging loosely at her side"},
-      {"id": "pockets", "pt": "Mãos nos bolsos", "en": "standing relaxed with both hands tucked into her pockets, head tilted to one side"},
-      {"id": "smallwave", "pt": "Aceno tímido", "en": "standing relaxed, giving a small, shy wave with one hand at shoulder height, the other hand at her side"},
-      {"id": "fidget", "pt": "Mexendo na ponta do cabelo", "en": "standing relaxed, twirling the end of a lock of hair around one finger, looking a little shy"},
-      {"id": "neutral", "pt": "De frente, braços soltos (referência)", "en": "standing upright and facing the viewer, arms relaxed at her sides, weight evenly on both feet[cat:, tail resting calmly behind her]"},
-      {"id": "editorial-stance", "pt": "Postura de editorial", "en": "standing in a poised three-quarter stance, one foot slightly ahead, shoulders relaxed and chin level"},
-      {"id": "hand-waist", "pt": "Mão na cintura", "en": "standing with one hand lightly resting at her waist and the other arm relaxed, looking poised and confident"},
-      {"id": "crossed-ankles", "pt": "Tornozelos cruzados", "en": "standing with her ankles lightly crossed, hands relaxed, upper body gently turned toward the viewer"},
-      {"id": "coat-lapel", "pt": "Ajustando a lapela", "en": "standing with one hand gently adjusting the lapel of her jacket, the other arm relaxed at her side"},
-      {"id": "hair-sweep", "pt": "Jogando o cabelo para trás", "en": "standing with one hand brushing her hair back behind her shoulder, her head turned slightly"},
-      {"id": "side-profile", "pt": "Perfil elegante", "en": "standing in a relaxed side profile, one arm bent loosely and her face turned slightly toward the viewer"},
-      {"id": "look-back-soft", "pt": "Virada suave por cima do ombro", "en": "standing with her back angled away, turning her head to meet the viewer with relaxed shoulders"},
-      {"id": "wall-lean", "pt": "Apoiada de leve na parede", "en": "standing with one shoulder lightly resting against a wall, one knee relaxed and hands at ease"},
-      {"id": "window-rest", "pt": "Mão no batente da janela", "en": "standing beside a window with one hand resting on the frame, looking thoughtfully to the side"},
-      {"id": "arms-folded-soft", "pt": "Braços cruzados com leveza", "en": "standing with arms loosely folded, shoulders relaxed and head slightly tilted"},
-      {"id": "adjust-cuff", "pt": "Ajustando o punho da manga", "en": "standing with one hand adjusting the other sleeve cuff, chin slightly lowered"},
-      {"id": "one-hand-pocket", "pt": "Uma mão no bolso", "en": "standing with one hand in a pocket and the other resting naturally beside her, weight on one foot"},
-      {"id": "small-curtsy", "pt": "Reverência discreta", "en": "standing with one foot placed slightly behind the other, making a graceful small greeting with one hand"},
-      {"id": "step-forward", "pt": "Passo de passarela", "en": "taking a composed step forward with natural arm movement and upright posture"},
-      {"id": "chin-poised", "pt": "Queixo erguido com elegância", "en": "standing upright with chin gently raised and fingers loosely interlaced in front"},
-      {"id": "hands-clutch", "pt": "Bolsa de mão à frente", "en": "standing in three-quarter view, holding a small evening clutch loosely in both hands"}
-    ] },
-
-    "mascotPose": { "label": "Variação da pose", "name": "pose", "group": "Pose", "default": "stand",
+        {
+          "id": "behind",
+          "pt": "Mãos para trás",
+          "en": "standing relaxed with her weight on one leg, both hands loosely clasped behind her back, head tilted slightly"
+        },
+        {
+          "id": "front",
+          "pt": "Mãos juntas na frente",
+          "en": "standing relaxed, both hands lightly holding each other in front of her, shoulders soft"
+        },
+        {
+          "id": "sleeves",
+          "pt": "Mãos escondidas nas mangas",
+          "en": "standing relaxed, both hands hidden inside her long sleeves and held close under her chin"
+        },
+        {
+          "id": "breeze",
+          "pt": "Cabelo ao vento",
+          "en": "standing relaxed in a gentle breeze, her hair[cat: and tail] drifting to one side, one hand tucking a strand of hair behind her ear"
+        },
+        {
+          "id": "tiptoe",
+          "pt": "Na ponta dos pés, esperando",
+          "en": "standing on tiptoe with her hands clasped behind her back, as if waiting for someone"
+        },
+        {
+          "id": "bag",
+          "pt": "Segurando a alça da bolsa",
+          "en": "standing relaxed, one hand holding the strap of a small shoulder bag, the other hanging loosely at her side"
+        },
+        {
+          "id": "pockets",
+          "pt": "Mãos nos bolsos",
+          "en": "standing relaxed with both hands tucked into her pockets, head tilted to one side"
+        },
+        {
+          "id": "smallwave",
+          "pt": "Aceno tímido",
+          "en": "standing relaxed, giving a small, shy wave with one hand at shoulder height, the other hand at her side"
+        },
+        {
+          "id": "fidget",
+          "pt": "Mexendo na ponta do cabelo",
+          "en": "standing relaxed, twirling the end of a lock of hair around one finger, looking a little shy"
+        },
+        {
+          "id": "neutral",
+          "pt": "De frente, braços soltos (referência)",
+          "en": "standing upright and facing the viewer, arms relaxed at her sides, weight evenly on both feet[cat:, tail resting calmly behind her]"
+        },
+        {
+          "id": "editorial-stance",
+          "pt": "Postura de editorial",
+          "en": "standing in a poised three-quarter stance, one foot slightly ahead, shoulders relaxed and chin level"
+        },
+        {
+          "id": "hand-waist",
+          "pt": "Mão na cintura",
+          "en": "standing with one hand lightly resting at her waist and the other arm relaxed, looking poised and confident"
+        },
+        {
+          "id": "crossed-ankles",
+          "pt": "Tornozelos cruzados",
+          "en": "standing with her ankles lightly crossed, hands relaxed, upper body gently turned toward the viewer"
+        },
+        {
+          "id": "coat-lapel",
+          "pt": "Ajustando a lapela",
+          "en": "standing with one hand gently adjusting the lapel of her jacket, the other arm relaxed at her side"
+        },
+        {
+          "id": "hair-sweep",
+          "pt": "Jogando o cabelo para trás",
+          "en": "standing with one hand brushing her hair back behind her shoulder, her head turned slightly"
+        },
+        {
+          "id": "side-profile",
+          "pt": "Perfil elegante",
+          "en": "standing in a relaxed side profile, one arm bent loosely and her face turned slightly toward the viewer"
+        },
+        {
+          "id": "look-back-soft",
+          "pt": "Virada suave por cima do ombro",
+          "en": "standing with her back angled away, turning her head to meet the viewer with relaxed shoulders"
+        },
+        {
+          "id": "wall-lean",
+          "pt": "Apoiada de leve na parede",
+          "en": "standing with one shoulder lightly resting against a wall, one knee relaxed and hands at ease"
+        },
+        {
+          "id": "window-rest",
+          "pt": "Mão no batente da janela",
+          "en": "standing beside a window with one hand resting on the frame, looking thoughtfully to the side"
+        },
+        {
+          "id": "arms-folded-soft",
+          "pt": "Braços cruzados com leveza",
+          "en": "standing with arms loosely folded, shoulders relaxed and head slightly tilted"
+        },
+        {
+          "id": "adjust-cuff",
+          "pt": "Ajustando o punho da manga",
+          "en": "standing with one hand adjusting the other sleeve cuff, chin slightly lowered"
+        },
+        {
+          "id": "one-hand-pocket",
+          "pt": "Uma mão no bolso",
+          "en": "standing with one hand in a pocket and the other resting naturally beside her, weight on one foot"
+        },
+        {
+          "id": "small-curtsy",
+          "pt": "Reverência discreta",
+          "en": "standing with one foot placed slightly behind the other, making a graceful small greeting with one hand"
+        },
+        {
+          "id": "step-forward",
+          "pt": "Passo de passarela",
+          "en": "taking a composed step forward with natural arm movement and upright posture"
+        },
+        {
+          "id": "chin-poised",
+          "pt": "Queixo erguido com elegância",
+          "en": "standing upright with chin gently raised and fingers loosely interlaced in front"
+        },
+        {
+          "id": "hands-clutch",
+          "pt": "Bolsa de mão à frente",
+          "en": "standing in three-quarter view, holding a small evening clutch loosely in both hands"
+        },
+        {
+          "id": "exp2-hip-shift",
+          "pt": "Peso sobre uma perna",
+          "en": "standing in a natural contrapposto with her weight on one leg and the other knee relaxed"
+        },
+        {
+          "id": "exp2-hand-hip-angle",
+          "pt": "Mão no quadril, corpo em diagonal",
+          "en": "standing at a three-quarter angle with one hand resting lightly on her hip and the other arm relaxed"
+        },
+        {
+          "id": "exp2-arms-hair",
+          "pt": "Mãos ajeitando o cabelo",
+          "en": "standing with both hands briefly raised to gather her hair behind her head, shoulders relaxed and posture natural"
+        },
+        {
+          "id": "exp2-shoulder-turn",
+          "pt": "Giro de ombros",
+          "en": "turning her shoulders gently toward the viewer while her feet remain in a relaxed three-quarter stance"
+        },
+        {
+          "id": "exp2-pool-rail",
+          "pt": "Apoiada na borda da piscina",
+          "en": "standing beside a swimming pool with one hand resting on a dry railing, upper body turned slightly toward the viewer"
+        },
+        {
+          "id": "exp2-lounge-seated",
+          "pt": "Sentada na espreguiçadeira",
+          "en": "sitting upright on a lounge chair with one knee gently bent and her hands resting naturally beside her"
+        },
+        {
+          "id": "exp2-towel-shoulder",
+          "pt": "Toalha sobre um ombro",
+          "en": "standing naturally with a folded beach towel draped over one shoulder and one hand lightly holding its edge"
+        },
+        {
+          "id": "exp2-shore-step",
+          "pt": "Caminhada na beira d’água",
+          "en": "taking a relaxed step along the shoreline with natural arm movement and her head turned slightly toward the camera"
+        },
+        {
+          "id": "exp2-crossed-seat",
+          "pt": "Sentada com pernas cruzadas",
+          "en": "sitting comfortably on a chair with legs loosely crossed at the knees and one hand resting on her lap"
+        },
+        {
+          "id": "exp2-reclined-chaise",
+          "pt": "Reclinada na chaise",
+          "en": "resting in a relaxed reclining position on a chaise lounge with her upper body supported by the backrest and hands resting naturally"
+        }
+      ]
+    },
+    "mascotPose": {
+      "label": "Variação da pose",
+      "name": "pose",
+      "group": "Pose",
+      "default": "stand",
       "options": [
-      {"id": "stand", "pt": "Em pé na barra de tarefas", "en": "standing on the bottom edge of the image as if it were the floor, relaxed, hands clasped behind her back"},
-      {"id": "wave", "pt": "Acenando", "en": "standing on the bottom edge of the image, waving at the viewer with one hand raised"},
-      {"id": "sitedge", "pt": "Sentada na beirada, pernas balançando", "en": "sitting on the bottom edge of the image as if it were a ledge, legs dangling over it, hands resting on the edge beside her"},
-      {"id": "knees", "pt": "Sentada abraçando os joelhos", "en": "sitting on the bottom edge of the image hugging her knees[cat:, tail wrapped around her feet]"},
-      {"id": "lying", "pt": "Deitada lendo", "en": "lying on her stomach along the bottom edge of the image, chin propped on her hands over an open book, feet kicking lazily in the air behind her"},
-      {"id": "sleep", "pt": "Dormindo enrolada", "en": "curled up asleep on the bottom edge of the image like a cat, head resting on her folded arms[cat:, tail wrapped around her]"},
-      {"id": "laptop", "pt": "No notebook", "en": "sitting cross-legged on the bottom edge of the image with a small laptop on her lap, typing and glancing at the viewer"},
-      {"id": "hang", "pt": "Pendurada na borda de cima", "en": "hanging by both hands from the top edge of the image, feet dangling, looking down at the viewer with a playful grin"}
-    ] },
-
-    "format": { "label": "Formato", "name": "image format", "group": "Imagem", "default": "portrait",
+        {
+          "id": "stand",
+          "pt": "Em pé na barra de tarefas",
+          "en": "standing on the bottom edge of the image as if it were the floor, relaxed, hands clasped behind her back"
+        },
+        {
+          "id": "wave",
+          "pt": "Acenando",
+          "en": "standing on the bottom edge of the image, waving at the viewer with one hand raised"
+        },
+        {
+          "id": "sitedge",
+          "pt": "Sentada na beirada, pernas balançando",
+          "en": "sitting on the bottom edge of the image as if it were a ledge, legs dangling over it, hands resting on the edge beside her"
+        },
+        {
+          "id": "knees",
+          "pt": "Sentada abraçando os joelhos",
+          "en": "sitting on the bottom edge of the image hugging her knees[cat:, tail wrapped around her feet]"
+        },
+        {
+          "id": "lying",
+          "pt": "Deitada lendo",
+          "en": "lying on her stomach along the bottom edge of the image, chin propped on her hands over an open book, feet kicking lazily in the air behind her"
+        },
+        {
+          "id": "sleep",
+          "pt": "Dormindo enrolada",
+          "en": "curled up asleep on the bottom edge of the image like a cat, head resting on her folded arms[cat:, tail wrapped around her]"
+        },
+        {
+          "id": "laptop",
+          "pt": "No notebook",
+          "en": "sitting cross-legged on the bottom edge of the image with a small laptop on her lap, typing and glancing at the viewer"
+        },
+        {
+          "id": "hang",
+          "pt": "Pendurada na borda de cima",
+          "en": "hanging by both hands from the top edge of the image, feet dangling, looking down at the viewer with a playful grin"
+        }
+      ]
+    },
+    "format": {
+      "label": "Formato",
+      "name": "image format",
+      "group": "Imagem",
+      "default": "portrait",
       "options": [
-      {"id": "portrait", "pt": "Retrato 2:3 (só a personagem)", "en": "Create a vertical anime illustration, 1024x1536."},
-      {"id": "mascot", "pt": "Mascote de desktop (corpo inteiro)", "en": "Create a vertical anime illustration, 1024x1536, of a desktop mascot: the whole character is in frame from head to toe with nothing cut off, so she can sit on top of a desktop wallpaper."},
-      {"id": "landscape", "pt": "Paisagem 3:2 (wallpaper)", "en": "Create a horizontal anime illustration, 1536x1024, composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."},
-      {"id": "square", "pt": "Quadrado 1:1 (avatar)", "en": "Create a square anime illustration, 1024x1024."},
-      {"id": "wide", "pt": "Wallpaper ultrawide 2560×1080", "en": "Create a horizontal anime illustration, 2560x1080 (21:9 ultrawide), composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."},
-      {"id": "fhd", "pt": "Wallpaper Full HD 1920×1080", "en": "Create a horizontal anime illustration, 1920x1080 (16:9), composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."},
-      {"id": "vertical", "pt": "Wallpaper vertical 1080×1920", "en": "Create a vertical anime illustration, 1080x1920 (9:16), composed as a wallpaper for a vertical monitor: the character is the main subject in the lower two-thirds of the frame and the top stays calm and simple."}
-    ] },
-
-    "background": { "label": "Fundo", "name": "background", "group": "Imagem", "default": "transparent",
+        {
+          "id": "portrait",
+          "pt": "Retrato 2:3 (só a personagem)",
+          "en": "Create a vertical anime illustration, 1024x1536."
+        },
+        {
+          "id": "mascot",
+          "pt": "Mascote de desktop (corpo inteiro)",
+          "en": "Create a vertical anime illustration, 1024x1536, of a desktop mascot: the whole character is in frame from head to toe with nothing cut off, so she can sit on top of a desktop wallpaper."
+        },
+        {
+          "id": "landscape",
+          "pt": "Paisagem 3:2 (wallpaper)",
+          "en": "Create a horizontal anime illustration, 1536x1024, composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."
+        },
+        {
+          "id": "square",
+          "pt": "Quadrado 1:1 (avatar)",
+          "en": "Create a square anime illustration, 1024x1024."
+        },
+        {
+          "id": "wide",
+          "pt": "Wallpaper ultrawide 2560×1080",
+          "en": "Create a horizontal anime illustration, 2560x1080 (21:9 ultrawide), composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."
+        },
+        {
+          "id": "fhd",
+          "pt": "Wallpaper Full HD 1920×1080",
+          "en": "Create a horizontal anime illustration, 1920x1080 (16:9), composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."
+        },
+        {
+          "id": "vertical",
+          "pt": "Wallpaper vertical 1080×1920",
+          "en": "Create a vertical anime illustration, 1080x1920 (9:16), composed as a wallpaper for a vertical monitor: the character is the main subject in the lower two-thirds of the frame and the top stays calm and simple."
+        }
+      ]
+    },
+    "background": {
+      "label": "Fundo",
+      "name": "background",
+      "group": "Imagem",
+      "default": "transparent",
       "options": [
-      {"id": "transparent", "group": "Liso", "pt": "Transparente (PNG)", "en": "Fully transparent background (PNG), no floor shadow."},
-      {"id": "white", "group": "Liso", "pt": "Branco liso (fácil de recortar)", "en": "Plain solid white background, no shadow, no other elements."},
-      {"id": "tint", "group": "Liso", "pt": "Cor suave lisa (tom da cor de destaque)", "en": "Plain soft background in a very light tint of {{accentColor}}, no other elements."},
-      {"id": "bedroom", "group": "Em casa", "pt": "Quarto aconchegante", "en": "Background: a cozy bedroom with fairy lights and plush pillows, {{focus.bg}}."},
-      {"id": "livingroom", "group": "Em casa", "pt": "Sala com sofá e manta", "en": "Background: a cozy living room with a soft sofa, a knitted throw and warm lamp light, {{focus.bg}}."},
-      {"id": "kitchen", "group": "Em casa", "pt": "Cozinha ensolarada", "en": "Background: a sunny kitchen with potted herbs on the windowsill and a kettle on the stove, {{focus.bg}}."},
-      {"id": "studydesk", "group": "Em casa", "pt": "Escrivaninha à noite", "en": "Background: a tidy desk by a window at night with a warm desk lamp, a stack of books and a mug, {{focus.bg}}."},
-      {"id": "balcony", "group": "Em casa", "pt": "Varanda cheia de plantas", "en": "Background: a small balcony full of potted plants overlooking a quiet town, {{focus.bg}}."},
-      {"id": "window", "group": "Em casa", "pt": "Janela com chuva", "en": "Background: a wide window with rain streaks on the glass and a grey-blue city behind it, {{focus.bg}}."},
-      {"id": "cafe", "group": "Cidade", "pt": "Café com janela chuvosa", "en": "Background: a quiet café by a rainy window, warm lamps inside, {{focus.bg}}."},
-      {"id": "library", "group": "Cidade", "pt": "Biblioteca", "en": "Background: a warm library with tall wooden bookshelves, {{focus.bg}}."},
-      {"id": "bookstore", "group": "Cidade", "pt": "Livraria antiga", "en": "Background: an old bookstore with crowded wooden shelves and warm hanging lamps, {{focus.bg}}."},
-      {"id": "greenhouse", "group": "Cidade", "pt": "Estufa de plantas", "en": "Background: a glass greenhouse full of green plants and hanging flower baskets, {{focus.bg}}."},
-      {"id": "aquarium", "group": "Cidade", "pt": "Aquário", "en": "Background: an aquarium tunnel in soft blue light with fish drifting overhead, {{focus.bg}}."},
-      {"id": "train", "group": "Cidade", "pt": "Vagão de trem", "en": "Background: a quiet train car with sunlight through the windows and the countryside passing by, {{focus.bg}}."},
-      {"id": "konbini", "group": "Cidade", "pt": "Loja de conveniência à noite", "en": "Background: a convenience store at night with bright tidy shelves and a glowing sign outside, {{focus.bg}}."},
-      {"id": "snow", "group": "Cidade", "pt": "Rua com neve à noite", "en": "Background: a snowy street at night with warm shop lights and gently falling snow, {{focus.bg}}."},
-      {"id": "rooftop", "group": "Cidade", "pt": "Telhado ao pôr do sol", "en": "Background: a rooftop at sunset with a distant city skyline, {{focus.bg}}."},
-      {"id": "festival", "group": "Cidade", "pt": "Festival de verão", "en": "Background: a summer festival at dusk with glowing paper lanterns and food stalls, {{focus.bg}}."},
-      {"id": "christmas", "group": "Cidade", "pt": "Feirinha de Natal", "en": "Background: a winter Christmas market with twinkling lights and small wooden stalls, {{focus.bg}}."},
-      {"id": "sakura", "group": "Natureza", "pt": "Parque de cerejeiras", "en": "Background: a park with cherry blossom trees and drifting petals, {{focus.bg}}."},
-      {"id": "autumn", "group": "Natureza", "pt": "Parque no outono", "en": "Background: a park in autumn with golden and red leaves drifting down, {{focus.bg}}."},
-      {"id": "forest", "group": "Natureza", "pt": "Floresta com raios de sol", "en": "Background: a green forest with soft sunbeams filtering through the leaves, {{focus.bg}}."},
-      {"id": "meadow", "group": "Natureza", "pt": "Campo de flores", "en": "Background: a meadow full of small wildflowers under a soft blue sky, {{focus.bg}}."},
-      {"id": "lake", "group": "Natureza", "pt": "Lago com píer", "en": "Background: a quiet lake with a wooden pier and misty mountains in the distance, {{focus.bg}}."},
-      {"id": "beach", "group": "Natureza", "pt": "Praia ao entardecer", "en": "Background: a calm beach at sunset with gentle waves and soft pink clouds, {{focus.bg}}."},
-      {"id": "starryhill", "group": "Natureza", "pt": "Colina sob as estrelas", "en": "Background: a grassy hill under a clear night sky full of stars, {{focus.bg}}."},
-      {"id": "classroom", "group": "Escola", "pt": "Sala de aula à tarde", "en": "Background: a Japanese school classroom in the afternoon, warm sunlight through tall windows and rows of wooden desks, {{focus.bg}}."},
-      {"id": "hallway", "group": "Escola", "pt": "Corredor da escola", "en": "Background: a bright school hallway with tall windows and shoe lockers, {{focus.bg}}."},
-      {"id": "schoolroof", "group": "Escola", "pt": "Terraço da escola", "en": "Background: a school rooftop with a tall green wire fence and a clear blue sky with soft clouds, {{focus.bg}}."},
-      {"id": "schoolgate", "group": "Escola", "pt": "Portão da escola com cerejeiras", "en": "Background: a school gate lined with blooming cherry trees in spring, petals drifting, {{focus.bg}}."},
-      {"id": "clubroom", "group": "Escola", "pt": "Sala do clube", "en": "Background: a cluttered after-school club room with a kettle, board games and posters on the walls, {{focus.bg}}."},
-      {"id": "studio-noir", "group": "Editorial", "pt": "Estúdio noir", "en": "Background: a fashion photography studio with a charcoal seamless backdrop and a narrow softbox glow, {{focus.bg}}."},
-      {"id": "studio-velvet", "group": "Editorial", "pt": "Veludo e luz suave", "en": "Background: an editorial studio with deep burgundy velvet curtains and diffused warm light, {{focus.bg}}."},
-      {"id": "studio-silk", "group": "Editorial", "pt": "Cortinas acetinadas", "en": "Background: an elegant studio with softly draped ivory satin curtains and a pale stone floor, {{focus.bg}}."},
-      {"id": "studio-arch", "group": "Editorial", "pt": "Arco minimalista", "en": "Background: a minimalist editorial set with a tall plaster arch and warm indirect lighting, {{focus.bg}}."},
-      {"id": "studio-amber", "group": "Editorial", "pt": "Estúdio âmbar", "en": "Background: a warm amber editorial studio with amber glass panels and a gentle rim light, {{focus.bg}}."},
-      {"id": "studio-rose", "group": "Editorial", "pt": "Estúdio rosa antigo", "en": "Background: a fashion portrait set with dusty rose fabric panels and softly graduated shadows, {{focus.bg}}."},
-      {"id": "studio-cobalt", "group": "Editorial", "pt": "Estúdio azul profundo", "en": "Background: a rich cobalt-blue photographic backdrop with a soft luminous edge, {{focus.bg}}."},
-      {"id": "studio-spot", "group": "Editorial", "pt": "Palco com holofote", "en": "Background: a dark empty theater stage with one soft spotlight and faint golden dust in the air, {{focus.bg}}."},
-      {"id": "studio-perfume", "group": "Editorial", "pt": "Editorial de perfume", "en": "Background: an upscale perfume editorial set with sculptural glass bottles and soft reflections, {{focus.bg}}."},
-      {"id": "studio-marble", "group": "Editorial", "pt": "Mármore e dourado", "en": "Background: a pale marble fashion set with restrained brass accents and indirect light, {{focus.bg}}."},
-      {"id": "studio-shadow", "group": "Editorial", "pt": "Sombras geométricas", "en": "Background: a neutral studio wall with sculptural geometric window shadows, {{focus.bg}}."},
-      {"id": "studio-bokeh", "group": "Editorial", "pt": "Retrato com bokeh", "en": "Background: an abstract portrait background with warm out-of-focus lights and a muted dark backdrop, {{focus.bg}}."},
-      {"id": "evening-lounge", "group": "Noite e romance", "pt": "Lounge à meia-luz", "en": "Background: an elegant evening lounge with deep green velvet seating and warm shaded lamps, {{focus.bg}}."},
-      {"id": "candle-dinner", "group": "Noite e romance", "pt": "Jantar à luz de velas", "en": "Background: an intimate restaurant table set with flowers and softly glowing candles, {{focus.bg}}."},
-      {"id": "jazz-lobby", "group": "Noite e romance", "pt": "Salão de jazz", "en": "Background: an art deco jazz venue with an empty stage and warm copper lamps, {{focus.bg}}."},
-      {"id": "hotel-atrium", "group": "Noite e romance", "pt": "Átrio de hotel clássico", "en": "Background: a refined hotel atrium with tall arches and golden pendant lights, {{focus.bg}}."},
-      {"id": "opera-foyer", "group": "Noite e romance", "pt": "Foyer da ópera", "en": "Background: an ornate opera house foyer with a curved staircase and delicate chandeliers, {{focus.bg}}."},
-      {"id": "city-window-night", "group": "Noite e romance", "pt": "Janelão com vista noturna", "en": "Background: a floor-to-ceiling window overlooking a city at night with distant lights, {{focus.bg}}."},
-      {"id": "city-neon-rain", "group": "Noite e romance", "pt": "Cidade neon na chuva", "en": "Background: a quiet evening city street with reflections from muted pink and blue neon lights, {{focus.bg}}."},
-      {"id": "terrace-candles", "group": "Noite e romance", "pt": "Terraço com velas", "en": "Background: a quiet rooftop terrace with small lanterns and a softly lit skyline, {{focus.bg}}."},
-      {"id": "moon-balcony", "group": "Noite e romance", "pt": "Sacada ao luar", "en": "Background: a stone balcony overlooking the moonlit sea with a soft night breeze, {{focus.bg}}."},
-      {"id": "moon-garden", "group": "Noite e romance", "pt": "Jardim iluminado pelo luar", "en": "Background: a formal garden with flowering shrubs and pale moonlight on a stone path, {{focus.bg}}."},
-      {"id": "night-conservatory", "group": "Noite e romance", "pt": "Estufa à noite", "en": "Background: a glass conservatory lit by tiny warm lamps among dark green foliage, {{focus.bg}}."},
-      {"id": "rain-arcade", "group": "Noite e romance", "pt": "Galeria coberta na chuva", "en": "Background: an elegant covered shopping arcade at night with reflections on polished stone, {{focus.bg}}."},
-      {"id": "grand-stair", "group": "Elegância e natureza", "pt": "Escadaria clássica", "en": "Background: a grand marble staircase with a sculpted balustrade and soft daylight, {{focus.bg}}."},
-      {"id": "gallery-evening", "group": "Elegância e natureza", "pt": "Galeria de arte à noite", "en": "Background: a quiet modern art gallery with minimalist sculptures and warm indirect lighting, {{focus.bg}}."},
-      {"id": "museum-arch", "group": "Elegância e natureza", "pt": "Pátio com arcadas", "en": "Background: a historic courtyard with pale stone arches and gentle afternoon shadows, {{focus.bg}}."},
-      {"id": "rose-garden", "group": "Elegância e natureza", "pt": "Jardim de rosas", "en": "Background: a landscaped rose garden with a white stone path and soft golden-hour light, {{focus.bg}}."},
-      {"id": "coastal-terrace", "group": "Elegância e natureza", "pt": "Terraço mediterrâneo", "en": "Background: a Mediterranean terrace with white stone walls and a distant blue sea, {{focus.bg}}."},
-      {"id": "golden-vineyard", "group": "Elegância e natureza", "pt": "Vinhedo ao entardecer", "en": "Background: a quiet vineyard with long rows of vines in golden evening light, {{focus.bg}}."},
-      {"id": "silk-window", "group": "Elegância e natureza", "pt": "Janela com cortina leve", "en": "Background: a sunlit sitting room with flowing sheer curtains and a warm wooden floor, {{focus.bg}}."},
-      {"id": "lake-dusk", "group": "Elegância e natureza", "pt": "Margem do lago ao crepúsculo", "en": "Background: a lakeside terrace with lanterns and soft purple twilight reflected in the water, {{focus.bg}}."},
-      {"id": "desert-gold", "group": "Elegância e natureza", "pt": "Dunas douradas", "en": "Background: rolling desert dunes at golden hour with warm soft shadows and a clear horizon, {{focus.bg}}."},
-      {"id": "tropical-veranda", "group": "Elegância e natureza", "pt": "Varanda tropical", "en": "Background: a refined tropical veranda with green palms and late-afternoon light, {{focus.bg}}."},
-      {"id": "flower-atelier", "group": "Elegância e natureza", "pt": "Ateliê de flores", "en": "Background: a floral design studio filled with muted roses and delicate botanical arrangements, {{focus.bg}}."},
-      {"id": "evening-harbor", "group": "Elegância e natureza", "pt": "Porto ao anoitecer", "en": "Background: a quiet harbor promenade at blue hour with warm lights reflecting on the water, {{focus.bg}}."}
-    ] },
-
-    "species": { "label": "Espécie", "name": "species", "group": "Personagem", "identity": true, "default": "catgirl",
+        {
+          "id": "transparent",
+          "group": "Liso",
+          "pt": "Transparente (PNG)",
+          "en": "Fully transparent background (PNG), no floor shadow."
+        },
+        {
+          "id": "white",
+          "group": "Liso",
+          "pt": "Branco liso (fácil de recortar)",
+          "en": "Plain solid white background, no shadow, no other elements."
+        },
+        {
+          "id": "tint",
+          "group": "Liso",
+          "pt": "Cor suave lisa (tom da cor de destaque)",
+          "en": "Plain soft background in a very light tint of {{accentColor}}, no other elements."
+        },
+        {
+          "id": "bedroom",
+          "group": "Em casa",
+          "pt": "Quarto aconchegante",
+          "en": "Background: a cozy bedroom with fairy lights and plush pillows, {{focus.bg}}."
+        },
+        {
+          "id": "livingroom",
+          "group": "Em casa",
+          "pt": "Sala com sofá e manta",
+          "en": "Background: a cozy living room with a soft sofa, a knitted throw and warm lamp light, {{focus.bg}}."
+        },
+        {
+          "id": "kitchen",
+          "group": "Em casa",
+          "pt": "Cozinha ensolarada",
+          "en": "Background: a sunny kitchen with potted herbs on the windowsill and a kettle on the stove, {{focus.bg}}."
+        },
+        {
+          "id": "studydesk",
+          "group": "Em casa",
+          "pt": "Escrivaninha à noite",
+          "en": "Background: a tidy desk by a window at night with a warm desk lamp, a stack of books and a mug, {{focus.bg}}."
+        },
+        {
+          "id": "balcony",
+          "group": "Em casa",
+          "pt": "Varanda cheia de plantas",
+          "en": "Background: a small balcony full of potted plants overlooking a quiet town, {{focus.bg}}."
+        },
+        {
+          "id": "window",
+          "group": "Em casa",
+          "pt": "Janela com chuva",
+          "en": "Background: a wide window with rain streaks on the glass and a grey-blue city behind it, {{focus.bg}}."
+        },
+        {
+          "id": "cafe",
+          "group": "Cidade",
+          "pt": "Café com janela chuvosa",
+          "en": "Background: a quiet café by a rainy window, warm lamps inside, {{focus.bg}}."
+        },
+        {
+          "id": "library",
+          "group": "Cidade",
+          "pt": "Biblioteca",
+          "en": "Background: a warm library with tall wooden bookshelves, {{focus.bg}}."
+        },
+        {
+          "id": "bookstore",
+          "group": "Cidade",
+          "pt": "Livraria antiga",
+          "en": "Background: an old bookstore with crowded wooden shelves and warm hanging lamps, {{focus.bg}}."
+        },
+        {
+          "id": "greenhouse",
+          "group": "Cidade",
+          "pt": "Estufa de plantas",
+          "en": "Background: a glass greenhouse full of green plants and hanging flower baskets, {{focus.bg}}."
+        },
+        {
+          "id": "aquarium",
+          "group": "Cidade",
+          "pt": "Aquário",
+          "en": "Background: an aquarium tunnel in soft blue light with fish drifting overhead, {{focus.bg}}."
+        },
+        {
+          "id": "train",
+          "group": "Cidade",
+          "pt": "Vagão de trem",
+          "en": "Background: a quiet train car with sunlight through the windows and the countryside passing by, {{focus.bg}}."
+        },
+        {
+          "id": "konbini",
+          "group": "Cidade",
+          "pt": "Loja de conveniência à noite",
+          "en": "Background: a convenience store at night with bright tidy shelves and a glowing sign outside, {{focus.bg}}."
+        },
+        {
+          "id": "snow",
+          "group": "Cidade",
+          "pt": "Rua com neve à noite",
+          "en": "Background: a snowy street at night with warm shop lights and gently falling snow, {{focus.bg}}."
+        },
+        {
+          "id": "rooftop",
+          "group": "Cidade",
+          "pt": "Telhado ao pôr do sol",
+          "en": "Background: a rooftop at sunset with a distant city skyline, {{focus.bg}}."
+        },
+        {
+          "id": "festival",
+          "group": "Cidade",
+          "pt": "Festival de verão",
+          "en": "Background: a summer festival at dusk with glowing paper lanterns and food stalls, {{focus.bg}}."
+        },
+        {
+          "id": "christmas",
+          "group": "Cidade",
+          "pt": "Feirinha de Natal",
+          "en": "Background: a winter Christmas market with twinkling lights and small wooden stalls, {{focus.bg}}."
+        },
+        {
+          "id": "sakura",
+          "group": "Natureza",
+          "pt": "Parque de cerejeiras",
+          "en": "Background: a park with cherry blossom trees and drifting petals, {{focus.bg}}."
+        },
+        {
+          "id": "autumn",
+          "group": "Natureza",
+          "pt": "Parque no outono",
+          "en": "Background: a park in autumn with golden and red leaves drifting down, {{focus.bg}}."
+        },
+        {
+          "id": "forest",
+          "group": "Natureza",
+          "pt": "Floresta com raios de sol",
+          "en": "Background: a green forest with soft sunbeams filtering through the leaves, {{focus.bg}}."
+        },
+        {
+          "id": "meadow",
+          "group": "Natureza",
+          "pt": "Campo de flores",
+          "en": "Background: a meadow full of small wildflowers under a soft blue sky, {{focus.bg}}."
+        },
+        {
+          "id": "lake",
+          "group": "Natureza",
+          "pt": "Lago com píer",
+          "en": "Background: a quiet lake with a wooden pier and misty mountains in the distance, {{focus.bg}}."
+        },
+        {
+          "id": "beach",
+          "group": "Natureza",
+          "pt": "Praia ao entardecer",
+          "en": "Background: a calm beach at sunset with gentle waves and soft pink clouds, {{focus.bg}}."
+        },
+        {
+          "id": "starryhill",
+          "group": "Natureza",
+          "pt": "Colina sob as estrelas",
+          "en": "Background: a grassy hill under a clear night sky full of stars, {{focus.bg}}."
+        },
+        {
+          "id": "classroom",
+          "group": "Escola",
+          "pt": "Sala de aula à tarde",
+          "en": "Background: a Japanese school classroom in the afternoon, warm sunlight through tall windows and rows of wooden desks, {{focus.bg}}."
+        },
+        {
+          "id": "hallway",
+          "group": "Escola",
+          "pt": "Corredor da escola",
+          "en": "Background: a bright school hallway with tall windows and shoe lockers, {{focus.bg}}."
+        },
+        {
+          "id": "schoolroof",
+          "group": "Escola",
+          "pt": "Terraço da escola",
+          "en": "Background: a school rooftop with a tall green wire fence and a clear blue sky with soft clouds, {{focus.bg}}."
+        },
+        {
+          "id": "schoolgate",
+          "group": "Escola",
+          "pt": "Portão da escola com cerejeiras",
+          "en": "Background: a school gate lined with blooming cherry trees in spring, petals drifting, {{focus.bg}}."
+        },
+        {
+          "id": "clubroom",
+          "group": "Escola",
+          "pt": "Sala do clube",
+          "en": "Background: a cluttered after-school club room with a kettle, board games and posters on the walls, {{focus.bg}}."
+        },
+        {
+          "id": "studio-noir",
+          "group": "Editorial",
+          "pt": "Estúdio noir",
+          "en": "Background: a fashion photography studio with a charcoal seamless backdrop and a narrow softbox glow, {{focus.bg}}."
+        },
+        {
+          "id": "studio-velvet",
+          "group": "Editorial",
+          "pt": "Veludo e luz suave",
+          "en": "Background: an editorial studio with deep burgundy velvet curtains and diffused warm light, {{focus.bg}}."
+        },
+        {
+          "id": "studio-silk",
+          "group": "Editorial",
+          "pt": "Cortinas acetinadas",
+          "en": "Background: an elegant studio with softly draped ivory satin curtains and a pale stone floor, {{focus.bg}}."
+        },
+        {
+          "id": "studio-arch",
+          "group": "Editorial",
+          "pt": "Arco minimalista",
+          "en": "Background: a minimalist editorial set with a tall plaster arch and warm indirect lighting, {{focus.bg}}."
+        },
+        {
+          "id": "studio-amber",
+          "group": "Editorial",
+          "pt": "Estúdio âmbar",
+          "en": "Background: a warm amber editorial studio with amber glass panels and a gentle rim light, {{focus.bg}}."
+        },
+        {
+          "id": "studio-rose",
+          "group": "Editorial",
+          "pt": "Estúdio rosa antigo",
+          "en": "Background: a fashion portrait set with dusty rose fabric panels and softly graduated shadows, {{focus.bg}}."
+        },
+        {
+          "id": "studio-cobalt",
+          "group": "Editorial",
+          "pt": "Estúdio azul profundo",
+          "en": "Background: a rich cobalt-blue photographic backdrop with a soft luminous edge, {{focus.bg}}."
+        },
+        {
+          "id": "studio-spot",
+          "group": "Editorial",
+          "pt": "Palco com holofote",
+          "en": "Background: a dark empty theater stage with one soft spotlight and faint golden dust in the air, {{focus.bg}}."
+        },
+        {
+          "id": "studio-perfume",
+          "group": "Editorial",
+          "pt": "Editorial de perfume",
+          "en": "Background: an upscale perfume editorial set with sculptural glass bottles and soft reflections, {{focus.bg}}."
+        },
+        {
+          "id": "studio-marble",
+          "group": "Editorial",
+          "pt": "Mármore e dourado",
+          "en": "Background: a pale marble fashion set with restrained brass accents and indirect light, {{focus.bg}}."
+        },
+        {
+          "id": "studio-shadow",
+          "group": "Editorial",
+          "pt": "Sombras geométricas",
+          "en": "Background: a neutral studio wall with sculptural geometric window shadows, {{focus.bg}}."
+        },
+        {
+          "id": "studio-bokeh",
+          "group": "Editorial",
+          "pt": "Retrato com bokeh",
+          "en": "Background: an abstract portrait background with warm out-of-focus lights and a muted dark backdrop, {{focus.bg}}."
+        },
+        {
+          "id": "evening-lounge",
+          "group": "Noite e romance",
+          "pt": "Lounge à meia-luz",
+          "en": "Background: an elegant evening lounge with deep green velvet seating and warm shaded lamps, {{focus.bg}}."
+        },
+        {
+          "id": "candle-dinner",
+          "group": "Noite e romance",
+          "pt": "Jantar à luz de velas",
+          "en": "Background: an intimate restaurant table set with flowers and softly glowing candles, {{focus.bg}}."
+        },
+        {
+          "id": "jazz-lobby",
+          "group": "Noite e romance",
+          "pt": "Salão de jazz",
+          "en": "Background: an art deco jazz venue with an empty stage and warm copper lamps, {{focus.bg}}."
+        },
+        {
+          "id": "hotel-atrium",
+          "group": "Noite e romance",
+          "pt": "Átrio de hotel clássico",
+          "en": "Background: a refined hotel atrium with tall arches and golden pendant lights, {{focus.bg}}."
+        },
+        {
+          "id": "opera-foyer",
+          "group": "Noite e romance",
+          "pt": "Foyer da ópera",
+          "en": "Background: an ornate opera house foyer with a curved staircase and delicate chandeliers, {{focus.bg}}."
+        },
+        {
+          "id": "city-window-night",
+          "group": "Noite e romance",
+          "pt": "Janelão com vista noturna",
+          "en": "Background: a floor-to-ceiling window overlooking a city at night with distant lights, {{focus.bg}}."
+        },
+        {
+          "id": "city-neon-rain",
+          "group": "Noite e romance",
+          "pt": "Cidade neon na chuva",
+          "en": "Background: a quiet evening city street with reflections from muted pink and blue neon lights, {{focus.bg}}."
+        },
+        {
+          "id": "terrace-candles",
+          "group": "Noite e romance",
+          "pt": "Terraço com velas",
+          "en": "Background: a quiet rooftop terrace with small lanterns and a softly lit skyline, {{focus.bg}}."
+        },
+        {
+          "id": "moon-balcony",
+          "group": "Noite e romance",
+          "pt": "Sacada ao luar",
+          "en": "Background: a stone balcony overlooking the moonlit sea with a soft night breeze, {{focus.bg}}."
+        },
+        {
+          "id": "moon-garden",
+          "group": "Noite e romance",
+          "pt": "Jardim iluminado pelo luar",
+          "en": "Background: a formal garden with flowering shrubs and pale moonlight on a stone path, {{focus.bg}}."
+        },
+        {
+          "id": "night-conservatory",
+          "group": "Noite e romance",
+          "pt": "Estufa à noite",
+          "en": "Background: a glass conservatory lit by tiny warm lamps among dark green foliage, {{focus.bg}}."
+        },
+        {
+          "id": "rain-arcade",
+          "group": "Noite e romance",
+          "pt": "Galeria coberta na chuva",
+          "en": "Background: an elegant covered shopping arcade at night with reflections on polished stone, {{focus.bg}}."
+        },
+        {
+          "id": "grand-stair",
+          "group": "Elegância e natureza",
+          "pt": "Escadaria clássica",
+          "en": "Background: a grand marble staircase with a sculpted balustrade and soft daylight, {{focus.bg}}."
+        },
+        {
+          "id": "gallery-evening",
+          "group": "Elegância e natureza",
+          "pt": "Galeria de arte à noite",
+          "en": "Background: a quiet modern art gallery with minimalist sculptures and warm indirect lighting, {{focus.bg}}."
+        },
+        {
+          "id": "museum-arch",
+          "group": "Elegância e natureza",
+          "pt": "Pátio com arcadas",
+          "en": "Background: a historic courtyard with pale stone arches and gentle afternoon shadows, {{focus.bg}}."
+        },
+        {
+          "id": "rose-garden",
+          "group": "Elegância e natureza",
+          "pt": "Jardim de rosas",
+          "en": "Background: a landscaped rose garden with a white stone path and soft golden-hour light, {{focus.bg}}."
+        },
+        {
+          "id": "coastal-terrace",
+          "group": "Elegância e natureza",
+          "pt": "Terraço mediterrâneo",
+          "en": "Background: a Mediterranean terrace with white stone walls and a distant blue sea, {{focus.bg}}."
+        },
+        {
+          "id": "golden-vineyard",
+          "group": "Elegância e natureza",
+          "pt": "Vinhedo ao entardecer",
+          "en": "Background: a quiet vineyard with long rows of vines in golden evening light, {{focus.bg}}."
+        },
+        {
+          "id": "silk-window",
+          "group": "Elegância e natureza",
+          "pt": "Janela com cortina leve",
+          "en": "Background: a sunlit sitting room with flowing sheer curtains and a warm wooden floor, {{focus.bg}}."
+        },
+        {
+          "id": "lake-dusk",
+          "group": "Elegância e natureza",
+          "pt": "Margem do lago ao crepúsculo",
+          "en": "Background: a lakeside terrace with lanterns and soft purple twilight reflected in the water, {{focus.bg}}."
+        },
+        {
+          "id": "desert-gold",
+          "group": "Elegância e natureza",
+          "pt": "Dunas douradas",
+          "en": "Background: rolling desert dunes at golden hour with warm soft shadows and a clear horizon, {{focus.bg}}."
+        },
+        {
+          "id": "tropical-veranda",
+          "group": "Elegância e natureza",
+          "pt": "Varanda tropical",
+          "en": "Background: a refined tropical veranda with green palms and late-afternoon light, {{focus.bg}}."
+        },
+        {
+          "id": "flower-atelier",
+          "group": "Elegância e natureza",
+          "pt": "Ateliê de flores",
+          "en": "Background: a floral design studio filled with muted roses and delicate botanical arrangements, {{focus.bg}}."
+        },
+        {
+          "id": "evening-harbor",
+          "group": "Elegância e natureza",
+          "pt": "Porto ao anoitecer",
+          "en": "Background: a quiet harbor promenade at blue hour with warm lights reflecting on the water, {{focus.bg}}."
+        },
+        {
+          "id": "exp2-beach-white",
+          "pt": "Praia de areia branca",
+          "en": "Background: a wide white-sand beach with turquoise water and a clean open horizon, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-rock",
+          "pt": "Enseada entre rochas",
+          "en": "Background: a sheltered sandy beach between sculpted coastal rocks, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-black",
+          "pt": "Praia de areia vulcânica",
+          "en": "Background: a black volcanic sand beach with contrasting pale surf and distant cliffs, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-cove",
+          "pt": "Enseada reservada",
+          "en": "Background: a small secluded coastal cove with clear shallow water and smooth rock walls, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-dunes",
+          "pt": "Dunas à beira-mar",
+          "en": "Background: coastal sand dunes with sparse dune grass and the sea visible beyond, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-boardwalk",
+          "pt": "Passarela de madeira na praia",
+          "en": "Background: a weathered wooden boardwalk crossing the dunes toward an open beach, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-pier",
+          "pt": "Píer sobre o mar",
+          "en": "Background: a wooden pier extending over calm coastal water with a distant shoreline, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-tidepools",
+          "pt": "Piscinas naturais",
+          "en": "Background: shallow coastal tide pools enclosed by smooth natural rock ledges, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-palm",
+          "pt": "Praia com coqueiros",
+          "en": "Background: a tropical beach bordered by tall palms and a narrow line of pale sand, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-lagoon",
+          "pt": "Lagoa costeira",
+          "en": "Background: a clear coastal lagoon with a pale sandy shore and distant green hills, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-club",
+          "pt": "Beach club",
+          "en": "Background: an elegant beach club with a wooden deck and neatly arranged lounge areas facing the sea, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-beach-cabana",
+          "pt": "Cabana de praia",
+          "en": "Background: a shaded beach cabana with linen drapes and a low wooden platform facing the water, {{focus.bg}}. {{sceneLighting}} {{coastalWeather}} {{beachProps}}",
+          "group": "Praia e litoral"
+        },
+        {
+          "id": "exp2-pool-infinity",
+          "pt": "Piscina de borda infinita",
+          "en": "Background: an infinity pool overlooking the ocean with a pale stone terrace, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Piscina e resort"
+        },
+        {
+          "id": "exp2-pool-villa",
+          "pt": "Piscina de vila tropical",
+          "en": "Background: a private villa pool framed by palms and smooth white walls, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Piscina e resort"
+        },
+        {
+          "id": "exp2-pool-rooftop",
+          "pt": "Piscina na cobertura",
+          "en": "Background: a rooftop swimming pool with a distant urban skyline and a neat stone deck, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Piscina e resort"
+        },
+        {
+          "id": "exp2-pool-mosaic",
+          "pt": "Piscina de mosaicos",
+          "en": "Background: a tiled swimming pool with blue mosaic details and a simple arched colonnade, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Piscina e resort"
+        },
+        {
+          "id": "exp2-resort-veranda",
+          "pt": "Varanda de resort",
+          "en": "Background: a resort veranda with woven furniture and open views of coastal gardens, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Piscina e resort"
+        },
+        {
+          "id": "exp2-resort-courtyard",
+          "pt": "Pátio de resort",
+          "en": "Background: a quiet resort courtyard with pale stone paving and sculptural tropical plants, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Piscina e resort"
+        },
+        {
+          "id": "exp2-suite-linen",
+          "pt": "Suíte com linho",
+          "en": "Background: an elegant adult fashion editorial setting with a neatly made linen bed and minimal wooden furnishings, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Glamour e interiores"
+        },
+        {
+          "id": "exp2-suite-balcony",
+          "pt": "Suíte com varanda",
+          "en": "Background: a refined hotel suite opening onto a wide balcony with a distant sea view, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Glamour e interiores"
+        },
+        {
+          "id": "exp2-dressing-mirror",
+          "pt": "Espelho de corpo inteiro",
+          "en": "Background: a dressing room with a full-length mirror and a tidy clothing rack, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Glamour e interiores"
+        },
+        {
+          "id": "exp2-vanity-lights",
+          "pt": "Penteadeira de camarim",
+          "en": "Background: a makeup dressing room with a framed vanity mirror and neatly arranged cosmetics, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Glamour e interiores"
+        },
+        {
+          "id": "exp2-studio-intimate",
+          "pt": "Estúdio de moda íntima",
+          "en": "Background: an adult intimate-apparel fashion studio with a simple upholstered chaise and layered neutral fabric backdrops, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Glamour e interiores"
+        },
+        {
+          "id": "exp2-rooftop-evening",
+          "pt": "Terraço para editorial noturno",
+          "en": "Background: a rooftop terrace with sculptural seating and a broad city skyline, {{focus.bg}}. {{sceneLighting}}",
+          "group": "Glamour e interiores"
+        }
+      ]
+    },
+    "species": {
+      "label": "Espécie",
+      "name": "species",
+      "group": "Personagem",
+      "identity": true,
+      "default": "catgirl",
       "options": [
-      {"id": "catgirl", "pt": "Cat-girl", "traits": "cat", "en": "cat-girl"},
-      {"id": "human", "pt": "Humana", "traits": "", "en": "woman"}
-    ] },
-
-    "theme": { "label": "Estilo", "name": "style", "group": "Personagem", "default": "none",
+        {
+          "id": "catgirl",
+          "pt": "Cat-girl",
+          "traits": "cat",
+          "en": "cat-girl"
+        },
+        {
+          "id": "human",
+          "pt": "Humana",
+          "traits": "",
+          "en": "woman"
+        }
+      ]
+    },
+    "theme": {
+      "label": "Estilo",
+      "name": "style",
+      "group": "Personagem",
+      "default": "none",
       "options": [
-      {"id": "none", "pt": "Nenhum em especial", "en": ""},
-      {"id": "idol", "pt": "Idol", "en": "Her look is a cute pop idol's: polished, sparkly and cheerful, with {{idolProp}}."},
-      {"id": "nerdy", "pt": "Nerd fofa", "en": "Her look is a cute bookish nerd's: tidy, a little shy and endearing, with {{nerdProp}}."},
-      {"id": "streamer", "pt": "Streamer", "en": "Her look is a cozy streamer's: soft, relaxed and a little playful, with {{streamProp}}."},
-      {"id": "gothic", "pt": "Gótica fofa", "en": "Her look is soft gothic: dark colors, lace and little silver details, sweet rather than scary, with {{gothProp}}."},
-      {"id": "magical", "pt": "Garota mágica", "en": "Her look is a magical girl's: bright, hopeful and sparkly, with {{magicProp}}."},
-      {"id": "sporty", "pt": "Esportiva", "en": "Her look is sporty and full of energy, with {{sportProp}}."},
-      {"id": "pastel", "pt": "Pastel (yume kawaii)", "en": "Her look is dreamy pastel yume-kawaii: soft pastel colors, fluffy textures and little stars and clouds, with {{pastelProp}}."}
-    ] },
-
-    "idolProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "mic",
+        {
+          "id": "none",
+          "pt": "Nenhum em especial",
+          "en": ""
+        },
+        {
+          "id": "idol",
+          "pt": "Idol",
+          "en": "Her look is a cute pop idol's: polished, sparkly and cheerful, with {{idolProp}}."
+        },
+        {
+          "id": "nerdy",
+          "pt": "Nerd fofa",
+          "en": "Her look is a cute bookish nerd's: tidy, a little shy and endearing, with {{nerdProp}}."
+        },
+        {
+          "id": "streamer",
+          "pt": "Streamer",
+          "en": "Her look is a cozy streamer's: soft, relaxed and a little playful, with {{streamProp}}."
+        },
+        {
+          "id": "gothic",
+          "pt": "Gótica fofa",
+          "en": "Her look is soft gothic: dark colors, lace and little silver details, sweet rather than scary, with {{gothProp}}."
+        },
+        {
+          "id": "magical",
+          "pt": "Garota mágica",
+          "en": "Her look is a magical girl's: bright, hopeful and sparkly, with {{magicProp}}."
+        },
+        {
+          "id": "sporty",
+          "pt": "Esportiva",
+          "en": "Her look is sporty and full of energy, with {{sportProp}}."
+        },
+        {
+          "id": "pastel",
+          "pt": "Pastel (yume kawaii)",
+          "en": "Her look is dreamy pastel yume-kawaii: soft pastel colors, fluffy textures and little stars and clouds, with {{pastelProp}}."
+        }
+      ]
+    },
+    "idolProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "mic",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "mic", "pt": "Microfone com coração", "en": "a small handheld microphone decorated with a heart"},
-      {"id": "headset", "pt": "Microfone de palco (headset)", "en": "a tiny stage headset microphone"},
-      {"id": "lightstick", "pt": "Lightstick de coração", "en": "a glowing heart-shaped lightstick"},
-      {"id": "sparkle", "pt": "Presilhas de estrela e brilhos", "en": "little star-shaped hair clips and soft sparkles in the air around her"}
-    ] },
-
-    "nerdProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "bigglasses",
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "mic",
+          "pt": "Microfone com coração",
+          "en": "a small handheld microphone decorated with a heart"
+        },
+        {
+          "id": "headset",
+          "pt": "Microfone de palco (headset)",
+          "en": "a tiny stage headset microphone"
+        },
+        {
+          "id": "lightstick",
+          "pt": "Lightstick de coração",
+          "en": "a glowing heart-shaped lightstick"
+        },
+        {
+          "id": "sparkle",
+          "pt": "Presilhas de estrela e brilhos",
+          "en": "little star-shaped hair clips and soft sparkles in the air around her"
+        }
+      ]
+    },
+    "nerdProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "bigglasses",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "bigglasses", "pt": "Óculos redondos grandes", "en": "oversized round glasses slipping slightly down her nose"},
-      {"id": "square", "pt": "Óculos quadrados finos", "en": "thin square glasses"},
-      {"id": "pencil", "pt": "Lápis atrás da orelha", "en": "a pencil tucked behind one ear"}
-    ] },
-
-    "streamProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "headset",
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "bigglasses",
+          "pt": "Óculos redondos grandes",
+          "en": "oversized round glasses slipping slightly down her nose"
+        },
+        {
+          "id": "square",
+          "pt": "Óculos quadrados finos",
+          "en": "thin square glasses"
+        },
+        {
+          "id": "pencil",
+          "pt": "Lápis atrás da orelha",
+          "en": "a pencil tucked behind one ear"
+        }
+      ]
+    },
+    "streamProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "headset",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "headset", "pt": "Headset com orelhinhas", "en": "a cat-ear gaming headset with soft {{accentColor}} glowing lights"},
-      {"id": "rgb", "pt": "Luz RGB no rosto", "en": "soft pink and blue RGB light from her setup glowing on her face"},
-      {"id": "controller", "pt": "Controle na mão", "en": "a game controller held loosely in her hands"}
-    ] },
-
-    "gothProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "batclip",
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "headset",
+          "pt": "Headset com orelhinhas",
+          "en": "a cat-ear gaming headset with soft {{accentColor}} glowing lights"
+        },
+        {
+          "id": "rgb",
+          "pt": "Luz RGB no rosto",
+          "en": "soft pink and blue RGB light from her setup glowing on her face"
+        },
+        {
+          "id": "controller",
+          "pt": "Controle na mão",
+          "en": "a game controller held loosely in her hands"
+        }
+      ]
+    },
+    "gothProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "batclip",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "batclip", "pt": "Presilha de asinha de morcego", "en": "a small bat-wing hairclip"},
-      {"id": "eyeliner", "pt": "Delineado suave", "en": "soft winged eyeliner"},
-      {"id": "parasol", "pt": "Sombrinha de renda", "en": "a small black lace parasol"}
-    ] },
-
-    "magicProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "wand",
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "batclip",
+          "pt": "Presilha de asinha de morcego",
+          "en": "a small bat-wing hairclip"
+        },
+        {
+          "id": "eyeliner",
+          "pt": "Delineado suave",
+          "en": "soft winged eyeliner"
+        },
+        {
+          "id": "parasol",
+          "pt": "Sombrinha de renda",
+          "en": "a small black lace parasol"
+        }
+      ]
+    },
+    "magicProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "wand",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "wand", "pt": "Varinha com coração", "en": "a heart-topped magic wand"},
-      {"id": "brooch", "pt": "Broche de estrela brilhando", "en": "a glowing star brooch at her collar"},
-      {"id": "sparkles", "pt": "Brilhinhos flutuando", "en": "tiny sparkles floating around her"}
-    ] },
-
-    "sportProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "band",
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "wand",
+          "pt": "Varinha com coração",
+          "en": "a heart-topped magic wand"
+        },
+        {
+          "id": "brooch",
+          "pt": "Broche de estrela brilhando",
+          "en": "a glowing star brooch at her collar"
+        },
+        {
+          "id": "sparkles",
+          "pt": "Brilhinhos flutuando",
+          "en": "tiny sparkles floating around her"
+        }
+      ]
+    },
+    "sportProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "band",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "band", "pt": "Faixa na testa", "en": "a soft sweatband on her forehead"},
-      {"id": "towel", "pt": "Toalhinha no pescoço", "en": "a small towel around her neck"},
-      {"id": "bottle", "pt": "Garrafinha na mão", "en": "a water bottle in one hand"}
-    ] },
-
-    "pastelProp": { "label": "Detalhe do estilo", "name": "style detail", "group": "Personagem", "default": "clips",
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "band",
+          "pt": "Faixa na testa",
+          "en": "a soft sweatband on her forehead"
+        },
+        {
+          "id": "towel",
+          "pt": "Toalhinha no pescoço",
+          "en": "a small towel around her neck"
+        },
+        {
+          "id": "bottle",
+          "pt": "Garrafinha na mão",
+          "en": "a water bottle in one hand"
+        }
+      ]
+    },
+    "pastelProp": {
+      "label": "Detalhe do estilo",
+      "name": "style detail",
+      "group": "Personagem",
+      "default": "clips",
       "options": [
-      {"id": "none", "pt": "Nada", "en": ""},
-      {"id": "clips", "pt": "Presilhas de estrela e nuvem", "en": "star and cloud hair clips"},
-      {"id": "wings", "pt": "Asinhas de anjo decorativas", "en": "tiny decorative angel wings on her back"},
-      {"id": "bunny", "pt": "Mochila de coelhinho", "en": "a small plush bunny backpack"}
-    ] },
-
-    "hairColor": { "label": "Cor do cabelo", "name": "hair color", "group": "Personagem", "identity": true, "default": "honey", "picker": true,
+        {
+          "id": "none",
+          "pt": "Nada",
+          "en": ""
+        },
+        {
+          "id": "clips",
+          "pt": "Presilhas de estrela e nuvem",
+          "en": "star and cloud hair clips"
+        },
+        {
+          "id": "wings",
+          "pt": "Asinhas de anjo decorativas",
+          "en": "tiny decorative angel wings on her back"
+        },
+        {
+          "id": "bunny",
+          "pt": "Mochila de coelhinho",
+          "en": "a small plush bunny backpack"
+        }
+      ]
+    },
+    "hairColor": {
+      "label": "Cor do cabelo",
+      "name": "hair color",
+      "group": "Personagem",
+      "identity": true,
+      "default": "honey",
+      "picker": true,
       "options": [
-      {"id": "platinum", "group": "Loiros", "hex": "#EFE6C8", "pt": "Loiro platinado", "en": "platinum blonde"},
-      {"id": "honey", "group": "Loiros", "hex": "#E2B66E", "pt": "Loiro mel", "en": "soft honey blonde"},
-      {"id": "golden", "group": "Loiros", "hex": "#F2C230", "pt": "Loiro dourado", "en": "bright golden blonde"},
-      {"id": "strawberry", "group": "Loiros", "hex": "#E8A88A", "pt": "Loiro morango", "en": "strawberry blonde"},
-      {"id": "black", "group": "Castanhos e pretos", "hex": "#1C1C26", "pt": "Preto", "en": "glossy black"},
-      {"id": "darkbrown", "group": "Castanhos e pretos", "hex": "#4A2F22", "pt": "Castanho escuro", "en": "dark brown"},
-      {"id": "chestnut", "group": "Castanhos e pretos", "hex": "#8A5434", "pt": "Castanho claro", "en": "warm chestnut brown"},
-      {"id": "auburn", "group": "Ruivos", "hex": "#93402B", "pt": "Ruivo acastanhado", "en": "auburn"},
-      {"id": "ginger", "group": "Ruivos", "hex": "#E07A34", "pt": "Ruivo alaranjado", "en": "ginger orange"},
-      {"id": "ash", "group": "Cinzas e brancos", "hex": "#A9A9B0", "pt": "Cinza (ash)", "en": "ash gray"},
-      {"id": "silver", "group": "Cinzas e brancos", "hex": "#D7DAE3", "pt": "Prateado", "en": "silver"},
-      {"id": "white", "group": "Cinzas e brancos", "hex": "#FAFAFF", "pt": "Branco", "en": "snow white"},
-      {"id": "lavender", "group": "Fantasia", "hex": "#CBBEE3", "pt": "Lavanda prateado", "en": "lavender-silver"},
-      {"id": "pink", "group": "Fantasia", "hex": "#F6C1D3", "pt": "Rosa pastel", "en": "pastel pink"},
-      {"id": "rosegold", "group": "Fantasia", "hex": "#E3B1A1", "pt": "Rosa dourado", "en": "rose gold"},
-      {"id": "cherry", "group": "Fantasia", "hex": "#E4577E", "pt": "Rosa cereja", "en": "cherry pink"},
-      {"id": "skyblue", "group": "Fantasia", "hex": "#9CC9EB", "pt": "Azul claro", "en": "light sky blue"},
-      {"id": "navy", "group": "Fantasia", "hex": "#24315E", "pt": "Azul marinho", "en": "deep navy blue"},
-      {"id": "mint", "group": "Fantasia", "hex": "#A8E0C8", "pt": "Verde menta", "en": "mint green"},
-      {"id": "teal", "group": "Fantasia", "hex": "#2F7F86", "pt": "Verde-azulado", "en": "deep teal"},
-      {"id": "twotone", "group": "Misturas", "hex": "#7F7F86", "pt": "Bicolor preto e branco", "en": "two-tone black and white"},
-      {"id": "ombre", "group": "Misturas", "hex": "#8A6A45", "pt": "Ombré castanho para mel", "en": "ombré brown-to-honey-blonde"}
-    ] },
-
-    "hairStyle": { "label": "Penteado", "name": "hairstyle", "group": "Personagem", "identity": true, "default": "twintails",
+        {
+          "id": "platinum",
+          "group": "Loiros",
+          "hex": "#EFE6C8",
+          "pt": "Loiro platinado",
+          "en": "platinum blonde"
+        },
+        {
+          "id": "honey",
+          "group": "Loiros",
+          "hex": "#E2B66E",
+          "pt": "Loiro mel",
+          "en": "soft honey blonde"
+        },
+        {
+          "id": "golden",
+          "group": "Loiros",
+          "hex": "#F2C230",
+          "pt": "Loiro dourado",
+          "en": "bright golden blonde"
+        },
+        {
+          "id": "strawberry",
+          "group": "Loiros",
+          "hex": "#E8A88A",
+          "pt": "Loiro morango",
+          "en": "strawberry blonde"
+        },
+        {
+          "id": "black",
+          "group": "Castanhos e pretos",
+          "hex": "#1C1C26",
+          "pt": "Preto",
+          "en": "glossy black"
+        },
+        {
+          "id": "darkbrown",
+          "group": "Castanhos e pretos",
+          "hex": "#4A2F22",
+          "pt": "Castanho escuro",
+          "en": "dark brown"
+        },
+        {
+          "id": "chestnut",
+          "group": "Castanhos e pretos",
+          "hex": "#8A5434",
+          "pt": "Castanho claro",
+          "en": "warm chestnut brown"
+        },
+        {
+          "id": "auburn",
+          "group": "Ruivos",
+          "hex": "#93402B",
+          "pt": "Ruivo acastanhado",
+          "en": "auburn"
+        },
+        {
+          "id": "ginger",
+          "group": "Ruivos",
+          "hex": "#E07A34",
+          "pt": "Ruivo alaranjado",
+          "en": "ginger orange"
+        },
+        {
+          "id": "ash",
+          "group": "Cinzas e brancos",
+          "hex": "#A9A9B0",
+          "pt": "Cinza (ash)",
+          "en": "ash gray"
+        },
+        {
+          "id": "silver",
+          "group": "Cinzas e brancos",
+          "hex": "#D7DAE3",
+          "pt": "Prateado",
+          "en": "silver"
+        },
+        {
+          "id": "white",
+          "group": "Cinzas e brancos",
+          "hex": "#FAFAFF",
+          "pt": "Branco",
+          "en": "snow white"
+        },
+        {
+          "id": "lavender",
+          "group": "Fantasia",
+          "hex": "#CBBEE3",
+          "pt": "Lavanda prateado",
+          "en": "lavender-silver"
+        },
+        {
+          "id": "pink",
+          "group": "Fantasia",
+          "hex": "#F6C1D3",
+          "pt": "Rosa pastel",
+          "en": "pastel pink"
+        },
+        {
+          "id": "rosegold",
+          "group": "Fantasia",
+          "hex": "#E3B1A1",
+          "pt": "Rosa dourado",
+          "en": "rose gold"
+        },
+        {
+          "id": "cherry",
+          "group": "Fantasia",
+          "hex": "#E4577E",
+          "pt": "Rosa cereja",
+          "en": "cherry pink"
+        },
+        {
+          "id": "skyblue",
+          "group": "Fantasia",
+          "hex": "#9CC9EB",
+          "pt": "Azul claro",
+          "en": "light sky blue"
+        },
+        {
+          "id": "navy",
+          "group": "Fantasia",
+          "hex": "#24315E",
+          "pt": "Azul marinho",
+          "en": "deep navy blue"
+        },
+        {
+          "id": "mint",
+          "group": "Fantasia",
+          "hex": "#A8E0C8",
+          "pt": "Verde menta",
+          "en": "mint green"
+        },
+        {
+          "id": "teal",
+          "group": "Fantasia",
+          "hex": "#2F7F86",
+          "pt": "Verde-azulado",
+          "en": "deep teal"
+        },
+        {
+          "id": "twotone",
+          "group": "Misturas",
+          "hex": "#7F7F86",
+          "pt": "Bicolor preto e branco",
+          "en": "two-tone black and white"
+        },
+        {
+          "id": "ombre",
+          "group": "Misturas",
+          "hex": "#8A6A45",
+          "pt": "Ombré castanho para mel",
+          "en": "ombré brown-to-honey-blonde"
+        }
+      ]
+    },
+    "hairStyle": {
+      "label": "Penteado",
+      "name": "hairstyle",
+      "group": "Personagem",
+      "identity": true,
+      "default": "twintails",
       "options": [
-      {"id": "build", "pt": "Montar por partes", "en": "{{hairShape}}, with {{list:hairTexture,bangs,hairStyling,ahoge,sidelocks,hairDye}}"},
-      {"id": "bob", "group": "Curtos", "pt": "Chanel curto", "en": "a short, soft bob"},
-      {"id": "pixie", "group": "Curtos", "pt": "Pixie com franja fiapada", "en": "a soft pixie cut with wispy bangs"},
-      {"id": "lob", "group": "Curtos", "pt": "Long bob com franja cortina", "en": "a shoulder-length lob with soft curtain bangs"},
-      {"id": "wolf", "group": "Curtos", "pt": "Wolf cut", "en": "a fluffy wolf cut"},
-      {"id": "messy", "group": "Soltos", "pt": "Médio bagunçado", "en": "a messy medium-length style"},
-      {"id": "hush", "group": "Soltos", "pt": "Hush cut médio", "en": "a medium-length, feathery hush cut"},
-      {"id": "straight", "group": "Soltos", "pt": "Longo e liso", "en": "a long, straight style"},
-      {"id": "wavy", "group": "Soltos", "pt": "Muito longo e ondulado", "en": "a very long, wavy style"},
-      {"id": "hime", "group": "Soltos", "pt": "Hime (franja reta)", "en": "a hime cut with straight bangs"},
-      {"id": "twintails", "group": "Presos", "pt": "Maria-chiquinha curta", "en": "short, fluffy twin tails"},
-      {"id": "longtwintails", "group": "Presos", "pt": "Maria-chiquinha longa", "en": "long twin tails"},
-      {"id": "ringlets", "group": "Presos", "pt": "Maria-chiquinha com cachos", "en": "long twin tails falling in soft spiral ringlets"},
-      {"id": "ponytail", "group": "Presos", "pt": "Rabo de cavalo alto", "en": "a high ponytail"},
-      {"id": "sideponytail", "group": "Presos", "pt": "Rabo de cavalo baixo de lado", "en": "a low side ponytail"},
-      {"id": "halfup", "group": "Presos", "pt": "Meio preso com coque", "en": "a half-up style with a small bun"},
-      {"id": "lowbun", "group": "Presos", "pt": "Coque baixo com mechas soltas", "en": "a low bun at the nape of her neck with loose strands framing her face"},
-      {"id": "braids", "group": "Tranças", "pt": "Duas tranças soltas", "en": "two loose braids"},
-      {"id": "fishtail", "group": "Tranças", "pt": "Trança espinha de peixe de lado", "en": "a long fishtail braid draped over one shoulder"},
-      {"id": "crown", "group": "Tranças", "pt": "Coroa de trança com cabelo solto", "en": "long loose hair with a thin braided crown"}
-    ] },
-
-    "hairShape": { "label": "Estilo do cabelo", "name": "hair shape", "group": "Personagem", "identity": true, "default": "straight",
+        {
+          "id": "build",
+          "pt": "Montar por partes",
+          "en": "{{hairShape}}, with {{list:hairTexture,bangs,hairStyling,ahoge,sidelocks,hairDye}}"
+        },
+        {
+          "id": "bob",
+          "group": "Curtos",
+          "pt": "Chanel curto",
+          "en": "a short, soft bob"
+        },
+        {
+          "id": "pixie",
+          "group": "Curtos",
+          "pt": "Pixie com franja fiapada",
+          "en": "a soft pixie cut with wispy bangs"
+        },
+        {
+          "id": "lob",
+          "group": "Curtos",
+          "pt": "Long bob com franja cortina",
+          "en": "a shoulder-length lob with soft curtain bangs"
+        },
+        {
+          "id": "wolf",
+          "group": "Curtos",
+          "pt": "Wolf cut",
+          "en": "a fluffy wolf cut"
+        },
+        {
+          "id": "messy",
+          "group": "Soltos",
+          "pt": "Médio bagunçado",
+          "en": "a messy medium-length style"
+        },
+        {
+          "id": "hush",
+          "group": "Soltos",
+          "pt": "Hush cut médio",
+          "en": "a medium-length, feathery hush cut"
+        },
+        {
+          "id": "straight",
+          "group": "Soltos",
+          "pt": "Longo e liso",
+          "en": "a long, straight style"
+        },
+        {
+          "id": "wavy",
+          "group": "Soltos",
+          "pt": "Muito longo e ondulado",
+          "en": "a very long, wavy style"
+        },
+        {
+          "id": "hime",
+          "group": "Soltos",
+          "pt": "Hime (franja reta)",
+          "en": "a hime cut with straight bangs"
+        },
+        {
+          "id": "twintails",
+          "group": "Presos",
+          "pt": "Maria-chiquinha curta",
+          "en": "short, fluffy twin tails"
+        },
+        {
+          "id": "longtwintails",
+          "group": "Presos",
+          "pt": "Maria-chiquinha longa",
+          "en": "long twin tails"
+        },
+        {
+          "id": "ringlets",
+          "group": "Presos",
+          "pt": "Maria-chiquinha com cachos",
+          "en": "long twin tails falling in soft spiral ringlets"
+        },
+        {
+          "id": "ponytail",
+          "group": "Presos",
+          "pt": "Rabo de cavalo alto",
+          "en": "a high ponytail"
+        },
+        {
+          "id": "sideponytail",
+          "group": "Presos",
+          "pt": "Rabo de cavalo baixo de lado",
+          "en": "a low side ponytail"
+        },
+        {
+          "id": "halfup",
+          "group": "Presos",
+          "pt": "Meio preso com coque",
+          "en": "a half-up style with a small bun"
+        },
+        {
+          "id": "lowbun",
+          "group": "Presos",
+          "pt": "Coque baixo com mechas soltas",
+          "en": "a low bun at the nape of her neck with loose strands framing her face"
+        },
+        {
+          "id": "braids",
+          "group": "Tranças",
+          "pt": "Duas tranças soltas",
+          "en": "two loose braids"
+        },
+        {
+          "id": "fishtail",
+          "group": "Tranças",
+          "pt": "Trança espinha de peixe de lado",
+          "en": "a long fishtail braid draped over one shoulder"
+        },
+        {
+          "id": "crown",
+          "group": "Tranças",
+          "pt": "Coroa de trança com cabelo solto",
+          "en": "long loose hair with a thin braided crown"
+        }
+      ]
+    },
+    "hairShape": {
+      "label": "Estilo do cabelo",
+      "name": "hair shape",
+      "group": "Personagem",
+      "identity": true,
+      "default": "straight",
       "options": [
-      {"id": "straight", "group": "Soltos", "pt": "Solto e liso", "en": "a {{hairLength}}, straight style"},
-      {"id": "wavy", "group": "Soltos", "pt": "Solto e ondulado", "en": "a {{hairLength}}, softly wavy style"},
-      {"id": "curly", "group": "Soltos", "pt": "Cacheado", "en": "a {{hairLength}}, bouncy curly style"},
-      {"id": "coily", "group": "Soltos", "pt": "Crespo cheio de volume", "en": "a {{hairLength}}, full and fluffy coily style"},
-      {"id": "messy", "group": "Soltos", "pt": "Bagunçado de quem acordou", "en": "a {{hairLength}}, messy just-woke-up style"},
-      {"id": "layered", "group": "Cortes", "pt": "Repicado e volumoso", "en": "a {{hairLength}}, airy layered cut with lots of volume"},
-      {"id": "hush", "group": "Cortes", "pt": "Hush cut (camadas leves)", "en": "a {{hairLength}}, feathery hush cut"},
-      {"id": "shag", "group": "Cortes", "pt": "Shag desfiado", "en": "a {{hairLength}}, choppy shag cut"},
-      {"id": "hime", "group": "Cortes", "pt": "Hime (corte reto)", "en": "a {{hairLength}} hime cut"},
-      {"id": "wolf", "group": "Cortes", "pt": "Wolf cut", "en": "a {{hairLength}}, fluffy wolf cut"},
-      {"id": "bob", "group": "Cortes", "pt": "Chanel curto", "en": "a short, soft bob"},
-      {"id": "pixie", "group": "Cortes", "pt": "Pixie", "en": "a soft, tousled pixie cut"},
-      {"id": "twintails", "group": "Presos", "pt": "Maria-chiquinha", "en": "{{hairLength}}, fluffy twin tails"},
-      {"id": "lowtwintails", "group": "Presos", "pt": "Maria-chiquinha baixa", "en": "{{hairLength}} low twin tails resting on her shoulders"},
-      {"id": "ringlets", "group": "Presos", "pt": "Maria-chiquinha com cachos", "en": "{{hairLength}} twin tails falling in soft spiral ringlets"},
-      {"id": "ponytail", "group": "Presos", "pt": "Rabo de cavalo alto", "en": "a {{hairLength}} high ponytail"},
-      {"id": "lowponytail", "group": "Presos", "pt": "Rabo de cavalo baixo", "en": "a {{hairLength}} low ponytail tied at the nape of her neck"},
-      {"id": "sideponytail", "group": "Presos", "pt": "Rabo de cavalo de lado", "en": "a {{hairLength}} side ponytail"},
-      {"id": "buns", "group": "Presos", "pt": "Dois coquinhos", "en": "two small buns, with the rest of her {{hairLength}} hair hanging loose"},
-      {"id": "halfup", "group": "Presos", "pt": "Meio preso com coque", "en": "a {{hairLength}} half-up style with a small bun"},
-      {"id": "highbun", "group": "Presos", "pt": "Coque alto", "en": "a neat high bun made from her {{hairLength}} hair"},
-      {"id": "lowbun", "group": "Presos", "pt": "Coque baixo", "en": "a soft low bun made from her {{hairLength}} hair"},
-      {"id": "braids", "group": "Tranças", "pt": "Duas tranças", "en": "two {{hairLength}} loose braids"},
-      {"id": "sidebraid", "group": "Tranças", "pt": "Uma trança sobre o ombro", "en": "a {{hairLength}} braid draped over one shoulder"},
-      {"id": "fishtail", "group": "Tranças", "pt": "Espinha de peixe", "en": "a {{hairLength}} fishtail braid"},
-      {"id": "crown", "group": "Tranças", "pt": "Coroa de trança", "en": "{{hairLength}} loose hair with a thin braided crown"}
-    ] },
-
-    "hairLength": { "label": "Comprimento do cabelo", "name": "hair length", "group": "Personagem", "identity": true, "default": "long",
+        {
+          "id": "straight",
+          "group": "Soltos",
+          "pt": "Solto e liso",
+          "en": "a {{hairLength}}, straight style"
+        },
+        {
+          "id": "wavy",
+          "group": "Soltos",
+          "pt": "Solto e ondulado",
+          "en": "a {{hairLength}}, softly wavy style"
+        },
+        {
+          "id": "curly",
+          "group": "Soltos",
+          "pt": "Cacheado",
+          "en": "a {{hairLength}}, bouncy curly style"
+        },
+        {
+          "id": "coily",
+          "group": "Soltos",
+          "pt": "Crespo cheio de volume",
+          "en": "a {{hairLength}}, full and fluffy coily style"
+        },
+        {
+          "id": "messy",
+          "group": "Soltos",
+          "pt": "Bagunçado de quem acordou",
+          "en": "a {{hairLength}}, messy just-woke-up style"
+        },
+        {
+          "id": "layered",
+          "group": "Cortes",
+          "pt": "Repicado e volumoso",
+          "en": "a {{hairLength}}, airy layered cut with lots of volume"
+        },
+        {
+          "id": "hush",
+          "group": "Cortes",
+          "pt": "Hush cut (camadas leves)",
+          "en": "a {{hairLength}}, feathery hush cut"
+        },
+        {
+          "id": "shag",
+          "group": "Cortes",
+          "pt": "Shag desfiado",
+          "en": "a {{hairLength}}, choppy shag cut"
+        },
+        {
+          "id": "hime",
+          "group": "Cortes",
+          "pt": "Hime (corte reto)",
+          "en": "a {{hairLength}} hime cut"
+        },
+        {
+          "id": "wolf",
+          "group": "Cortes",
+          "pt": "Wolf cut",
+          "en": "a {{hairLength}}, fluffy wolf cut"
+        },
+        {
+          "id": "bob",
+          "group": "Cortes",
+          "pt": "Chanel curto",
+          "en": "a short, soft bob"
+        },
+        {
+          "id": "pixie",
+          "group": "Cortes",
+          "pt": "Pixie",
+          "en": "a soft, tousled pixie cut"
+        },
+        {
+          "id": "twintails",
+          "group": "Presos",
+          "pt": "Maria-chiquinha",
+          "en": "{{hairLength}}, fluffy twin tails"
+        },
+        {
+          "id": "lowtwintails",
+          "group": "Presos",
+          "pt": "Maria-chiquinha baixa",
+          "en": "{{hairLength}} low twin tails resting on her shoulders"
+        },
+        {
+          "id": "ringlets",
+          "group": "Presos",
+          "pt": "Maria-chiquinha com cachos",
+          "en": "{{hairLength}} twin tails falling in soft spiral ringlets"
+        },
+        {
+          "id": "ponytail",
+          "group": "Presos",
+          "pt": "Rabo de cavalo alto",
+          "en": "a {{hairLength}} high ponytail"
+        },
+        {
+          "id": "lowponytail",
+          "group": "Presos",
+          "pt": "Rabo de cavalo baixo",
+          "en": "a {{hairLength}} low ponytail tied at the nape of her neck"
+        },
+        {
+          "id": "sideponytail",
+          "group": "Presos",
+          "pt": "Rabo de cavalo de lado",
+          "en": "a {{hairLength}} side ponytail"
+        },
+        {
+          "id": "buns",
+          "group": "Presos",
+          "pt": "Dois coquinhos",
+          "en": "two small buns, with the rest of her {{hairLength}} hair hanging loose"
+        },
+        {
+          "id": "halfup",
+          "group": "Presos",
+          "pt": "Meio preso com coque",
+          "en": "a {{hairLength}} half-up style with a small bun"
+        },
+        {
+          "id": "highbun",
+          "group": "Presos",
+          "pt": "Coque alto",
+          "en": "a neat high bun made from her {{hairLength}} hair"
+        },
+        {
+          "id": "lowbun",
+          "group": "Presos",
+          "pt": "Coque baixo",
+          "en": "a soft low bun made from her {{hairLength}} hair"
+        },
+        {
+          "id": "braids",
+          "group": "Tranças",
+          "pt": "Duas tranças",
+          "en": "two {{hairLength}} loose braids"
+        },
+        {
+          "id": "sidebraid",
+          "group": "Tranças",
+          "pt": "Uma trança sobre o ombro",
+          "en": "a {{hairLength}} braid draped over one shoulder"
+        },
+        {
+          "id": "fishtail",
+          "group": "Tranças",
+          "pt": "Espinha de peixe",
+          "en": "a {{hairLength}} fishtail braid"
+        },
+        {
+          "id": "crown",
+          "group": "Tranças",
+          "pt": "Coroa de trança",
+          "en": "{{hairLength}} loose hair with a thin braided crown"
+        }
+      ]
+    },
+    "hairLength": {
+      "label": "Comprimento do cabelo",
+      "name": "hair length",
+      "group": "Personagem",
+      "identity": true,
+      "default": "long",
       "options": [
-      {"id": "short", "pt": "Curto", "en": "short"},
-      {"id": "chin", "pt": "Na altura do queixo", "en": "chin-length"},
-      {"id": "shoulder", "pt": "Na altura dos ombros", "en": "shoulder-length"},
-      {"id": "medium", "pt": "Médio", "en": "medium-length"},
-      {"id": "long", "pt": "Longo", "en": "long"},
-      {"id": "waist", "pt": "Até a cintura", "en": "waist-length"},
-      {"id": "verylong", "pt": "Muito longo", "en": "very long"},
-      {"id": "floor", "pt": "Até o chão", "en": "floor-length"}
-    ] },
-
-    "hairTexture": { "label": "Textura do cabelo", "name": "hair texture", "group": "Personagem", "identity": true, "default": "notset",
+        {
+          "id": "short",
+          "pt": "Curto",
+          "en": "short"
+        },
+        {
+          "id": "chin",
+          "pt": "Na altura do queixo",
+          "en": "chin-length"
+        },
+        {
+          "id": "shoulder",
+          "pt": "Na altura dos ombros",
+          "en": "shoulder-length"
+        },
+        {
+          "id": "medium",
+          "pt": "Médio",
+          "en": "medium-length"
+        },
+        {
+          "id": "long",
+          "pt": "Longo",
+          "en": "long"
+        },
+        {
+          "id": "waist",
+          "pt": "Até a cintura",
+          "en": "waist-length"
+        },
+        {
+          "id": "verylong",
+          "pt": "Muito longo",
+          "en": "very long"
+        },
+        {
+          "id": "floor",
+          "pt": "Até o chão",
+          "en": "floor-length"
+        }
+      ]
+    },
+    "hairTexture": {
+      "label": "Textura do cabelo",
+      "name": "hair texture",
+      "group": "Personagem",
+      "identity": true,
+      "default": "notset",
       "options": [
-      {"id": "notset", "pt": "Não especificar", "en": ""},
-      {"id": "airy", "pt": "Leve e aerada", "en": "soft airy strands"},
-      {"id": "silky", "pt": "Sedosa", "en": "silky smooth strands"},
-      {"id": "sleek", "pt": "Lisa e brilhante", "en": "a sleek glossy texture"},
-      {"id": "fluffy", "pt": "Fofa e cheia", "en": "fluffy full volume"},
-      {"id": "thick", "pt": "Grossa e pesada", "en": "thick heavy locks"},
-      {"id": "fine", "pt": "Fina e leve", "en": "fine light strands"},
-      {"id": "curledends", "pt": "Pontas enroladinhas", "en": "softly curled ends"}
-    ] },
-
-    "bangs": { "label": "Franja", "name": "bangs", "group": "Personagem", "identity": true, "default": "wispy",
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "airy",
+          "pt": "Leve e aerada",
+          "en": "soft airy strands"
+        },
+        {
+          "id": "silky",
+          "pt": "Sedosa",
+          "en": "silky smooth strands"
+        },
+        {
+          "id": "sleek",
+          "pt": "Lisa e brilhante",
+          "en": "a sleek glossy texture"
+        },
+        {
+          "id": "fluffy",
+          "pt": "Fofa e cheia",
+          "en": "fluffy full volume"
+        },
+        {
+          "id": "thick",
+          "pt": "Grossa e pesada",
+          "en": "thick heavy locks"
+        },
+        {
+          "id": "fine",
+          "pt": "Fina e leve",
+          "en": "fine light strands"
+        },
+        {
+          "id": "curledends",
+          "pt": "Pontas enroladinhas",
+          "en": "softly curled ends"
+        }
+      ]
+    },
+    "bangs": {
+      "label": "Franja",
+      "name": "bangs",
+      "group": "Personagem",
+      "identity": true,
+      "default": "wispy",
       "options": [
-      {"id": "notset", "pt": "Não especificar", "en": ""},
-      {"id": "wispy", "pt": "Leve e fiapada", "en": "soft wispy bangs"},
-      {"id": "seethrough", "pt": "Ralinha (see-through)", "en": "thin see-through bangs"},
-      {"id": "blunt", "pt": "Reta (cortada)", "en": "blunt straight-cut bangs"},
-      {"id": "choppy", "pt": "Repicada", "en": "choppy layered bangs"},
-      {"id": "baby", "pt": "Curtinha acima das sobrancelhas", "en": "short baby bangs above her eyebrows"},
-      {"id": "side", "pt": "De lado", "en": "side-swept bangs"},
-      {"id": "parted", "pt": "Repartida de um lado", "en": "bangs parted off to one side"},
-      {"id": "curtain", "pt": "Repartida no meio (cortina)", "en": "curtain bangs parted in the middle"},
-      {"id": "long", "pt": "Longa, quase nos olhos", "en": "long bangs that brush her eyelashes"},
-      {"id": "nobangs", "pt": "Sem franja (testa à mostra)", "en": "no bangs and her forehead showing"}
-    ] },
-
-    "hairStyling": { "label": "Finalização", "name": "hair styling", "group": "Personagem", "identity": true, "default": "none",
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "wispy",
+          "pt": "Leve e fiapada",
+          "en": "soft wispy bangs"
+        },
+        {
+          "id": "seethrough",
+          "pt": "Ralinha (see-through)",
+          "en": "thin see-through bangs"
+        },
+        {
+          "id": "blunt",
+          "pt": "Reta (cortada)",
+          "en": "blunt straight-cut bangs"
+        },
+        {
+          "id": "choppy",
+          "pt": "Repicada",
+          "en": "choppy layered bangs"
+        },
+        {
+          "id": "baby",
+          "pt": "Curtinha acima das sobrancelhas",
+          "en": "short baby bangs above her eyebrows"
+        },
+        {
+          "id": "side",
+          "pt": "De lado",
+          "en": "side-swept bangs"
+        },
+        {
+          "id": "parted",
+          "pt": "Repartida de um lado",
+          "en": "bangs parted off to one side"
+        },
+        {
+          "id": "curtain",
+          "pt": "Repartida no meio (cortina)",
+          "en": "curtain bangs parted in the middle"
+        },
+        {
+          "id": "long",
+          "pt": "Longa, quase nos olhos",
+          "en": "long bangs that brush her eyelashes"
+        },
+        {
+          "id": "nobangs",
+          "pt": "Sem franja (testa à mostra)",
+          "en": "no bangs and her forehead showing"
+        }
+      ]
+    },
+    "hairStyling": {
+      "label": "Finalização",
+      "name": "hair styling",
+      "group": "Personagem",
+      "identity": true,
+      "default": "none",
       "options": [
-      {"id": "none", "pt": "Nada de especial", "en": ""},
-      {"id": "flipped", "pt": "Pontas viradas para fora", "en": "the ends flipped outward"},
-      {"id": "inward", "pt": "Pontas viradas para dentro", "en": "the ends curled under"},
-      {"id": "overshoulder", "pt": "Jogado sobre um ombro", "en": "the hair swept over one shoulder"},
-      {"id": "breeze", "pt": "Mexido pela brisa", "en": "strands lifted by a light breeze"},
-      {"id": "framing", "pt": "Mechinhas soltas no rosto", "en": "a few loose strands framing her face"},
-      {"id": "sleekback", "pt": "Penteado para trás", "en": "the front neatly combed back"}
-    ] },
-
-    "ahoge": { "label": "Ahoge (fio rebelde)", "name": "ahoge", "group": "Personagem", "identity": true, "default": "none",
+        {
+          "id": "none",
+          "pt": "Nada de especial",
+          "en": ""
+        },
+        {
+          "id": "flipped",
+          "pt": "Pontas viradas para fora",
+          "en": "the ends flipped outward"
+        },
+        {
+          "id": "inward",
+          "pt": "Pontas viradas para dentro",
+          "en": "the ends curled under"
+        },
+        {
+          "id": "overshoulder",
+          "pt": "Jogado sobre um ombro",
+          "en": "the hair swept over one shoulder"
+        },
+        {
+          "id": "breeze",
+          "pt": "Mexido pela brisa",
+          "en": "strands lifted by a light breeze"
+        },
+        {
+          "id": "framing",
+          "pt": "Mechinhas soltas no rosto",
+          "en": "a few loose strands framing her face"
+        },
+        {
+          "id": "sleekback",
+          "pt": "Penteado para trás",
+          "en": "the front neatly combed back"
+        }
+      ]
+    },
+    "ahoge": {
+      "label": "Ahoge (fio rebelde)",
+      "name": "ahoge",
+      "group": "Personagem",
+      "identity": true,
+      "default": "none",
       "options": [
-      {"id": "none", "pt": "Nenhum", "en": ""},
-      {"id": "single", "pt": "Um fio", "en": "a single ahoge sticking up from the top of her head"},
-      {"id": "double", "pt": "Dois, tipo antena", "en": "two ahoge sticking up like little antennae"},
-      {"id": "heart", "pt": "Em forma de coração", "en": "an ahoge curled into a small heart shape"}
-    ] },
-
-    "sidelocks": { "label": "Mechas laterais", "name": "side locks", "group": "Personagem", "identity": true, "default": "none",
+        {
+          "id": "none",
+          "pt": "Nenhum",
+          "en": ""
+        },
+        {
+          "id": "single",
+          "pt": "Um fio",
+          "en": "a single ahoge sticking up from the top of her head"
+        },
+        {
+          "id": "double",
+          "pt": "Dois, tipo antena",
+          "en": "two ahoge sticking up like little antennae"
+        },
+        {
+          "id": "heart",
+          "pt": "Em forma de coração",
+          "en": "an ahoge curled into a small heart shape"
+        }
+      ]
+    },
+    "sidelocks": {
+      "label": "Mechas laterais",
+      "name": "side locks",
+      "group": "Personagem",
+      "identity": true,
+      "default": "none",
       "options": [
-      {"id": "none", "pt": "Nada de especial", "en": ""},
-      {"id": "long", "pt": "Longas emoldurando o rosto", "en": "long side locks framing her face"},
-      {"id": "braided", "pt": "Uma trancinha fina", "en": "one thin braided side lock"},
-      {"id": "clipped", "pt": "Presas com fita", "en": "side locks tied with small ribbons"}
-    ] },
-
-    "hairDye": { "label": "Detalhe de cor no cabelo", "name": "hair color detail", "group": "Personagem", "identity": true, "default": "none",
+        {
+          "id": "none",
+          "pt": "Nada de especial",
+          "en": ""
+        },
+        {
+          "id": "long",
+          "pt": "Longas emoldurando o rosto",
+          "en": "long side locks framing her face"
+        },
+        {
+          "id": "braided",
+          "pt": "Uma trancinha fina",
+          "en": "one thin braided side lock"
+        },
+        {
+          "id": "clipped",
+          "pt": "Presas com fita",
+          "en": "side locks tied with small ribbons"
+        }
+      ]
+    },
+    "hairDye": {
+      "label": "Detalhe de cor no cabelo",
+      "name": "hair color detail",
+      "group": "Personagem",
+      "identity": true,
+      "default": "none",
       "options": [
-      {"id": "none", "pt": "Nenhum", "en": ""},
-      {"id": "tips", "pt": "Pontas coloridas", "en": "tips that fade into {{hairDyeColor}}"},
-      {"id": "inner", "pt": "Mecha interna escondida", "en": "a hidden inner layer dyed {{hairDyeColor}}"},
-      {"id": "streak", "pt": "Uma mecha na frente", "en": "a single {{hairDyeColor}} streak near her face"}
-    ] },
-
-    "hairDyeColor": { "label": "Cor do detalhe", "name": "hair detail color", "group": "Personagem", "identity": true, "default": "pink",
-      "options": "colors" },
-
-    "eyeColor": { "label": "Olhos", "name": "eye color", "group": "Personagem", "identity": true, "default": "blue", "picker": true,
+        {
+          "id": "none",
+          "pt": "Nenhum",
+          "en": ""
+        },
+        {
+          "id": "tips",
+          "pt": "Pontas coloridas",
+          "en": "tips that fade into {{hairDyeColor}}"
+        },
+        {
+          "id": "inner",
+          "pt": "Mecha interna escondida",
+          "en": "a hidden inner layer dyed {{hairDyeColor}}"
+        },
+        {
+          "id": "streak",
+          "pt": "Uma mecha na frente",
+          "en": "a single {{hairDyeColor}} streak near her face"
+        }
+      ]
+    },
+    "hairDyeColor": {
+      "label": "Cor do detalhe",
+      "name": "hair detail color",
+      "group": "Personagem",
+      "identity": true,
+      "default": "pink",
+      "options": "colors"
+    },
+    "eyeColor": {
+      "label": "Olhos",
+      "name": "eye color",
+      "group": "Personagem",
+      "identity": true,
+      "default": "blue",
+      "picker": true,
       "options": [
-      {"id": "blue", "hex": "#3D8BEA", "pt": "Azul vivo", "en": "big, bright blue"},
-      {"id": "sky", "hex": "#A9D3F2", "pt": "Azul céu", "en": "big, pale sky-blue"},
-      {"id": "violet", "hex": "#8A5CD6", "pt": "Violeta", "en": "big violet"},
-      {"id": "amethyst", "hex": "#9B59B6", "pt": "Ametista", "en": "big amethyst-purple"},
-      {"id": "emerald", "hex": "#2E9E6B", "pt": "Verde esmeralda", "en": "big emerald green"},
-      {"id": "amber", "hex": "#E3A12F", "pt": "Âmbar dourado", "en": "big golden amber"},
-      {"id": "red", "hex": "#C0283C", "pt": "Vermelho", "en": "big crimson red"},
-      {"id": "pink", "hex": "#F09AB8", "pt": "Rosa", "en": "big soft pink"},
-      {"id": "gray", "hex": "#B5BAC4", "pt": "Cinza", "en": "big silver-gray"},
-      {"id": "hetero", "hex": "#8FA6B0", "pt": "Heterocromia azul e dourado", "en": "big heterochromatic (one blue, one gold)"}
-    ] },
-
-    "eyeShape": { "label": "Formato dos olhos", "name": "eye shape", "group": "Personagem", "identity": true, "default": "notset",
+        {
+          "id": "blue",
+          "hex": "#3D8BEA",
+          "pt": "Azul vivo",
+          "en": "big, bright blue"
+        },
+        {
+          "id": "sky",
+          "hex": "#A9D3F2",
+          "pt": "Azul céu",
+          "en": "big, pale sky-blue"
+        },
+        {
+          "id": "violet",
+          "hex": "#8A5CD6",
+          "pt": "Violeta",
+          "en": "big violet"
+        },
+        {
+          "id": "amethyst",
+          "hex": "#9B59B6",
+          "pt": "Ametista",
+          "en": "big amethyst-purple"
+        },
+        {
+          "id": "emerald",
+          "hex": "#2E9E6B",
+          "pt": "Verde esmeralda",
+          "en": "big emerald green"
+        },
+        {
+          "id": "amber",
+          "hex": "#E3A12F",
+          "pt": "Âmbar dourado",
+          "en": "big golden amber"
+        },
+        {
+          "id": "red",
+          "hex": "#C0283C",
+          "pt": "Vermelho",
+          "en": "big crimson red"
+        },
+        {
+          "id": "pink",
+          "hex": "#F09AB8",
+          "pt": "Rosa",
+          "en": "big soft pink"
+        },
+        {
+          "id": "gray",
+          "hex": "#B5BAC4",
+          "pt": "Cinza",
+          "en": "big silver-gray"
+        },
+        {
+          "id": "hetero",
+          "hex": "#8FA6B0",
+          "pt": "Heterocromia azul e dourado",
+          "en": "big heterochromatic (one blue, one gold)"
+        }
+      ]
+    },
+    "eyeShape": {
+      "label": "Formato dos olhos",
+      "name": "eye shape",
+      "group": "Personagem",
+      "identity": true,
+      "default": "notset",
       "options": [
-      {"id": "notset", "pt": "Não especificar", "en": ""},
-      {"id": "round", "pt": "Redondos e grandes", "en": "Her eyes are large and round."},
-      {"id": "droopy", "pt": "Caídos e doces (tareme)", "en": "Her eyes are gentle and slightly droopy at the outer corners (tareme)."},
-      {"id": "upturned", "pt": "Puxados para cima (tsurime)", "en": "Her eyes are slightly upturned at the outer corners (tsurime), lively rather than stern."},
-      {"id": "almond", "pt": "Amendoados", "en": "Her eyes are almond-shaped."}
-    ] },
-
-    "faceMark": { "label": "Marca no rosto", "name": "facial feature", "group": "Personagem", "identity": true, "default": "notset",
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "round",
+          "pt": "Redondos e grandes",
+          "en": "Her eyes are large and round."
+        },
+        {
+          "id": "droopy",
+          "pt": "Caídos e doces (tareme)",
+          "en": "Her eyes are gentle and slightly droopy at the outer corners (tareme)."
+        },
+        {
+          "id": "upturned",
+          "pt": "Puxados para cima (tsurime)",
+          "en": "Her eyes are slightly upturned at the outer corners (tsurime), lively rather than stern."
+        },
+        {
+          "id": "almond",
+          "pt": "Amendoados",
+          "en": "Her eyes are almond-shaped."
+        }
+      ]
+    },
+    "faceMark": {
+      "label": "Marca no rosto",
+      "name": "facial feature",
+      "group": "Personagem",
+      "identity": true,
+      "default": "notset",
       "options": [
-      {"id": "notset", "pt": "Nenhuma", "en": ""},
-      {"id": "mole", "pt": "Pinta sob o olho esquerdo", "en": "She has a small beauty mark under her left eye."},
-      {"id": "freckles", "pt": "Sardinhas", "en": "She has light freckles across her nose and cheeks."},
-      {"id": "rosy", "pt": "Bochechas rosadas", "en": "She has naturally rosy cheeks."},
-      {"id": "fang", "pt": "Caninho à mostra", "en": "She has one tiny fang that peeks out when she smiles."},
-      {"id": "dimples", "pt": "Covinhas", "en": "She has dimples when she smiles."}
-    ] },
-
-    "ears": { "label": "Orelhas", "name": "cat ears", "group": "Personagem", "identity": true, "default": "gray",
+        {
+          "id": "notset",
+          "pt": "Nenhuma",
+          "en": ""
+        },
+        {
+          "id": "mole",
+          "pt": "Pinta sob o olho esquerdo",
+          "en": "She has a small beauty mark under her left eye."
+        },
+        {
+          "id": "freckles",
+          "pt": "Sardinhas",
+          "en": "She has light freckles across her nose and cheeks."
+        },
+        {
+          "id": "rosy",
+          "pt": "Bochechas rosadas",
+          "en": "She has naturally rosy cheeks."
+        },
+        {
+          "id": "fang",
+          "pt": "Caninho à mostra",
+          "en": "She has one tiny fang that peeks out when she smiles."
+        },
+        {
+          "id": "dimples",
+          "pt": "Covinhas",
+          "en": "She has dimples when she smiles."
+        }
+      ]
+    },
+    "ears": {
+      "label": "Orelhas",
+      "name": "cat ears",
+      "group": "Personagem",
+      "identity": true,
+      "default": "gray",
       "options": [
-      {"id": "gray", "pt": "Cinza com pelo branco", "en": "fluffy gray cat ears with visible white inner fur"},
-      {"id": "match", "pt": "Da cor do cabelo", "en": "fluffy cat ears matching her hair color, with white inner fur"},
-      {"id": "black", "pt": "Pretas com interior rosado", "en": "black cat ears with soft pink inner ears"},
-      {"id": "white", "pt": "Brancas bem fofas", "en": "very fluffy white cat ears"},
-      {"id": "calico", "pt": "Tricolor (calico)", "en": "calico cat ears with orange, black and white patches"},
-      {"id": "tabby", "pt": "Rajadas (tabby)", "en": "striped tabby cat ears"},
-      {"id": "lynx", "pt": "Pontudas com tufinho", "en": "pointed cat ears with small lynx-like tufts"}
-    ] },
-
-    "tail": { "label": "Cauda", "name": "tail", "group": "Personagem", "identity": true, "default": "thin",
+        {
+          "id": "gray",
+          "pt": "Cinza com pelo branco",
+          "en": "fluffy gray cat ears with visible white inner fur"
+        },
+        {
+          "id": "match",
+          "pt": "Da cor do cabelo",
+          "en": "fluffy cat ears matching her hair color, with white inner fur"
+        },
+        {
+          "id": "black",
+          "pt": "Pretas com interior rosado",
+          "en": "black cat ears with soft pink inner ears"
+        },
+        {
+          "id": "white",
+          "pt": "Brancas bem fofas",
+          "en": "very fluffy white cat ears"
+        },
+        {
+          "id": "calico",
+          "pt": "Tricolor (calico)",
+          "en": "calico cat ears with orange, black and white patches"
+        },
+        {
+          "id": "tabby",
+          "pt": "Rajadas (tabby)",
+          "en": "striped tabby cat ears"
+        },
+        {
+          "id": "lynx",
+          "pt": "Pontudas com tufinho",
+          "en": "pointed cat ears with small lynx-like tufts"
+        }
+      ]
+    },
+    "tail": {
+      "label": "Cauda",
+      "name": "tail",
+      "group": "Personagem",
+      "identity": true,
+      "default": "thin",
       "options": [
-      {"id": "thin", "pt": "Fina e lisa", "en": "a thin, smooth tail matching her ears that clearly comes out from her lower back and curves up in a gentle S shape"},
-      {"id": "fluffy", "pt": "Grossa e peluda", "en": "a fluffy tail matching her ears that clearly comes out from her lower back and curls to one side"},
-      {"id": "tabby", "pt": "Rajada", "en": "a striped tabby tail that clearly comes out from her lower back and curves up"},
-      {"id": "bell", "pt": "Com lacinho e sininho", "en": "a thin tail that clearly comes out from her lower back, with a small {{accentColor}} ribbon and a tiny bell near the tip"}
-    ] },
-
-    "height": { "label": "Altura", "name": "height", "group": "Corpo", "identity": true, "default": "notset",
+        {
+          "id": "thin",
+          "pt": "Fina e lisa",
+          "en": "a thin, smooth tail matching her ears that clearly comes out from her lower back and curves up in a gentle S shape"
+        },
+        {
+          "id": "fluffy",
+          "pt": "Grossa e peluda",
+          "en": "a fluffy tail matching her ears that clearly comes out from her lower back and curls to one side"
+        },
+        {
+          "id": "tabby",
+          "pt": "Rajada",
+          "en": "a striped tabby tail that clearly comes out from her lower back and curves up"
+        },
+        {
+          "id": "bell",
+          "pt": "Com lacinho e sininho",
+          "en": "a thin tail that clearly comes out from her lower back, with a small {{accentColor}} ribbon and a tiny bell near the tip"
+        }
+      ]
+    },
+    "height": {
+      "label": "Altura",
+      "name": "height",
+      "group": "Corpo",
+      "identity": true,
+      "default": "notset",
       "options": [
-      {"id": "notset", "pt": "Não especificar", "en": ""},
-      {"id": "petite", "pt": "Baixinha", "en": "She is petite, a little shorter than average."},
-      {"id": "average", "pt": "Média", "en": "She is of average height."},
-      {"id": "tall", "pt": "Alta", "en": "She is tall, with long limbs and an easy posture."}
-    ] },
-
-    "build": { "label": "Porte físico", "name": "build", "group": "Corpo", "identity": true, "default": "notset",
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "petite",
+          "pt": "Baixinha",
+          "en": "She is petite, a little shorter than average."
+        },
+        {
+          "id": "average",
+          "pt": "Média",
+          "en": "She is of average height."
+        },
+        {
+          "id": "tall",
+          "pt": "Alta",
+          "en": "She is tall, with long limbs and an easy posture."
+        }
+      ]
+    },
+    "build": {
+      "label": "Porte físico",
+      "name": "build",
+      "group": "Corpo",
+      "identity": true,
+      "default": "notset",
       "options": [
-      {"id": "notset", "pt": "Não especificar", "en": ""},
-      {"id": "slender", "pt": "Magrinha e delicada", "en": "She has a slender, delicate build."},
-      {"id": "average", "pt": "Mediana", "en": "She has an average build."},
-      {"id": "athletic", "pt": "Atlética", "en": "She has a fit, athletic build."},
-      {"id": "soft", "pt": "Fofinha (cheinha)", "en": "She has a soft, slightly chubby build with round cheeks."},
-      {"id": "sturdy", "pt": "Robusta", "en": "She has a sturdy, strong build."}
-    ] },
-
-    "proportions": { "label": "Proporções", "name": "proportions", "group": "Corpo", "identity": true, "default": "notset",
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "slender",
+          "pt": "Magrinha e delicada",
+          "en": "She has a slender, delicate build."
+        },
+        {
+          "id": "average",
+          "pt": "Mediana",
+          "en": "She has an average build."
+        },
+        {
+          "id": "athletic",
+          "pt": "Atlética",
+          "en": "She has a fit, athletic build."
+        },
+        {
+          "id": "soft",
+          "pt": "Fofinha (cheinha)",
+          "en": "She has a soft, slightly chubby build with round cheeks."
+        },
+        {
+          "id": "sturdy",
+          "pt": "Robusta",
+          "en": "She has a sturdy, strong build."
+        }
+      ]
+    },
+    "proportions": {
+      "label": "Proporções",
+      "name": "proportions",
+      "group": "Corpo",
+      "identity": true,
+      "default": "notset",
       "options": [
-      {"id": "notset", "pt": "Não especificar", "en": ""},
-      {"id": "realistic", "pt": "Realistas (7 cabeças)", "en": "She is drawn with realistic adult proportions, about seven heads tall."},
-      {"id": "anime", "pt": "Anime adulto (6 cabeças)", "en": "She is drawn with classic anime adult proportions, about six heads tall."},
-      {"id": "stylized", "pt": "Estilizadas (5 cabeças)", "en": "She is drawn with stylized proportions, about five heads tall, with a slightly larger head."}
-    ] },
-
-    "accentColor": { "label": "Cor de destaque", "name": "accent color", "group": "Roupa", "default": "teal",
-      "options": "colors" },
-
-    "hairAccessory": { "label": "Acessórios de cabelo", "name": "hair accessories", "group": "Roupa", "default": ["ribbons"], "multi": true,
+        {
+          "id": "notset",
+          "pt": "Não especificar",
+          "en": ""
+        },
+        {
+          "id": "realistic",
+          "pt": "Realistas (7 cabeças)",
+          "en": "She is drawn with realistic adult proportions, about seven heads tall."
+        },
+        {
+          "id": "anime",
+          "pt": "Anime adulto (6 cabeças)",
+          "en": "She is drawn with classic anime adult proportions, about six heads tall."
+        },
+        {
+          "id": "stylized",
+          "pt": "Estilizadas (5 cabeças)",
+          "en": "She is drawn with stylized proportions, about five heads tall, with a slightly larger head."
+        }
+      ]
+    },
+    "accentColor": {
+      "label": "Cor de destaque",
+      "name": "accent color",
+      "group": "Roupa",
+      "default": "teal",
+      "options": "colors"
+    },
+    "hairAccessory": {
+      "label": "Acessórios de cabelo",
+      "name": "hair accessories",
+      "group": "Roupa",
+      "default": [
+        "ribbons"
+      ],
+      "multi": true,
       "options": [
-      {"id": "ribbons", "pt": "Lacinhos", "slot": "bows", "en": "Small {{accentColor}} ribbons tie her hair."},
-      {"id": "bigbows", "pt": "Laços grandes", "slot": "bows", "en": "Two large {{accentColor}} bows sit in her hair."},
-      {"id": "xclip", "pt": "Grampo em X", "slot": "bangs", "en": "An X-shaped hairclip holds her bangs."},
-      {"id": "starpins", "pt": "Presilhas de estrelinha", "slot": "bangs", "en": "Two small star-shaped hairpins hold her bangs to one side."},
-      {"id": "flower", "pt": "Grampo de flor", "en": "A small flower hairpin sits above one ear."},
-      {"id": "beret", "pt": "Boina", "slot": "head", "en": "She wears a {{accentColor}} beret tilted [cat:between her cat ears|to one side]."},
-      {"id": "beanie", "pt": "Gorro de tricô com furos para as orelhas", "slot": "head", "en": "She wears a soft {{accentColor}} knit beanie[cat: with openings for her cat ears]."},
-      {"id": "headband", "pt": "Tiara de laço", "slot": "head", "en": "A {{accentColor}} headband with a small bow sits [cat:in front of her cat ears|in her hair]."}
-    ] },
-
-    "accessory": { "label": "Acessórios", "name": "accessories", "group": "Roupa", "default": [], "multi": true,
+        {
+          "id": "ribbons",
+          "pt": "Lacinhos",
+          "slot": "bows",
+          "en": "Small {{accentColor}} ribbons tie her hair."
+        },
+        {
+          "id": "bigbows",
+          "pt": "Laços grandes",
+          "slot": "bows",
+          "en": "Two large {{accentColor}} bows sit in her hair."
+        },
+        {
+          "id": "xclip",
+          "pt": "Grampo em X",
+          "slot": "bangs",
+          "en": "An X-shaped hairclip holds her bangs."
+        },
+        {
+          "id": "starpins",
+          "pt": "Presilhas de estrelinha",
+          "slot": "bangs",
+          "en": "Two small star-shaped hairpins hold her bangs to one side."
+        },
+        {
+          "id": "flower",
+          "pt": "Grampo de flor",
+          "en": "A small flower hairpin sits above one ear."
+        },
+        {
+          "id": "beret",
+          "pt": "Boina",
+          "slot": "head",
+          "en": "She wears a {{accentColor}} beret tilted [cat:between her cat ears|to one side]."
+        },
+        {
+          "id": "beanie",
+          "pt": "Gorro de tricô com furos para as orelhas",
+          "slot": "head",
+          "en": "She wears a soft {{accentColor}} knit beanie[cat: with openings for her cat ears]."
+        },
+        {
+          "id": "headband",
+          "pt": "Tiara de laço",
+          "slot": "head",
+          "en": "A {{accentColor}} headband with a small bow sits [cat:in front of her cat ears|in her hair]."
+        },
+        {
+          "id": "exp2-straw-hat",
+          "pt": "Chapéu de palha largo",
+          "en": "She wears a wide-brim straw sunhat[cat: adapted comfortably around her cat ears].",
+          "slot": "head"
+        },
+        {
+          "id": "exp2-sun-visor",
+          "pt": "Viseira de praia",
+          "en": "She wears a simple {{accentColor}} sun visor[cat: positioned in front of her cat ears].",
+          "slot": "head"
+        },
+        {
+          "id": "exp2-satin-headscarf",
+          "pt": "Lenço acetinado no cabelo",
+          "en": "A {{accentColor}} satin scarf is tied neatly around her hair[cat: with room for her cat ears].",
+          "slot": "head"
+        },
+        {
+          "id": "exp2-shell-clip",
+          "pt": "Presilha de concha",
+          "en": "A small shell-shaped hairclip holds a side section of her hair.",
+          "slot": "bangs"
+        },
+        {
+          "id": "exp2-pearl-barrette",
+          "pt": "Presilha de pérolas",
+          "en": "A delicate pearl barrette secures her hair on one side.",
+          "slot": "bangs"
+        },
+        {
+          "id": "exp2-metal-clip",
+          "pt": "Presilha metálica",
+          "en": "A sleek gold hairclip holds one side of her hair.",
+          "slot": "bangs"
+        },
+        {
+          "id": "exp2-tropical-flower",
+          "pt": "Flor tropical no cabelo",
+          "en": "A single tropical flower is tucked into her hair above one ear.",
+          "slot": "flower"
+        },
+        {
+          "id": "exp2-twist-headband",
+          "pt": "Tiara de tecido torcida",
+          "en": "A softly twisted {{accentColor}} fabric headband keeps her hair away from her face[cat: while leaving her ears unobstructed].",
+          "slot": "head"
+        }
+      ]
+    },
+    "accessory": {
+      "label": "Acessórios",
+      "name": "accessories",
+      "group": "Roupa",
+      "default": [],
+      "multi": true,
       "options": [
-      {"id": "glasses", "pt": "Óculos redondos", "en": "She wears thin round glasses."},
-      {"id": "bell", "pt": "Gargantilha com sininho", "slot": "neck", "en": "A black choker with a small golden bell sits at her neck."},
-      {"id": "choker", "pt": "Gargantilha lisa", "slot": "neck", "en": "A simple black choker sits at her neck."},
-      {"id": "ribbonchoker", "pt": "Gargantilha de fita", "slot": "neck", "en": "A thin {{accentColor}} ribbon choker sits at her neck."},
-      {"id": "scarf", "pt": "Cachecol de tricô", "slot": "neck", "en": "A soft knitted {{accentColor}} scarf is wrapped loosely around her neck."},
-      {"id": "headphones", "pt": "Fone no pescoço", "slot": "neck", "en": "Over-ear headphones rest around her neck."},
-      {"id": "pawgloves", "pt": "Luvinhas de patinha", "slot": "hands", "en": "She wears fluffy cat-paw mittens."},
-      {"id": "mittens", "pt": "Luvas de tricô", "slot": "hands", "en": "She wears fluffy knitted {{accentColor}} mittens."},
-      {"id": "bag", "pt": "Bolsinha de gato", "slot": "bag", "en": "A small cat-shaped shoulder bag hangs at her side."},
-      {"id": "backpack", "pt": "Mochila escolar", "slot": "bag", "en": "A {{accentColor}} school backpack hangs from one shoulder."},
-      {"id": "keychain", "pt": "Bolsa com chaveiro de gatinho", "slot": "bag", "en": "A small school bag with a dangling cat charm hangs from her hand."}
-    ] },
-
-    "vibe": { "label": "Clima", "name": "mood", "group": "Clima e expressão", "default": "cozy",
+        {
+          "id": "glasses",
+          "pt": "Óculos redondos",
+          "en": "She wears thin round glasses."
+        },
+        {
+          "id": "bell",
+          "pt": "Gargantilha com sininho",
+          "slot": "neck",
+          "en": "A black choker with a small golden bell sits at her neck."
+        },
+        {
+          "id": "choker",
+          "pt": "Gargantilha lisa",
+          "slot": "neck",
+          "en": "A simple black choker sits at her neck."
+        },
+        {
+          "id": "ribbonchoker",
+          "pt": "Gargantilha de fita",
+          "slot": "neck",
+          "en": "A thin {{accentColor}} ribbon choker sits at her neck."
+        },
+        {
+          "id": "scarf",
+          "pt": "Cachecol de tricô",
+          "slot": "neck",
+          "en": "A soft knitted {{accentColor}} scarf is wrapped loosely around her neck."
+        },
+        {
+          "id": "headphones",
+          "pt": "Fone no pescoço",
+          "slot": "neck",
+          "en": "Over-ear headphones rest around her neck."
+        },
+        {
+          "id": "pawgloves",
+          "pt": "Luvinhas de patinha",
+          "slot": "hands",
+          "en": "She wears fluffy cat-paw mittens."
+        },
+        {
+          "id": "mittens",
+          "pt": "Luvas de tricô",
+          "slot": "hands",
+          "en": "She wears fluffy knitted {{accentColor}} mittens."
+        },
+        {
+          "id": "bag",
+          "pt": "Bolsinha de gato",
+          "slot": "bag",
+          "en": "A small cat-shaped shoulder bag hangs at her side."
+        },
+        {
+          "id": "backpack",
+          "pt": "Mochila escolar",
+          "slot": "bag",
+          "en": "A {{accentColor}} school backpack hangs from one shoulder."
+        },
+        {
+          "id": "keychain",
+          "pt": "Bolsa com chaveiro de gatinho",
+          "slot": "bag",
+          "en": "A small school bag with a dangling cat charm hangs from her hand."
+        },
+        {
+          "id": "exp2-sunglasses-cat-eye",
+          "pt": "Óculos gatinho",
+          "en": "She wears elegant cat-eye sunglasses.",
+          "slot": "eyewear"
+        },
+        {
+          "id": "exp2-sunglasses-aviator",
+          "pt": "Óculos aviador",
+          "en": "She wears thin metal-frame aviator sunglasses.",
+          "slot": "eyewear"
+        },
+        {
+          "id": "exp2-sunglasses-round",
+          "pt": "Óculos redondos de sol",
+          "en": "She wears round sunglasses with a delicate metal frame.",
+          "slot": "eyewear"
+        },
+        {
+          "id": "exp2-pearl-necklace",
+          "pt": "Colar curto de pérolas",
+          "en": "A short pearl necklace rests around her neck.",
+          "slot": "neck"
+        },
+        {
+          "id": "exp2-gold-necklace",
+          "pt": "Corrente delicada",
+          "en": "A fine gold necklace rests naturally along her neckline.",
+          "slot": "neck"
+        },
+        {
+          "id": "exp2-shell-pendant",
+          "pt": "Pingente de concha",
+          "en": "She wears a small polished shell pendant on a fine cord.",
+          "slot": "neck"
+        },
+        {
+          "id": "exp2-hoop-earrings",
+          "pt": "Argolas delicadas",
+          "en": "She wears a pair of medium polished gold hoop earrings.",
+          "slot": "earrings"
+        },
+        {
+          "id": "exp2-pearl-earrings",
+          "pt": "Brincos de pérola",
+          "en": "She wears simple dangling pearl earrings.",
+          "slot": "earrings"
+        },
+        {
+          "id": "exp2-shell-earrings",
+          "pt": "Brincos de concha",
+          "en": "She wears small natural shell earrings.",
+          "slot": "earrings"
+        },
+        {
+          "id": "exp2-chain-bracelet",
+          "pt": "Pulseira de corrente",
+          "en": "A delicate chain bracelet rests on one wrist.",
+          "slot": "wrists"
+        },
+        {
+          "id": "exp2-bangle",
+          "pt": "Bracelete de metal",
+          "en": "She wears a smooth metallic fashion bangle on one wrist.",
+          "slot": "wrists"
+        },
+        {
+          "id": "exp2-bead-bracelet",
+          "pt": "Pulseira de miçangas",
+          "en": "She wears a small bracelet of colored glass beads.",
+          "slot": "wrists"
+        },
+        {
+          "id": "exp2-gold-anklet",
+          "pt": "Tornozeleira dourada",
+          "en": "She wears a fine gold anklet on one ankle.",
+          "slot": "ankles"
+        },
+        {
+          "id": "exp2-shell-anklet",
+          "pt": "Tornozeleira de conchas",
+          "en": "A delicate shell anklet sits loosely around one ankle.",
+          "slot": "ankles"
+        },
+        {
+          "id": "exp2-waist-chain",
+          "pt": "Corrente ornamental na cintura",
+          "en": "A fine decorative jewelry chain rests loosely around her waist as a fashion accessory.",
+          "slot": "waist-jewelry"
+        },
+        {
+          "id": "exp2-single-ring",
+          "pt": "Anel solitário",
+          "en": "She wears a single small gemstone ring.",
+          "slot": "rings"
+        },
+        {
+          "id": "exp2-stacked-rings",
+          "pt": "Anéis finos",
+          "en": "She wears two or three thin metallic rings.",
+          "slot": "rings"
+        },
+        {
+          "id": "exp2-woven-tote",
+          "pt": "Bolsa de praia de palha",
+          "en": "A woven straw beach tote rests at her side.",
+          "slot": "bag"
+        },
+        {
+          "id": "exp2-evening-clutch",
+          "pt": "Clutch de noite",
+          "en": "She carries a small structured evening clutch.",
+          "slot": "bag"
+        },
+        {
+          "id": "exp2-resort-bag",
+          "pt": "Bolsa de resort",
+          "en": "A small woven shoulder bag hangs naturally at her side.",
+          "slot": "bag"
+        },
+        {
+          "id": "exp2-canvas-tote",
+          "pt": "Bolsa de lona",
+          "en": "She carries a simple {{accentColor}} canvas tote.",
+          "slot": "bag"
+        },
+        {
+          "id": "exp2-folded-fan",
+          "pt": "Leque dobrado",
+          "en": "She holds a small closed decorative fan loosely in one hand.",
+          "slot": "hands"
+        },
+        {
+          "id": "exp2-silk-scarf",
+          "pt": "Lenço de seda no pescoço",
+          "en": "A narrow {{accentColor}} silk scarf is tied loosely around her neck.",
+          "slot": "neck"
+        },
+        {
+          "id": "exp2-pearl-bracelet",
+          "pt": "Pulseira de pérolas",
+          "en": "A single strand pearl bracelet rests on one wrist.",
+          "slot": "wrists"
+        },
+        {
+          "id": "exp2-long-pendant",
+          "pt": "Colar comprido",
+          "en": "A fine long pendant necklace hangs naturally over her clothing.",
+          "slot": "neck"
+        },
+        {
+          "id": "exp2-resort-watch",
+          "pt": "Relógio delicado",
+          "en": "She wears a slim fashion watch with a simple metallic band.",
+          "slot": "wrists"
+        }
+      ]
+    },
+    "vibe": {
+      "label": "Clima",
+      "name": "mood",
+      "group": "Clima e expressão",
+      "default": "cozy",
       "options": [
-      {"id": "cozy", "pt": "Fofo e aconchegante", "en": "The mood is cute and cozy, not sensual."},
-      {"id": "playful", "pt": "Brincalhão", "en": "The mood is playful and mischievous, like a cat about to knock something off a table, but never sensual."},
-      {"id": "cool", "pt": "Calmo e frio", "en": "The mood is calm, cool and a little aloof, not sensual."},
-      {"id": "sleepy", "pt": "Sonolento", "en": "The mood is sleepy, soft and quiet, not sensual."},
-      {"id": "elegant", "pt": "Elegante", "en": "The mood is elegant and graceful, not sensual."},
-      {"id": "gloomy", "pt": "Gótico suave", "en": "The mood is softly gloomy and gothic-cute, not sensual."},
-      {"id": "energetic", "pt": "Animado", "en": "The mood is bright and energetic, not sensual."},
-      {"id": "editorial", "pt": "Editorial de moda", "en": "The mood is refined and self-assured, like a sophisticated adult fashion editorial, with non-explicit styling."},
-      {"id": "romantic", "pt": "Romance elegante", "en": "The mood is warm, affectionate and elegant, like a romantic portrait of an adult woman."},
-      {"id": "noir-glamour", "pt": "Glamour noir", "en": "The mood is cinematic and mysterious, with restrained old-Hollywood glamour."},
-      {"id": "luxury", "pt": "Luxo discreto", "en": "The mood is sophisticated and quietly luxurious, with tasteful styling and soft light."},
-      {"id": "evening", "pt": "Elegância noturna", "en": "The mood is poised and festive, like a refined evening portrait."},
-      {"id": "magnetic", "pt": "Presença confiante", "en": "The mood is confident, graceful and charismatic, with expressive portraiture."}
-    ] },
-
-    "focus": { "label": "Destaque", "name": "focus", "group": "Clima e expressão", "default": "face",
+        {
+          "id": "cozy",
+          "pt": "Fofo e aconchegante",
+          "en": "The mood is cute and cozy, not sensual."
+        },
+        {
+          "id": "playful",
+          "pt": "Brincalhão",
+          "en": "The mood is playful and mischievous, like a cat about to knock something off a table, but never sensual."
+        },
+        {
+          "id": "cool",
+          "pt": "Calmo e frio",
+          "en": "The mood is calm, cool and a little aloof, not sensual."
+        },
+        {
+          "id": "sleepy",
+          "pt": "Sonolento",
+          "en": "The mood is sleepy, soft and quiet, not sensual."
+        },
+        {
+          "id": "elegant",
+          "pt": "Elegante",
+          "en": "The mood is elegant and graceful, not sensual."
+        },
+        {
+          "id": "gloomy",
+          "pt": "Gótico suave",
+          "en": "The mood is softly gloomy and gothic-cute, not sensual."
+        },
+        {
+          "id": "energetic",
+          "pt": "Animado",
+          "en": "The mood is bright and energetic, not sensual."
+        },
+        {
+          "id": "editorial",
+          "pt": "Editorial de moda",
+          "en": "The mood is refined and self-assured, like a sophisticated adult fashion editorial, with non-explicit styling."
+        },
+        {
+          "id": "romantic",
+          "pt": "Romance elegante",
+          "en": "The mood is warm, affectionate and elegant, like a romantic portrait of an adult woman."
+        },
+        {
+          "id": "noir-glamour",
+          "pt": "Glamour noir",
+          "en": "The mood is cinematic and mysterious, with restrained old-Hollywood glamour."
+        },
+        {
+          "id": "luxury",
+          "pt": "Luxo discreto",
+          "en": "The mood is sophisticated and quietly luxurious, with tasteful styling and soft light."
+        },
+        {
+          "id": "evening",
+          "pt": "Elegância noturna",
+          "en": "The mood is poised and festive, like a refined evening portrait."
+        },
+        {
+          "id": "magnetic",
+          "pt": "Presença confiante",
+          "en": "The mood is confident, graceful and charismatic, with expressive portraiture."
+        },
+        {
+          "id": "exp2-beach-confidence",
+          "pt": "Confiança de verão",
+          "en": "The mood is confident and relaxed, like an adult swimwear fashion editorial."
+        },
+        {
+          "id": "exp2-subtle-sensual",
+          "pt": "Sensualidade sutil",
+          "en": "The mood is subtly sensual and self-assured, expressed through adult fashion styling and composed portraiture."
+        },
+        {
+          "id": "exp2-intimate-fashion",
+          "pt": "Glamour de moda íntima",
+          "en": "The mood is refined adult intimate-apparel glamour, with a composed fashion editorial presentation."
+        },
+        {
+          "id": "exp2-playful-flirt",
+          "pt": "Flerte descontraído",
+          "en": "The mood is lightly flirtatious and playful, with an unmistakably adult fashion portrait presentation."
+        }
+      ]
+    },
+    "focus": {
+      "label": "Destaque",
+      "name": "focus",
+      "group": "Clima e expressão",
+      "default": "face",
       "options": [
-      {"id": "face", "pt": "Rosto, cabelo e orelhas", "en": "her face[cat:,| and] hair[cat: and ears] are the center of the image. Draw the hair with soft, airy strands and gentle highlights, the eyes large and expressive[cat:, and the ears fluffy and detailed]. Draw the clothing as described but render it simply, with little extra detail, so it does not compete with the face.", "bg": "softly blurred and low-detail so the character stands out"},
-      {"id": "balanced", "pt": "Equilibrado", "en": "the whole character reads clearly, with the face as the main point of interest and the outfit in a supporting role.", "bg": "softly blurred and low-detail so the character stands out"},
-      {"id": "outfit", "pt": "Roupa em destaque", "en": "the outfit is shown clearly with nice fabric folds and details, while the face stays expressive and clean.", "bg": "softly blurred and low-detail so the character stands out"},
-      {"id": "scenery", "pt": "Cenário em destaque (fundo nítido)", "en": "the scenery shares the spotlight with her: the place is drawn with care and rich, believable detail, like a background painting from an anime film, and she still reads clearly as the main character, in the same art style as the background.", "bg": "drawn sharp, detailed and fully in focus, with no blur and no depth-of-field effect"}
-    ] },
-
-    "expression": { "label": "Expressão", "name": "expression", "group": "Clima e expressão", "default": "hintsmug",
+        {
+          "id": "face",
+          "pt": "Rosto, cabelo e orelhas",
+          "en": "her face[cat:,| and] hair[cat: and ears] are the center of the image. Draw the hair with soft, airy strands and gentle highlights, the eyes large and expressive[cat:, and the ears fluffy and detailed]. Draw the clothing as described but render it simply, with little extra detail, so it does not compete with the face.",
+          "bg": "softly blurred and low-detail so the character stands out"
+        },
+        {
+          "id": "balanced",
+          "pt": "Equilibrado",
+          "en": "the whole character reads clearly, with the face as the main point of interest and the outfit in a supporting role.",
+          "bg": "softly blurred and low-detail so the character stands out"
+        },
+        {
+          "id": "outfit",
+          "pt": "Roupa em destaque",
+          "en": "the outfit is shown clearly with nice fabric folds and details, while the face stays expressive and clean.",
+          "bg": "softly blurred and low-detail so the character stands out"
+        },
+        {
+          "id": "scenery",
+          "pt": "Cenário em destaque (fundo nítido)",
+          "en": "the scenery shares the spotlight with her: the place is drawn with care and rich, believable detail, like a background painting from an anime film, and she still reads clearly as the main character, in the same art style as the background.",
+          "bg": "drawn sharp, detailed and fully in focus, with no blur and no depth-of-field effect"
+        }
+      ]
+    },
+    "expression": {
+      "label": "Expressão",
+      "name": "expression",
+      "group": "Clima e expressão",
+      "default": "hintsmug",
       "options": [
-      {"id": "neutral", "pt": "Neutra (retrato de referência)", "en": "a calm, neutral expression with a relaxed closed mouth and soft eyes fully open, no blush"},
-      {"id": "sweet", "pt": "Sorriso doce", "en": "a sweet, gentle closed-mouth smile, soft eyes fully open, light blush"},
-      {"id": "hintsmug", "pt": "Doce com pitada de convencida", "en": "a sweet smile with just a hint of playful smugness (one corner of the mouth slightly raised), eyes fully open and soft, not half-lidded, light blush"},
-      {"id": "smug", "pt": "Convencida (forte)", "en": "a confident, playful smirk with one eyebrow slightly raised, eyes fully open"},
-      {"id": "shy", "pt": "Tímida", "en": "a shy little smile, light blush, eyes slightly averted"},
-      {"id": "happy", "pt": "Feliz, rindo", "en": "a bright, happy laugh with eyes closed in joyful curves and an open smile"},
-      {"id": "surprised", "pt": "Surpresa", "en": "surprised, with a small open \"o\" mouth and wide eyes"},
-      {"id": "pout", "pt": "Emburrada", "en": "a small pout with one cheek slightly puffed, calm eyes"},
-      {"id": "bored", "pt": "Entediada", "en": "bored and unimpressed, mouth in a flat line, eyes calm"},
-      {"id": "sleepy", "pt": "Com sono", "en": "sleepy, with droopy half-closed eyes and a tiny yawn"},
-      {"id": "asleep", "pt": "Dormindo", "en": "peacefully asleep with eyes closed and a relaxed little smile"},
-      {"id": "aloof", "pt": "Fria e distante", "en": "calm and aloof, a neutral closed mouth, a steady gaze and no blush"},
-      {"id": "flustered", "pt": "Envergonhada (muito)", "en": "flustered and embarrassed, strong blush and a wavy, nervous mouth"},
-      {"id": "teary", "pt": "Chorosa", "en": "a teary-eyed pout with glossy eyes"},
-      {"id": "curious", "pt": "Curiosa", "en": "curious, lips slightly parted, wide and attentive eyes"},
-      {"id": "wink", "pt": "Piscadinha", "en": "a playful wink with a small, cheeky smile"},
-      {"id": "determined", "pt": "Determinada", "en": "determined, with a small confident smile and bright eyes"},
-      {"id": "editorial-calm", "pt": "Serena de editorial", "en": "a poised editorial portrait expression with relaxed brows and a composed closed-mouth smile"},
-      {"id": "knowing-smile", "pt": "Sorriso cúmplice", "en": "a subtle knowing smile with one corner of the mouth slightly raised and attentive eyes"},
-      {"id": "magnetic-gaze", "pt": "Expressão magnética", "en": "a calm confident expression with steady expressive eyes and a relaxed mouth"},
-      {"id": "warm-grin", "pt": "Sorriso caloroso", "en": "a genuine warm smile with softly lifted cheeks and bright relaxed eyes"},
-      {"id": "mysterious-smile", "pt": "Sorriso enigmático", "en": "a restrained mysterious smile with a quiet sparkle in her eyes"},
-      {"id": "gentle-amusement", "pt": "Diversão contida", "en": "a gently amused expression with a small closed-mouth smile and one brow slightly lifted"},
-      {"id": "romantic-smile", "pt": "Sorriso romântico", "en": "a tender affectionate smile with soft eyes and a natural hint of blush"},
-      {"id": "composed-pride", "pt": "Orgulho discreto", "en": "a self-assured expression with a poised chin and a small satisfied smile"},
-      {"id": "soft-focus", "pt": "Olhos suaves e atentos", "en": "a peaceful expression with softly relaxed eyes and naturally resting lips"},
-      {"id": "reflective", "pt": "Contemplativa", "en": "a reflective expression with lightly drawn brows and a serene relaxed mouth"},
-      {"id": "curved-brow", "pt": "Sobrancelha arqueada", "en": "a composed expression with one subtly arched eyebrow and a faint smile"},
-      {"id": "radiant", "pt": "Radiante", "en": "a radiant smile with bright eyes and lifted cheeks"},
-      {"id": "cool-confidence", "pt": "Confiança sofisticada", "en": "a sophisticated composed expression with a steady gaze and a slight confident smile"},
-      {"id": "light-laugh", "pt": "Riso discreto", "en": "a light spontaneous laugh with smiling eyes and relaxed facial muscles"},
-      {"id": "elegant-wink", "pt": "Piscadela elegante", "en": "a brief playful wink with a composed smile and relaxed brows"},
-      {"id": "dreamy-smile", "pt": "Sorriso sonhador", "en": "a distant dreamy smile with relaxed eyes and an expression of quiet delight"}
-    ] },
-
-    "gaze": { "label": "Olhar", "name": "gaze", "group": "Clima e expressão", "default": "viewer",
+        {
+          "id": "neutral",
+          "pt": "Neutra (retrato de referência)",
+          "en": "a calm, neutral expression with a relaxed closed mouth and soft eyes fully open, no blush"
+        },
+        {
+          "id": "sweet",
+          "pt": "Sorriso doce",
+          "en": "a sweet, gentle closed-mouth smile, soft eyes fully open, light blush"
+        },
+        {
+          "id": "hintsmug",
+          "pt": "Doce com pitada de convencida",
+          "en": "a sweet smile with just a hint of playful smugness (one corner of the mouth slightly raised), eyes fully open and soft, not half-lidded, light blush"
+        },
+        {
+          "id": "smug",
+          "pt": "Convencida (forte)",
+          "en": "a confident, playful smirk with one eyebrow slightly raised, eyes fully open"
+        },
+        {
+          "id": "shy",
+          "pt": "Tímida",
+          "en": "a shy little smile, light blush, eyes slightly averted"
+        },
+        {
+          "id": "happy",
+          "pt": "Feliz, rindo",
+          "en": "a bright, happy laugh with eyes closed in joyful curves and an open smile"
+        },
+        {
+          "id": "surprised",
+          "pt": "Surpresa",
+          "en": "surprised, with a small open \"o\" mouth and wide eyes"
+        },
+        {
+          "id": "pout",
+          "pt": "Emburrada",
+          "en": "a small pout with one cheek slightly puffed, calm eyes"
+        },
+        {
+          "id": "bored",
+          "pt": "Entediada",
+          "en": "bored and unimpressed, mouth in a flat line, eyes calm"
+        },
+        {
+          "id": "sleepy",
+          "pt": "Com sono",
+          "en": "sleepy, with droopy half-closed eyes and a tiny yawn"
+        },
+        {
+          "id": "asleep",
+          "pt": "Dormindo",
+          "en": "peacefully asleep with eyes closed and a relaxed little smile"
+        },
+        {
+          "id": "aloof",
+          "pt": "Fria e distante",
+          "en": "calm and aloof, a neutral closed mouth, a steady gaze and no blush"
+        },
+        {
+          "id": "flustered",
+          "pt": "Envergonhada (muito)",
+          "en": "flustered and embarrassed, strong blush and a wavy, nervous mouth"
+        },
+        {
+          "id": "teary",
+          "pt": "Chorosa",
+          "en": "a teary-eyed pout with glossy eyes"
+        },
+        {
+          "id": "curious",
+          "pt": "Curiosa",
+          "en": "curious, lips slightly parted, wide and attentive eyes"
+        },
+        {
+          "id": "wink",
+          "pt": "Piscadinha",
+          "en": "a playful wink with a small, cheeky smile"
+        },
+        {
+          "id": "determined",
+          "pt": "Determinada",
+          "en": "determined, with a small confident smile and bright eyes"
+        },
+        {
+          "id": "editorial-calm",
+          "pt": "Serena de editorial",
+          "en": "a poised editorial portrait expression with relaxed brows and a composed closed-mouth smile"
+        },
+        {
+          "id": "knowing-smile",
+          "pt": "Sorriso cúmplice",
+          "en": "a subtle knowing smile with one corner of the mouth slightly raised and attentive eyes"
+        },
+        {
+          "id": "magnetic-gaze",
+          "pt": "Expressão magnética",
+          "en": "a calm confident expression with steady expressive eyes and a relaxed mouth"
+        },
+        {
+          "id": "warm-grin",
+          "pt": "Sorriso caloroso",
+          "en": "a genuine warm smile with softly lifted cheeks and bright relaxed eyes"
+        },
+        {
+          "id": "mysterious-smile",
+          "pt": "Sorriso enigmático",
+          "en": "a restrained mysterious smile with a quiet sparkle in her eyes"
+        },
+        {
+          "id": "gentle-amusement",
+          "pt": "Diversão contida",
+          "en": "a gently amused expression with a small closed-mouth smile and one brow slightly lifted"
+        },
+        {
+          "id": "romantic-smile",
+          "pt": "Sorriso romântico",
+          "en": "a tender affectionate smile with soft eyes and a natural hint of blush"
+        },
+        {
+          "id": "composed-pride",
+          "pt": "Orgulho discreto",
+          "en": "a self-assured expression with a poised chin and a small satisfied smile"
+        },
+        {
+          "id": "soft-focus",
+          "pt": "Olhos suaves e atentos",
+          "en": "a peaceful expression with softly relaxed eyes and naturally resting lips"
+        },
+        {
+          "id": "reflective",
+          "pt": "Contemplativa",
+          "en": "a reflective expression with lightly drawn brows and a serene relaxed mouth"
+        },
+        {
+          "id": "curved-brow",
+          "pt": "Sobrancelha arqueada",
+          "en": "a composed expression with one subtly arched eyebrow and a faint smile"
+        },
+        {
+          "id": "radiant",
+          "pt": "Radiante",
+          "en": "a radiant smile with bright eyes and lifted cheeks"
+        },
+        {
+          "id": "cool-confidence",
+          "pt": "Confiança sofisticada",
+          "en": "a sophisticated composed expression with a steady gaze and a slight confident smile"
+        },
+        {
+          "id": "light-laugh",
+          "pt": "Riso discreto",
+          "en": "a light spontaneous laugh with smiling eyes and relaxed facial muscles"
+        },
+        {
+          "id": "elegant-wink",
+          "pt": "Piscadela elegante",
+          "en": "a brief playful wink with a composed smile and relaxed brows"
+        },
+        {
+          "id": "dreamy-smile",
+          "pt": "Sorriso sonhador",
+          "en": "a distant dreamy smile with relaxed eyes and an expression of quiet delight"
+        },
+        {
+          "id": "exp2-flirt-smile",
+          "pt": "Sorriso de flerte",
+          "en": "a subtly flirtatious closed-mouth smile with confident expressive eyes"
+        },
+        {
+          "id": "exp2-half-lidded",
+          "pt": "Olhos semicerrados e sorriso",
+          "en": "a composed adult glamour expression with relaxed half-lidded eyes and a slight smile"
+        },
+        {
+          "id": "exp2-poised-lips",
+          "pt": "Lábios relaxados",
+          "en": "a poised fashion portrait expression with naturally relaxed lips slightly parted and calm attentive eyes"
+        },
+        {
+          "id": "exp2-coy-smile",
+          "pt": "Sorriso reservado",
+          "en": "a restrained knowing smile with lightly raised cheeks and a confident gaze"
+        },
+        {
+          "id": "exp2-intent-look",
+          "pt": "Expressão intensa",
+          "en": "an intent self-assured expression with softly defined brows and a relaxed mouth"
+        },
+        {
+          "id": "exp2-amused-wink",
+          "pt": "Piscadela cúmplice",
+          "en": "a confident amused wink with a subtle asymmetric smile"
+        },
+        {
+          "id": "exp2-sun-smile",
+          "pt": "Sorriso ao sol",
+          "en": "a natural sunlit smile with relaxed cheeks and lightly narrowed smiling eyes"
+        },
+        {
+          "id": "exp2-soft-blush",
+          "pt": "Rubor discreto",
+          "en": "a warm confident smile with a faint natural blush and relaxed facial muscles"
+        }
+      ]
+    },
+    "gaze": {
+      "label": "Olhar",
+      "name": "gaze",
+      "group": "Clima e expressão",
+      "default": "viewer",
       "options": [
-      {"id": "viewer", "pt": "Para quem vê", "en": "looking at the viewer"},
-      {"id": "upward", "pt": "De baixo para cima, para quem vê", "en": "looking up at the viewer"},
-      {"id": "away", "pt": "Para o lado", "en": "looking away to the side"},
-      {"id": "down", "pt": "Para baixo", "en": "looking down shyly"},
-      {"id": "sky", "pt": "Para o alto", "en": "looking up toward the sky"},
-      {"id": "closed", "pt": "Olhos fechados", "en": "eyes closed"},
-      {"id": "direct-soft", "pt": "Contato visual suave", "en": "making gentle direct eye contact with the viewer"},
-      {"id": "direct-steady", "pt": "Contato visual firme", "en": "meeting the viewer with a steady composed gaze"},
-      {"id": "side-glance", "pt": "Olhar de canto", "en": "glancing toward the viewer from a three-quarter angle"},
-      {"id": "distance", "pt": "Ao longe", "en": "looking thoughtfully toward a distant point just beyond the frame"},
-      {"id": "lower-side", "pt": "Para baixo e de lado", "en": "looking slightly downward and to the side with a reflective gaze"},
-      {"id": "off-camera", "pt": "Ao lado da câmera", "en": "looking just beside the camera with relaxed attention"}
-    ] },
-
-    "camera": { "label": "Câmera", "name": "camera and framing", "group": "Câmera e estilo", "default": "closeabove",
+        {
+          "id": "viewer",
+          "pt": "Para quem vê",
+          "en": "looking at the viewer"
+        },
+        {
+          "id": "upward",
+          "pt": "De baixo para cima, para quem vê",
+          "en": "looking up at the viewer"
+        },
+        {
+          "id": "away",
+          "pt": "Para o lado",
+          "en": "looking away to the side"
+        },
+        {
+          "id": "down",
+          "pt": "Para baixo",
+          "en": "looking down shyly"
+        },
+        {
+          "id": "sky",
+          "pt": "Para o alto",
+          "en": "looking up toward the sky"
+        },
+        {
+          "id": "closed",
+          "pt": "Olhos fechados",
+          "en": "eyes closed"
+        },
+        {
+          "id": "direct-soft",
+          "pt": "Contato visual suave",
+          "en": "making gentle direct eye contact with the viewer"
+        },
+        {
+          "id": "direct-steady",
+          "pt": "Contato visual firme",
+          "en": "meeting the viewer with a steady composed gaze"
+        },
+        {
+          "id": "side-glance",
+          "pt": "Olhar de canto",
+          "en": "glancing toward the viewer from a three-quarter angle"
+        },
+        {
+          "id": "distance",
+          "pt": "Ao longe",
+          "en": "looking thoughtfully toward a distant point just beyond the frame"
+        },
+        {
+          "id": "lower-side",
+          "pt": "Para baixo e de lado",
+          "en": "looking slightly downward and to the side with a reflective gaze"
+        },
+        {
+          "id": "off-camera",
+          "pt": "Ao lado da câmera",
+          "en": "looking just beside the camera with relaxed attention"
+        },
+        {
+          "id": "exp2-over-shoulder",
+          "pt": "Olhar por cima do ombro",
+          "en": "looking back toward the camera over one shoulder"
+        },
+        {
+          "id": "exp2-horizon",
+          "pt": "Horizonte do mar",
+          "en": "looking toward the distant coastal horizon"
+        },
+        {
+          "id": "exp2-downward-soft",
+          "pt": "Olhar baixo e tranquilo",
+          "en": "looking gently downward with a calm composed gaze"
+        },
+        {
+          "id": "exp2-side-return",
+          "pt": "Voltando o olhar para a câmera",
+          "en": "glancing back toward the camera with her head turned slightly to one side"
+        }
+      ]
+    },
+    "camera": {
+      "label": "Câmera",
+      "name": "camera and framing",
+      "group": "Câmera e estilo",
+      "default": "closeabove",
       "options": [
-      {"id": "closeabove", "pt": "Perto, de cima, inclinada no rosto", "en": "close to her, framed from the hips up so her face is large in the frame; the camera is slightly above her eye level, looking gently down at her face, with a subtle tilt toward her face"},
-      {"id": "portrait", "pt": "Close (cabeça e ombros)", "en": "a head-and-shoulders close-up at eye level"},
-      {"id": "waist", "pt": "Da cintura para cima", "en": "framed from the waist up, camera at eye level"},
-      {"id": "knees", "pt": "Dos joelhos para cima", "en": "framed from the knees up, camera at eye level"},
-      {"id": "full", "pt": "Corpo inteiro", "en": "full body in frame with some space around her, camera at eye level"},
-      {"id": "fullabove", "pt": "Corpo inteiro, de cima", "en": "full body in frame, the camera slightly above her and looking down"},
-      {"id": "high", "pt": "Bem de cima", "en": "a high angle from above, looking down at her"},
-      {"id": "chestlow", "pt": "Do peito para cima, de baixo", "en": "framed from the chest up, the camera slightly below her eye level, looking up at her face"},
-      {"id": "dutch", "pt": "Dinâmica (inclinada)", "en": "a dynamic, slightly tilted (dutch) angle, framed from mid-thigh up"},
-      {"id": "selfie", "pt": "Ponto de vista de selfie", "en": "a selfie point of view from her extended arm, slightly above her, with a gentle wide-angle look"}
-    ] },
-
-    "style": { "label": "Traço", "name": "art style", "group": "Câmera e estilo", "default": "ln2010",
+        {
+          "id": "closeabove",
+          "pt": "Perto, de cima, inclinada no rosto",
+          "en": "close to her, framed from the hips up so her face is large in the frame; the camera is slightly above her eye level, looking gently down at her face, with a subtle tilt toward her face"
+        },
+        {
+          "id": "portrait",
+          "pt": "Close (cabeça e ombros)",
+          "en": "a head-and-shoulders close-up at eye level"
+        },
+        {
+          "id": "waist",
+          "pt": "Da cintura para cima",
+          "en": "framed from the waist up, camera at eye level"
+        },
+        {
+          "id": "knees",
+          "pt": "Dos joelhos para cima",
+          "en": "framed from the knees up, camera at eye level"
+        },
+        {
+          "id": "full",
+          "pt": "Corpo inteiro",
+          "en": "full body in frame with some space around her, camera at eye level"
+        },
+        {
+          "id": "fullabove",
+          "pt": "Corpo inteiro, de cima",
+          "en": "full body in frame, the camera slightly above her and looking down"
+        },
+        {
+          "id": "high",
+          "pt": "Bem de cima",
+          "en": "a high angle from above, looking down at her"
+        },
+        {
+          "id": "chestlow",
+          "pt": "Do peito para cima, de baixo",
+          "en": "framed from the chest up, the camera slightly below her eye level, looking up at her face"
+        },
+        {
+          "id": "dutch",
+          "pt": "Dinâmica (inclinada)",
+          "en": "a dynamic, slightly tilted (dutch) angle, framed from mid-thigh up"
+        },
+        {
+          "id": "selfie",
+          "pt": "Ponto de vista de selfie",
+          "en": "a selfie point of view from her extended arm, slightly above her, with a gentle wide-angle look"
+        },
+        {
+          "id": "exp2-full-threequarter",
+          "pt": "Corpo inteiro em três-quartos",
+          "en": "an eye-level full-body three-quarter view with natural perspective and space around the whole figure"
+        },
+        {
+          "id": "exp2-seated-editorial",
+          "pt": "Sentada, enquadramento editorial",
+          "en": "an eye-level three-quarter composition of the seated figure with face and outfit clearly readable"
+        },
+        {
+          "id": "exp2-back-threequarter",
+          "pt": "Costas em três-quartos",
+          "en": "an eye-level full-body three-quarter rear view with her face visible as she turns toward the camera"
+        },
+        {
+          "id": "exp2-pool-eye-level",
+          "pt": "À altura da borda da piscina",
+          "en": "a natural eye-level composition from beside the pool, keeping the face and outfit clearly visible without extreme perspective"
+        }
+      ]
+    },
+    "style": {
+      "label": "Traço",
+      "name": "art style",
+      "group": "Câmera e estilo",
+      "default": "ln2010",
       "options": [
-      {"id": "ln2010", "pt": "Light novel 2010s (sem cara de IA)", "en": "hand-drawn anime illustration look, like a 2010s light novel illustration. Clean thin lineart with slight line-weight variation, soft two-tone cel shading, matte skin with no glossy or plastic shine, slightly desaturated colors, soft airy lighting. Avoid hyper-detailed textures and 3D-like rendering."},
-      {"id": "tvanime", "pt": "Anime de TV (cel moderno)", "en": "modern TV-anime cel shading: crisp lineart, flat colors with a single shadow tone, clean and bright. Matte skin, no glossy shine."},
-      {"id": "watercolor", "pt": "Aquarela suave", "en": "soft watercolor-like anime illustration with gentle color bleeding, a light paper texture and delicate lineart."},
-      {"id": "sketch", "pt": "Rascunho colorido", "en": "loose pencil-sketch anime style with visible construction lines and a light color wash."},
-      {"id": "chibi", "pt": "Chibi", "en": "chibi (super-deformed) style: oversized head, small rounded body, simple shapes and thick soft lineart."},
-      {"id": "keyvisual", "pt": "Key visual polido (mais brilho)", "en": "polished anime key-visual rendering with rich lighting, glossy highlights and detailed shading."}
-    ] },
-
-    "palette": { "label": "Paleta (temperatura de cor)", "name": "color palette", "group": "Câmera e estilo", "default": "pastel",
+        {
+          "id": "ln2010",
+          "pt": "Light novel 2010s (sem cara de IA)",
+          "en": "hand-drawn anime illustration look, like a 2010s light novel illustration. Clean thin lineart with slight line-weight variation, soft two-tone cel shading, matte skin with no glossy or plastic shine, slightly desaturated colors, soft airy lighting. Avoid hyper-detailed textures and 3D-like rendering."
+        },
+        {
+          "id": "tvanime",
+          "pt": "Anime de TV (cel moderno)",
+          "en": "modern TV-anime cel shading: crisp lineart, flat colors with a single shadow tone, clean and bright. Matte skin, no glossy shine."
+        },
+        {
+          "id": "watercolor",
+          "pt": "Aquarela suave",
+          "en": "soft watercolor-like anime illustration with gentle color bleeding, a light paper texture and delicate lineart."
+        },
+        {
+          "id": "sketch",
+          "pt": "Rascunho colorido",
+          "en": "loose pencil-sketch anime style with visible construction lines and a light color wash."
+        },
+        {
+          "id": "chibi",
+          "pt": "Chibi",
+          "en": "chibi (super-deformed) style: oversized head, small rounded body, simple shapes and thick soft lineart."
+        },
+        {
+          "id": "keyvisual",
+          "pt": "Key visual polido (mais brilho)",
+          "en": "polished anime key-visual rendering with rich lighting, glossy highlights and detailed shading."
+        }
+      ]
+    },
+    "palette": {
+      "label": "Paleta (temperatura de cor)",
+      "name": "color palette",
+      "group": "Câmera e estilo",
+      "default": "pastel",
       "options": [
-      {"id": "pastel", "pt": "Pastel neutra", "en": "a soft pastel palette with a neutral color temperature"},
-      {"id": "warm", "pt": "Quente (dourado e pêssego)", "en": "a warm color temperature: golden and peach tones in the skin and hair, soft warm light coming from the left"},
-      {"id": "cool", "pt": "Fria (sombras azuladas)", "en": "a cool color temperature: bluish shadows, paler and cooler skin and hair tones, soft blue-white light coming from the left"},
-      {"id": "night", "pt": "Noite", "en": "a night palette: deep blue ambient light with a soft warm rim light along her outline"},
-      {"id": "sunset", "pt": "Pôr do sol", "en": "a sunset palette: an orange-pink glow from one side and long, soft shadows"},
-      {"id": "spring", "pt": "Primavera", "en": "a fresh spring palette of light greens and cherry-blossom pinks"},
-      {"id": "autumn", "pt": "Outono", "en": "an autumn palette of amber, maroon and mustard accents"},
-      {"id": "mono", "pt": "Monocromática + destaque", "en": "a muted monochrome palette with {{accentColor}} as the only accent color"}
-    ] }
+        {
+          "id": "pastel",
+          "pt": "Pastel neutra",
+          "en": "a soft pastel palette with a neutral color temperature"
+        },
+        {
+          "id": "warm",
+          "pt": "Quente (dourado e pêssego)",
+          "en": "a warm color temperature: golden and peach tones in the skin and hair, soft warm light coming from the left"
+        },
+        {
+          "id": "cool",
+          "pt": "Fria (sombras azuladas)",
+          "en": "a cool color temperature: bluish shadows, paler and cooler skin and hair tones, soft blue-white light coming from the left"
+        },
+        {
+          "id": "night",
+          "pt": "Noite",
+          "en": "a night palette: deep blue ambient light with a soft warm rim light along her outline"
+        },
+        {
+          "id": "sunset",
+          "pt": "Pôr do sol",
+          "en": "a sunset palette: an orange-pink glow from one side and long, soft shadows"
+        },
+        {
+          "id": "spring",
+          "pt": "Primavera",
+          "en": "a fresh spring palette of light greens and cherry-blossom pinks"
+        },
+        {
+          "id": "autumn",
+          "pt": "Outono",
+          "en": "an autumn palette of amber, maroon and mustard accents"
+        },
+        {
+          "id": "mono",
+          "pt": "Monocromática + destaque",
+          "en": "a muted monochrome palette with {{accentColor}} as the only accent color"
+        },
+        {
+          "id": "exp2-coastal",
+          "pt": "Azul costeiro e areia",
+          "en": "a balanced coastal palette of turquoise, pale sand and warm natural skin tones"
+        },
+        {
+          "id": "exp2-coral-gold",
+          "pt": "Coral e dourado",
+          "en": "a restrained coral-and-gold palette with warm highlights and neutral shadows"
+        },
+        {
+          "id": "exp2-lagoon",
+          "pt": "Verde-lagoa e branco",
+          "en": "a fresh lagoon-green and ivory palette with natural skin tones"
+        },
+        {
+          "id": "exp2-rose-noir",
+          "pt": "Rosa queimado e preto",
+          "en": "a sophisticated palette of dusty rose, charcoal and restrained warm accents"
+        }
+      ]
+    },
+    "sceneLighting": {
+      "label": "Iluminação da cena",
+      "name": "scene lighting",
+      "group": "Imagem",
+      "default": "exp2-light-none",
+      "options": [
+        {
+          "id": "exp2-light-none",
+          "pt": "Sem ajuste adicional",
+          "en": ""
+        },
+        {
+          "id": "exp2-light-sun-diffused",
+          "pt": "Sol difuso",
+          "en": "Lighting: softly diffused natural sunlight with gentle readable shadows."
+        },
+        {
+          "id": "exp2-light-golden",
+          "pt": "Luz dourada",
+          "en": "Lighting: low warm golden sunlight with a soft edge light and balanced shadows."
+        },
+        {
+          "id": "exp2-light-overcast",
+          "pt": "Luz de céu encoberto",
+          "en": "Lighting: even overcast daylight with soft contrast and accurate fabric colors."
+        },
+        {
+          "id": "exp2-light-window-side",
+          "pt": "Janela lateral",
+          "en": "Lighting: soft lateral window light shaping the face and clothing."
+        },
+        {
+          "id": "exp2-light-softbox",
+          "pt": "Softbox de editorial",
+          "en": "Lighting: a broad softbox key light with gentle fill and controlled highlights."
+        },
+        {
+          "id": "exp2-light-back-rim",
+          "pt": "Contraluz suave",
+          "en": "Lighting: soft backlighting with sufficient front fill to keep the face and clothing readable."
+        },
+        {
+          "id": "exp2-light-amber-lamp",
+          "pt": "Luz âmbar de luminária",
+          "en": "Lighting: warm amber practical lamps with a soft neutral fill on the face."
+        },
+        {
+          "id": "exp2-light-blue-hour",
+          "pt": "Hora azul",
+          "en": "Lighting: balanced blue-hour ambient light with gentle warm accents."
+        },
+        {
+          "id": "exp2-light-pool-reflect",
+          "pt": "Reflexos da água",
+          "en": "Lighting: soft reflected pool light with delicate moving patterns on the surrounding surfaces."
+        },
+        {
+          "id": "exp2-light-rose-cobalt",
+          "pt": "Rosa e azul de estúdio",
+          "en": "Lighting: restrained rose and cobalt studio accents balanced by a neutral facial key light."
+        },
+        {
+          "id": "exp2-light-moon-fill",
+          "pt": "Luar com preenchimento",
+          "en": "Lighting: cool moonlike edge light with soft neutral fill that preserves facial and garment detail."
+        }
+      ]
+    },
+    "coastalWeather": {
+      "label": "Condições do litoral",
+      "name": "coastal conditions",
+      "group": "Imagem",
+      "default": "exp2-weather-none",
+      "options": [
+        {
+          "id": "exp2-weather-none",
+          "pt": "Sem ajuste adicional",
+          "en": ""
+        },
+        {
+          "id": "exp2-weather-clear",
+          "pt": "Céu limpo",
+          "en": "Coastal conditions: a clear sky and good visibility."
+        },
+        {
+          "id": "exp2-weather-calm",
+          "pt": "Mar calmo",
+          "en": "Coastal conditions: calm water and a quiet shoreline."
+        },
+        {
+          "id": "exp2-weather-breeze",
+          "pt": "Brisa leve",
+          "en": "Coastal conditions: a light sea breeze moving hair and loose outer fabric naturally."
+        },
+        {
+          "id": "exp2-weather-haze",
+          "pt": "Névoa no horizonte",
+          "en": "Coastal conditions: a faint marine haze softening the distant horizon."
+        },
+        {
+          "id": "exp2-weather-clouds",
+          "pt": "Nuvens esparsas",
+          "en": "Coastal conditions: scattered light clouds above the sea."
+        },
+        {
+          "id": "exp2-weather-after-rain",
+          "pt": "Depois da chuva",
+          "en": "Coastal conditions: recently cleared rain with damp nearby ground and a fresh clear atmosphere."
+        },
+        {
+          "id": "exp2-weather-small-waves",
+          "pt": "Ondas pequenas",
+          "en": "Coastal conditions: small gentle waves breaking along the shoreline."
+        }
+      ]
+    },
+    "beachProps": {
+      "label": "Objetos de praia",
+      "name": "beach props",
+      "group": "Imagem",
+      "default": [],
+      "multi": true,
+      "options": [
+        {
+          "id": "exp2-prop-parasol",
+          "pt": "Guarda-sol",
+          "en": "Scene prop: a simple beach parasol standing nearby.",
+          "slot": "shade"
+        },
+        {
+          "id": "exp2-prop-lounger",
+          "pt": "Espreguiçadeira",
+          "en": "Scene prop: a neatly arranged lounge chair nearby.",
+          "slot": "seating"
+        },
+        {
+          "id": "exp2-prop-towel",
+          "pt": "Toalha na areia",
+          "en": "Scene prop: a folded beach towel resting on the sand.",
+          "slot": "ground-textile"
+        },
+        {
+          "id": "exp2-prop-board",
+          "pt": "Prancha de surf",
+          "en": "Scene prop: a surfboard resting securely beside the scene.",
+          "slot": "board"
+        },
+        {
+          "id": "exp2-prop-paddleboard",
+          "pt": "Prancha de SUP",
+          "en": "Scene prop: a paddleboard with its paddle resting beside it.",
+          "slot": "board"
+        },
+        {
+          "id": "exp2-prop-low-table",
+          "pt": "Mesa baixa",
+          "en": "Scene prop: a small low wooden table positioned nearby.",
+          "slot": "table"
+        },
+        {
+          "id": "exp2-prop-drink",
+          "pt": "Água com frutas",
+          "en": "Scene prop: a glass of fruit-infused water resting on a small tray.",
+          "slot": "refreshment"
+        },
+        {
+          "id": "exp2-prop-lantern",
+          "pt": "Lanterna decorativa",
+          "en": "Scene prop: a small decorative lantern positioned on a stable surface.",
+          "slot": "decoration"
+        },
+        {
+          "id": "exp2-prop-shells",
+          "pt": "Conchas decorativas",
+          "en": "Scene prop: a few natural seashells arranged on the sand.",
+          "slot": "decoration"
+        },
+        {
+          "id": "exp2-prop-beach-bench",
+          "pt": "Banco de madeira",
+          "en": "Scene prop: a simple wooden beach bench nearby.",
+          "slot": "seating"
+        }
+      ]
+    }
   }
 }

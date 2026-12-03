@@ -211,6 +211,57 @@ bool ConstraintSession::HasUnmodeledFallback(Vertex mode) const {
     return isNone("top") && isNone("underTop");
 }
 
+OutfitProfiles ConstraintSession::Profiles() const {
+    OutfitProfiles result;
+    const auto& m = *model_;
+    if (m.mode == Missing || m.selections[m.mode].size() != 1 || m.contexts.size() != m.slots.size())
+        return result;
+    const auto mode = *m.selections[m.mode].begin();
+    const auto modeRule = std::ranges::find(m.modes, mode, &ModeRule::mode);
+    if (modeRule == m.modes.end() || HasUnmodeledFallback(mode)) return result;
+
+    const auto family = m.graph.ids.find("outfits#/k:modesty");
+    if (family == m.graph.ids.end()) return result;
+    const auto piecesMode = ChoiceKey(m.graph, mode) == "pieces";
+    result.complete = true;
+    bool relaxed = false;
+    for (const auto& slot : m.slots) {
+        const auto& domain = m.domains[slot.domain];
+        if (domain.applicability == OptionState::Inapplicable) continue;
+        const auto& selected = m.selections[slot.domain];
+        if (domain.applicability != OptionState::Available || selected.size() != 1) {
+            result.complete = false;
+            continue;
+        }
+        const auto piece = *selected.begin();
+        const auto option = std::ranges::find(domain.options, piece, &EvaluatedOption::value);
+        if (option->state != OptionState::Available) {
+            result.complete = false;
+            continue;
+        }
+        relaxed |= Value(m.graph, Child(m.graph, piece, "relaxed")) == "true";
+        // The consumer applies explicit profiles to base garments. In ready
+        // and dress modes the mode declaration names the base garment slot.
+        const auto name = m.Axis(slot.domain).name.substr(SlotPrefix.size());
+        const auto eligible = piecesMode
+            ? name == "top" || name == "outer" || name == "bottom" || name == "underTop" || name == "underBottom"
+            : m.slots[modeRule->main].domain == slot.domain;
+        if (!eligible) continue;
+        const auto declaration = Child(m.graph, piece, "modestyProfile");
+        if (declaration != Missing) {
+            const auto profile = Child(m.graph, family->second, Value(m.graph, declaration));
+            if (profile == Missing) result.complete = false;
+            else result.garments.push_back({domain.scope.axis, piece, declaration, profile});
+        }
+    }
+    if (result.complete && result.garments.empty()) {
+        const auto legacy = Child(m.graph, family->second, relaxed ? "relaxed" : "default");
+        if (legacy == Missing) result.complete = false;
+        else result.legacy = legacy;
+    }
+    return result;
+}
+
 void ConstraintSession::Model::BuildOutfits() {
     for (auto& slot : slots) {
         const auto& axis = Axis(slot.domain);

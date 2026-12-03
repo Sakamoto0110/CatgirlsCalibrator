@@ -4,6 +4,8 @@
 
 The authoritative inputs remain catalog.json, outfits.json and prefabs.json under data/source. The normalizer retains every JSON node and the declared relations from those documents. Running it with those three sources alone reproduces the existing snapshot byte for byte.
 
+See [Catalog expansion 02](catalog-expansion-02.md) for the current handoff, scoped profile relations and validation results.
+
 Use --extra <path> once per additional JSON document. Its unique filename stem becomes the document ID. An object with dimension set to true and an options array declares a discovered dimension. Options can be objects with string IDs or strings. Use --declarations <path> to supply additional dimensions and imported links explicitly. A dimension entry has vertex, optionDomain and name, with optional multiple and customEntries flags. An imported relation entry has from, to, type and optional qualifier. An option domain can be in a different document. Each choice retains the canonical graph ID from its authoritative list. Normalization visits the structural tree iteratively. JSON parsing, the length of stable paths and available resources determine practical depth.
 
 The application takes --catalog <directory> with graph.json and either classification.json or the legacy mapa_macros_grafo.json. Launch with --overlay <file> to choose authored data, and --state <file> to choose the revision and layout ledger. The default ledger sits beside the overlay as catalog-revisions.json. For an isolated comparison, use the same explicit ledger and overlay for each revision in sequence. The original source documents are input only.
