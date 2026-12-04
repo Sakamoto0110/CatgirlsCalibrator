@@ -1750,6 +1750,19 @@
         "format": "portrait",
         "focus": "balanced"
       }
+    },
+    {
+      "id": "mirror-selfie-full",
+      "name": "Selfie de corpo inteiro no espelho",
+      "category": "Em pé",
+      "desc": "Em frente ao espelho, olha para a tela do celular e fotografa o próprio reflexo dos pés à cabeça.",
+      "pose": "standing in front of a full-length mirror, holding a smartphone upright in one hand at chest height with its rear camera facing the mirror, looking down at the screen, her face unobstructed and her free arm relaxed at her side, taking a mirror selfie framed from the phone's point of view with her entire reflection visible from head to toe",
+      "defaults": {
+        "camera": "full",
+        "background": "exp2-dressing-mirror",
+        "gaze": "exp2-downward-soft",
+        "format": "portrait"
+      }
     }
   ]
 }

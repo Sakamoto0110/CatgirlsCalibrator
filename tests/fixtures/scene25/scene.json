@@ -17,6 +17,7 @@
     "a": {
       "alias": "Avery",
       "attributes": {"species": "catgirl", "hairColor": "honey", "idlePose": "front"},
+      "pose": {"prefabId": "idle"},
       "outfit": {"mode": "ready", "slots": {
         "full": {"pieceId": "exp2-bikini-builder", "properties": {"exp2SwimFinish": "exp2-matte"}},
         "legs": {"pieceId": "thighhigh"}

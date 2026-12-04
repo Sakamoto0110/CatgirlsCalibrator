@@ -4,7 +4,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <functional>
 
 namespace explorer {
 enum class SearchMode { Find, Enumerate, Sample, Count };
@@ -30,7 +29,6 @@ struct SearchQuery {
     std::vector<ScopedValue> contains;
     // A single-choice scope can expose one neutral value that contributes no effective field.
     std::vector<ScopedValue> neutral;
-    std::function<OptionState(const std::vector<ScopedValue>&)> checkContext;
     SearchMode mode = SearchMode::Find;
     std::uint64_t seed = 0;
     std::size_t maxStates = 100'000;
@@ -67,7 +65,7 @@ std::string_view SearchStopName(SearchStop reason);
 
 class ConfigurationSearch {
 public:
-    ConfigurationSearch(const Graph& graph, SearchQuery query);
+    ConfigurationSearch(const Graph& graph, const EngineCatalog& catalog, const SearchQuery& query);
     ~ConfigurationSearch();
     ConfigurationSearch(const ConfigurationSearch&) = delete;
     ConfigurationSearch& operator=(const ConfigurationSearch&) = delete;

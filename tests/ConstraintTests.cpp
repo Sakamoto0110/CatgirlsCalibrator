@@ -1,4 +1,5 @@
 #include "Constraints.hpp"
+#include "GraphEngine.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -31,10 +32,18 @@ const std::string Gown = Top + "/k:pieces/id:nightgownlong";
 const std::string Pleated = Bottom + "/k:pieces/id:pleated";
 const std::string Wool = Fabric + "/k:options/id:wool";
 
+struct TestGraph {
+    EngineCatalog catalog;
+    Graph graph;
+
+    explicit TestGraph(const std::string& bytes)
+        : catalog(EngineCatalog::FromGraphJson(bytes)), graph(Graph::FromCatalog(catalog)) {}
+};
+
 struct Fixture {
     const Graph& graph;
     ConstraintSession state;
-    explicit Fixture(const Graph& graph) : graph(graph), state(graph) {}
+    explicit Fixture(const TestGraph& input) : graph(input.graph), state(graph, input.catalog) {}
     Vertex Id(const std::string& key) const { return graph.ids.at(key); }
     std::size_t Domain(const std::string& axis, const std::string& slot = {}) const {
         return state.Find({Id(axis), slot.empty() ? NoConstraintVertex : Id(slot)}).value();
@@ -53,19 +62,30 @@ struct Fixture {
     }
 };
 
-Vertex AppendField(Graph& graph, Vertex parent, std::string segment, std::string pointer, std::string type, std::string value) {
-    const auto& origin = graph.At(parent);
-    Node node{origin.id + "/" + segment, "property", segment, origin.source, origin.pointer + "/" + pointer,
-              std::move(type), {}, {}, std::move(value), origin.depth + 1, parent, {}, {}};
-    const auto index = graph.nodes.size();
-    graph.ids.emplace(node.id, index);
-    graph.nodes[parent].children.push_back(index);
-    graph.nodes.push_back(std::move(node));
-    return index;
+std::string AppendField(EngineJson& graph, const std::string& parent, const std::string& segment,
+                        const std::string& member, std::string_view type, std::string value) {
+    auto& vertices = graph.at("vertices");
+    const auto origin = std::ranges::find_if(vertices, [&](const auto& row) { return row.at("id") == parent; });
+    Check(origin != vertices.end(), "Missing parent for controlled graph variant");
+    const auto id = parent + "/" + segment;
+    const auto depth = origin->at("depth").get<std::size_t>() + 1;
+    EngineJson row = {{"id", id}, {"kind", "property"}, {"label", segment}, {"source", origin->at("source")},
+        {"pointer", origin->at("pointer").get<std::string>() + "/" + member}, {"type", type}, {"group", ""},
+        {"sourceId", ""}, {"member", member}, {"depth", depth}};
+    if (type == "string") row["value"] = std::move(value);
+    vertices.push_back(std::move(row));
+    auto& edges = graph.at("edges");
+    edges.push_back({{"from", parent}, {"to", id}, {"type", "contains"}, {"qualifier", ""}, {"weight", 1.0}});
+    auto& stats = graph.at("statistics");
+    stats["maximumDepth"] = std::max(depth, stats.at("maximumDepth").get<std::size_t>());
+    stats["vertices"] = vertices.size();
+    stats["edges"] = edges.size();
+    return id;
 }
 
-void Themes(const Graph& graph) {
-    Fixture f(graph);
+void Themes(const TestGraph& input) {
+    Fixture f(input);
+    const auto& graph = f.graph;
     const auto gothicDress = Full + "/k:pieces/id:theme-gothic";
     f.Toggle(Full, gothicDress);
     Check(f.Option(Theme, Idol).state == OptionState::Available, "Hidden choice constrained a partial mode");
@@ -99,8 +119,9 @@ void Themes(const Graph& graph) {
     std::cout << "PASS theme gating, conditional propagation and retraction, removed property\n";
 }
 
-void SlotsAndProperties(const Graph& graph) {
-    Fixture f(graph);
+void SlotsAndProperties(const TestGraph& input) {
+    Fixture f(input);
+    const auto& graph = f.graph;
     f.Toggle(Mode, Ready);
     f.Toggle(Full, Full + "/k:pieces/id:street");
     const auto feet = Outfit + "feet";
@@ -144,8 +165,8 @@ void SlotsAndProperties(const Graph& graph) {
     std::cout << "PASS mode, cover and legs rules, allow and override, shared scopes, optional defaults\n";
 }
 
-void Independent(const Graph& graph) {
-    Fixture f(graph);
+void Independent(const TestGraph& input) {
+    Fixture f(input);
     const auto hair = Vars + "hairAccessory";
     const auto ribbons = hair + "/k:options/id:ribbons";
     const auto bows = hair + "/k:options/id:bigbows";
@@ -167,12 +188,12 @@ void Independent(const Graph& graph) {
     std::cout << "PASS multi-picker exclusions and independent invalidation\n";
 }
 
-void ConsumerEdgeCases(Graph graph) {
-    const auto topFabric = graph.ids.at(Blouse + "/k:props/k:fabric");
-    AppendField(graph, topFabric, "k:fixed", "fixed", "string", "wool");
-    const auto covers = AppendField(graph, graph.ids.at(Pleated), "k:covers", "covers", "array", "");
+void ConsumerEdgeCases(EngineJson graph) {
+    AppendField(graph, Blouse + "/k:props/k:fabric", "k:fixed", "fixed", "string", "wool");
+    const auto covers = AppendField(graph, Pleated, "k:covers", "covers", "array", "");
     AppendField(graph, covers, "i:0", "0", "string", "top");
-    Fixture f(graph);
+    const TestGraph variant(graph.dump());
+    Fixture f(variant);
     f.Toggle(Mode, Pieces);
     f.Toggle(Top, Blouse);
     const auto trousers = Bottom + "/k:pieces/id:trousers";
@@ -197,8 +218,8 @@ void ConsumerEdgeCases(Graph graph) {
     std::cout << "PASS fixed precedence and mutual coverage on controlled graph variants\n";
 }
 
-void ExpansionProfiles(const Graph& graph) {
-    Fixture f(graph);
+void ExpansionProfiles(const TestGraph& input, const EngineJson& source) {
+    Fixture f(input);
     const auto profile = [&](std::string_view key) { return f.Id("outfits#/k:modesty/k:" + std::string(key)); };
     const auto piece = [](const std::string& slot, std::string_view key) { return slot + "/k:pieces/id:" + std::string(key); };
     const auto legs = Outfit + "legs", feet = Outfit + "feet";
@@ -284,12 +305,12 @@ void ExpansionProfiles(const Graph& graph) {
           "Mixed profiles lost their scopes or a null override leaked a property");
 
     // A hidden swimmer still contributes its cover before profile collection.
-    Graph reciprocal = graph;
-    const auto covers = AppendField(reciprocal, f.Id(shorts), "k:covers", "covers", "array", "");
+    auto reciprocal = source;
+    const auto covers = AppendField(reciprocal, shorts, "k:covers", "covers", "array", "");
     AppendField(reciprocal, covers, "i:0", "0", "string", "top");
-    const auto topCovers = reciprocal.ids.at(swimTop + "/k:covers");
-    AppendField(reciprocal, topCovers, "i:1", "1", "string", "bottom");
-    Fixture coupled(reciprocal);
+    AppendField(reciprocal, swimTop + "/k:covers", "i:1", "1", "string", "bottom");
+    const TestGraph reciprocalGraph(reciprocal.dump());
+    Fixture coupled(reciprocalGraph);
     coupled.Toggle(Mode, Pieces);
     coupled.Toggle(Top, swimTop);
     coupled.Toggle(Bottom, shorts);
@@ -297,9 +318,10 @@ void ExpansionProfiles(const Graph& graph) {
           coupled.Option(Bottom, shorts).state == OptionState::Inapplicable &&
           coupled.Option(underTop, softbra).state == OptionState::Inapplicable &&
           coupled.state.Profiles().garments.empty(), "Reciprocal coverage was filtered before resolving visible profiles");
-    Graph accessory = graph;
-    AppendField(accessory, f.Id(loafers), "k:modestyProfile", "modestyProfile", "string", "swimwear");
-    Fixture readyWithShoes(accessory);
+    auto accessory = source;
+    AppendField(accessory, loafers, "k:modestyProfile", "modestyProfile", "string", "swimwear");
+    const TestGraph accessoryGraph(accessory.dump());
+    Fixture readyWithShoes(accessoryGraph);
     readyWithShoes.Toggle(Mode, Ready);
     readyWithShoes.Toggle(Full, cardigan);
     readyWithShoes.Toggle(legs, thighhigh);
@@ -310,8 +332,8 @@ void ExpansionProfiles(const Graph& graph) {
     std::cout << "PASS expansion profile provenance, legacy fallback, mixed outfits and reciprocal coverage\n";
 }
 
-void ExpansionProperties(const Graph& graph) {
-    Fixture f(graph);
+void ExpansionProperties(const TestGraph& input) {
+    Fixture f(input);
     const auto finish = Props + "exp2SwimFinish";
     const auto matte = finish + "/k:options/id:exp2-matte";
     f.Toggle(Mode, Ready);
@@ -347,12 +369,14 @@ void ExpansionProperties(const Graph& graph) {
 int main(int argc, char** argv) {
     try {
         Check(argc == 2, "Expected the real graph path");
-        const auto graph = Graph::Load(argv[1]);
+        const auto bytes = ReadEngineInput(argv[1]);
+        const TestGraph graph(bytes);
+        const auto source = EngineJson::parse(bytes);
         Themes(graph);
         SlotsAndProperties(graph);
         Independent(graph);
-        ConsumerEdgeCases(graph);
-        ExpansionProfiles(graph);
+        ConsumerEdgeCases(source);
+        ExpansionProfiles(graph, source);
         ExpansionProperties(graph);
         return 0;
     } catch (const std::exception& error) {

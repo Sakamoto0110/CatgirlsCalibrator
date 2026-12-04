@@ -1,4 +1,5 @@
 #include "Interaction.hpp"
+#include "GraphEngine.hpp"
 #include "PlatformInput.hpp"
 #include "ScaleBenchmark.hpp"
 
@@ -130,6 +131,29 @@ std::string FileSha256(const std::filesystem::path& path) {
     return result;
 }
 
+Json GraphEngineIdentity() {
+    const auto abi = cge_v1_abi_version();
+    const auto version = EngineText(cge_v1_version());
+    if (abi != CGE_ABI_VERSION || version != EXPLORER_GRAPH_ENGINE_VERSION)
+        throw std::runtime_error("The loaded CatgirlGraphEngine version differs from the compiled SDK");
+    HMODULE library = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(&cge_v1_abi_version), &library)) {
+        throw std::runtime_error("Cannot identify the loaded CatgirlGraphEngine library");
+    }
+    const auto path = ModulePath(library);
+    const auto expectedPath = ModulePath(nullptr).parent_path() / "CatgirlGraphEngine.dll";
+    if (!std::filesystem::equivalent(path, expectedPath))
+        throw std::runtime_error("The loaded CatgirlGraphEngine library is outside the Explorer runtime");
+    const auto hash = FileSha256(path);
+    if (hash != EXPLORER_GRAPH_ENGINE_SHA256)
+        throw std::runtime_error("The loaded CatgirlGraphEngine checksum differs from the SDK manifest");
+    const auto utf8 = path.u8string();
+    return {{"path", std::string(utf8.begin(), utf8.end())}, {"version", version}, {"abiVersion", abi},
+            {"sha256", hash}, {"sdkId", EXPLORER_GRAPH_ENGINE_SDK_ID}};
+}
+
 HWND NativeWindow(const pixie::Window& window) {
     using GetNative = HWND (*)(GLFWwindow*);
     const auto library = GetModuleHandleW(L"glfw3.dll");
@@ -143,7 +167,8 @@ Json GraphicsIdentity() {
             {"GL_VERSION", GlString(GL_VERSION)}, {"remoteSession", GetSystemMetrics(SM_REMOTESESSION) != 0}};
 }
 
-void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Window& window, Renderer& renderer,
+void ValidateNavigation(const Graph& graph, const SemanticMap& map, const EngineCatalog& catalog,
+                        pixie::Window& window, Renderer& renderer,
                         const std::filesystem::path& directory, Json identity, bool capture) {
     std::filesystem::create_directories(directory);
     const auto size = window.GetFramebufferSize();
@@ -512,7 +537,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, pixie::Windo
                 {"direction", "undirected"}, {"frequency", proof.frequency}, {"prefabs", std::move(witnesses)},
                 {"returnedToSource", true}};
         }
-        ConstraintSession partial(graph);
+        ConstraintSession partial(graph, catalog);
         ConfigurationPanel search;
         renderer.SetConstraints(partial);
         renderer.SetSearch(search);
@@ -969,6 +994,7 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
 
 int Run(int argc, char** argv) {
     auto identity = RuntimeIdentity();
+    identity["graphEngine"] = GraphEngineIdentity();
     if (argc == 2 && std::string_view(argv[1]) == "--identity") {
         std::cout << identity.dump(2) << '\n';
         return 0;
@@ -1025,21 +1051,25 @@ int Run(int argc, char** argv) {
     if (!headless) ConfigureLocalOpenGl(executable.parent_path());
     const auto start = Clock::now();
     const auto beforeLoad = !qualify && metricsOutput.empty() ? Json{} : Memory();
+    const auto catalogStart = Clock::now();
+    const auto catalog = sceneDraftPath.empty() ? EngineCatalog::FromGraph(dataset) : EngineCatalog::FromScene(data);
+    const auto catalogMs = Milliseconds(catalogStart);
     GraphLoadTimings graphTimings;
-    const auto graph = Graph::Load(dataset, qualify ? &graphTimings : nullptr);
+    const auto graph = Graph::FromCatalog(catalog, qualify ? &graphTimings : nullptr);
+    graphTimings.parseMs += catalogMs;
     const auto graphMs = Milliseconds(start);
     const auto afterLoad = qualify ? Memory() : Json{};
     const auto beforeHash = Clock::now();
     const auto datasetHash = FileSha256(dataset);
     std::optional<Json> sceneProjection;
     if (!sceneDraftPath.empty()) {
-        const auto manifest = ReadSceneJson(data / "manifest.json");
+        const auto manifest = Json::parse(ReadEngineInput(data / "manifest.json"));
         const auto source = data / "scene25.json";
         if (manifest.at("graphSha256") != datasetHash || manifest.at("files").at("scene25.json") != FileSha256(source))
             throw std::runtime_error("Experimental scene catalog checksum mismatch");
-        const auto rules = ReadSceneJson(source);
-        const SceneModel model(graph, rules, manifest.at("catalogRef"));
-        sceneProjection = model.Evaluate(ReadSceneJson(sceneDraftPath));
+        if (std::filesystem::file_size(sceneDraftPath) > 16 * 1024 * 1024)
+            throw std::invalid_argument("Scene input is over 16 MiB");
+        sceneProjection = catalog.Scene(CGE_SCENE_EVALUATE, ReadEngineInput(sceneDraftPath));
     }
     const auto hashMs = Milliseconds(beforeHash);
     const auto beforeRevision = Clock::now();
@@ -1179,13 +1209,14 @@ int Run(int argc, char** argv) {
         identity["mapSha256"] = FileSha256(overlay);
         identity["executableSha256"] = FileSha256(executable);
         if (authored) ValidateAuthorship(argv[2], argv[3], graph, map, window, renderer, std::move(identity));
-        else ValidateNavigation(graph, map, window, renderer, std::filesystem::path(argv[2]), std::move(identity), capture);
+        else ValidateNavigation(graph, map, catalog, window, renderer,
+                                std::filesystem::path(argv[2]), std::move(identity), capture);
         return 0;
     }
 
     auto overlayState = LinkOverlay::Open(overlayPath, datasetHash, graph);
     ManualEditor manual(overlayState, graph);
-    ConstraintSession constraints(graph);
+    ConstraintSession constraints(graph, catalog);
     ConfigurationPanel search;
     renderer.SetConstraints(constraints);
     renderer.SetSearch(search);

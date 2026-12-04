@@ -1,18 +1,19 @@
-#include "Graph.hpp"
-#include <nlohmann/json.hpp>
+#include "GraphEngine.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <chrono>
-#include <fstream>
+#include <cmath>
 #include <stdexcept>
-#include <unordered_set>
 #include <utility>
 
 namespace explorer {
 namespace {
-using Json = nlohmann::json;
-constexpr std::string_view Contract = "catgirl.graph/1";
+using Json = EngineJson;
+using Clock = std::chrono::steady_clock;
+
+double Milliseconds(Clock::time_point start) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+}
 
 std::string DisplayValue(const Json& node) {
     if (!node.contains("value")) return {};
@@ -20,161 +21,133 @@ std::string DisplayValue(const Json& node) {
     return value.is_string() ? value.get<std::string>() : value.dump();
 }
 
-CoOccurrence ReadCoOccurrence(const Graph& graph, const Json& row) {
-    CoOccurrence observation{row.at("frequency"), row.at("applicability"), {}};
-    std::unordered_set<Vertex> prefabs;
-    const auto resolve = [&](const Json& id) { return graph.ids.at(id.get<std::string>()); };
-    if (!row.at("frequency").is_number_unsigned() || observation.applicability != "prefab-selected-unlocked" ||
-        !row.at("contexts").is_array()) throw std::runtime_error("Invalid co-occurrence scope");
-    for (const auto& fields : row.at("contexts")) {
-        CoOccurrenceContext context{resolve(fields.at("fromAxis")), resolve(fields.at("toAxis")), {}, {}};
-        if (context.fromAxis == context.toAxis || !fields.at("prefabs").is_array() || fields.at("prefabs").empty())
-            throw std::runtime_error("A co-occurrence needs distinct axes and a prefab context");
-        std::unordered_set<Vertex> contextPrefabs;
-        for (const auto& id : fields.at("prefabs")) {
-            const auto prefab = resolve(id);
-            if (graph.At(prefab).source != "prefabs" || !contextPrefabs.insert(prefab).second)
-                throw std::runtime_error("Invalid co-occurrence prefab evidence");
-            prefabs.insert(prefab);
-            context.prefabs.push_back(prefab);
-        }
-        if (fields.contains("requiredTheme")) context.requiredTheme = resolve(fields.at("requiredTheme"));
-        observation.contexts.push_back(std::move(context));
-    }
-    if (prefabs.empty() || observation.frequency != prefabs.size())
-        throw std::runtime_error("Co-occurrence frequency differs from its distinct prefabs");
-    return observation;
-}
+Vertex Resolve(const Graph& graph, const Json& id) {
+    return graph.ids.at(id.get_ref<const std::string&>());
 }
 
-Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) {
-    using Clock = std::chrono::steady_clock;
-    const auto start = Clock::now();
-    std::ifstream stream(file, std::ios::binary);
-    if (!stream) throw std::runtime_error("Cannot read the graph dataset: " + file.string());
-    auto document = Json::parse(stream);
-    const auto parsed = Clock::now();
-    if (timings) timings->parseMs = std::chrono::duration<double, std::milli>(parsed - start).count();
-    if (document.at("contract").get<std::string>() != Contract) throw std::runtime_error("Unsupported graph dataset");
-    Graph graph;
-    const auto& vertices = document.at("vertices");
-    graph.nodes.reserve(vertices.size());
-    graph.ids.reserve(vertices.size());
-    for (const auto& row : vertices) {
-        Node node{
-            row.at("id"), row.at("kind"), row.at("label"), row.at("source"),
-            row.at("pointer"), row.at("type"), row.at("group"), row.at("sourceId"),
-            DisplayValue(row), row.at("depth"), {}, {}, {}};
-        if (node.id.empty() || !graph.ids.emplace(node.id, graph.nodes.size()).second) {
-            throw std::runtime_error("Duplicate or empty vertex ID: " + node.id);
-        }
-        graph.nodes.push_back(std::move(node));
+CoOccurrence ReadCoOccurrence(const Graph& graph, const Json& row) {
+    CoOccurrence observation{row.at("frequency"), row.at("applicability"), {}};
+    for (const auto& fields : row.at("contexts")) {
+        CoOccurrenceContext context{Resolve(graph, fields.at("fromAxis")), Resolve(graph, fields.at("toAxis")), {}, {}};
+        for (const auto& id : fields.at("prefabs")) context.prefabs.push_back(Resolve(graph, id));
+        if (fields.contains("requiredTheme")) context.requiredTheme = Resolve(graph, fields.at("requiredTheme"));
+        observation.contexts.push_back(std::move(context));
     }
-    document.erase("vertices");
-    graph.root = graph.ids.at(document.at("root").get<std::string>());
-    if (graph.nodes[graph.root].depth != 0) throw std::runtime_error("Root must have depth zero");
-    const auto& edges = document.at("edges");
-    graph.edges.reserve(edges.size());
-    for (const auto& row : edges) {
-        Edge edge{
-            graph.ids.at(row.at("from").get<std::string>()),
-            graph.ids.at(row.at("to").get<std::string>()),
+    return observation;
+}
+}  // namespace
+
+Graph Graph::Load(const std::filesystem::path& file, GraphLoadTimings* timings) {
+    const auto start = Clock::now();
+    const auto catalog = EngineCatalog::FromGraph(file);
+    const auto openMs = Milliseconds(start);
+    auto graph = FromCatalog(catalog, timings);
+    if (timings) timings->parseMs += openMs;
+    return graph;
+}
+
+Graph Graph::FromCatalog(const EngineCatalog& catalog, GraphLoadTimings* timings) {
+    const auto start = Clock::now();
+    double readMs = 0;
+    const auto read = [&](cge_graph_section section, std::size_t first = 0, std::size_t count = 0) {
+        const auto sectionStart = Clock::now();
+        auto result = catalog.ReadGraph(section, first, count);
+        readMs += Milliseconds(sectionStart);
+        return result;
+    };
+    const auto readRows = [&](cge_graph_section section, std::size_t total, auto add) {
+        // Keep the JSON working set bounded for the scale catalogs.
+        constexpr std::size_t batchSize = 2048;
+        for (std::size_t first = 0; first < total;) {
+            const auto count = (std::min)(batchSize, total - first);
+            const auto rows = read(section, first, count);
+            if (!rows.is_array() || rows.size() != count)
+                throw std::runtime_error("Incomplete CatgirlGraphEngine graph section");
+            for (const auto& row : rows) add(row);
+            first += count;
+        }
+    };
+
+    const auto metadata = read(CGE_GRAPH_METADATA);
+    const auto& statistics = metadata.at("statistics");
+    const auto vertices = statistics.at("vertices").get<std::size_t>();
+    const auto edges = statistics.at("edges").get<std::size_t>();
+    const auto dimensions = statistics.at("dimensions").get<std::size_t>();
+
+    Graph graph;
+    graph.catalog_ = std::make_shared<EngineCatalog>(catalog);
+    graph.relationRoles_ = read(CGE_GRAPH_RELATION_ROLES).get<decltype(graph.relationRoles_)>();
+    graph.nodes.reserve(vertices);
+    graph.ids.reserve(vertices);
+    readRows(CGE_GRAPH_VERTICES, vertices, [&](const Json& row) {
+        const auto& id = row.at("id").get_ref<const std::string&>();
+        if (!graph.ids.emplace(id, graph.nodes.size()).second)
+            throw std::runtime_error("Duplicate CatgirlGraphEngine vertex ID: " + id);
+        graph.nodes.push_back({id, row.at("kind"), row.at("label"), row.at("source"),
+            row.at("pointer"), row.at("type"), row.at("group"), row.at("sourceId"),
+            DisplayValue(row), row.at("depth"), {}, {}, {}});
+    });
+    graph.root = Resolve(graph, metadata.at("root"));
+
+    graph.edges.reserve(edges);
+    readRows(CGE_GRAPH_EDGES, edges, [&](const Json& row) {
+        Edge edge{Resolve(graph, row.at("from")), Resolve(graph, row.at("to")),
             row.at("type"), row.at("qualifier"), row.at("weight"), {}};
-        const auto direction = row.value("direction", std::string("directed"));
-        if (direction != "directed" && direction != "undirected") throw std::runtime_error("Invalid edge direction");
-        edge.directed = direction == "directed";
+        if (!graph.relationRoles_.contains(edge.type))
+            throw std::runtime_error("CatgirlGraphEngine omitted the relation role: " + edge.type);
+        edge.directed = row.value("direction", std::string("directed")) == "directed";
         if (const auto proof = row.find("provenance"); proof != row.end()) {
             Derivation derivation{proof->at("rule"), {}, {}, {}};
-            std::unordered_set<Vertex> declarations;
-            for (const auto& id : proof->at("declarations")) {
-                const auto declaration = graph.ids.at(id.get<std::string>());
-                if (!declarations.insert(declaration).second) throw std::runtime_error("Duplicate derivation declaration");
-                derivation.declarations.push_back(declaration);
-            }
-            if (edge.type == "contains" || derivation.rule.empty() || !proof->at("declarations").is_array() ||
-                derivation.declarations.empty()) throw std::runtime_error("Invalid relation derivation");
-            if (proof->contains("scope")) derivation.scope = graph.ids.at(proof->at("scope").get<std::string>());
+            for (const auto& id : proof->at("declarations")) derivation.declarations.push_back(Resolve(graph, id));
+            if (proof->contains("scope")) derivation.scope = Resolve(graph, proof->at("scope"));
             if (proof->contains("coOccurrence")) derivation.coOccurrence = ReadCoOccurrence(graph, proof->at("coOccurrence"));
             edge.derivation = std::move(derivation);
         }
-        const bool observed = edge.derivation && edge.derivation->coOccurrence.has_value();
-        if (observed != (edge.type == "co-occurrence") ||
-            (observed && (edge.directed || graph.At(edge.from).id >= graph.At(edge.to).id ||
-                          edge.derivation->rule != "prefab-default-co-occurrence")))
-            throw std::runtime_error("Co-occurrence must have undirected canonical endpoints and prefab evidence");
         if (edge.type != "contains") {
             graph.AddRelation(std::move(edge));
-            continue;
+            return;
         }
-        auto& child = graph.nodes[edge.to];
-        auto& parent = graph.nodes[edge.from];
-        if (!edge.directed || edge.to == graph.root || child.parent || child.depth <= parent.depth || child.depth != parent.depth + 1) {
-            throw std::runtime_error("Invalid hierarchical edge to " + child.id);
-        }
-        child.parent = edge.from;
-        parent.children.push_back(edge.to);
+        graph.nodes[edge.to].parent = edge.from;
+        graph.nodes[edge.from].children.push_back(edge.to);
         graph.edges.push_back(std::move(edge));
-    }
-    document.erase("edges");
-    for (Vertex index = 0; index < graph.nodes.size(); ++index) {
-        if (index != graph.root && !graph.nodes[index].parent) {
-            throw std::runtime_error("Missing hierarchical parent for " + graph.nodes[index].id);
-        }
-    }
-    if (const auto layout = document.find("layout"); layout != document.end()) {
-        const auto& counts = layout->at("leafCounts");
-        if (!counts.is_object()) throw std::runtime_error("Expected layout leaf counts by canonical ID");
-        for (const auto& row : counts.items()) {
-            const auto vertex = graph.ids.at(row.key());
-            if (vertex == graph.root || !row.value().is_number_unsigned() || row.value() == 0) {
-                throw std::runtime_error("Invalid layout leaf count for " + row.key());
+    });
+
+    const auto layout = read(CGE_GRAPH_LAYOUT);
+    if (!layout.empty()) {
+        for (const auto& [id, count] : layout.at("leafCounts").items())
+            graph.layoutLeafCounts.emplace(graph.ids.at(id), count.get<std::size_t>());
+        for (const auto key : {"annotationLeaves", "annotationSubtrees", "secondaryAnnotationSubtrees"}) {
+            const auto entries = layout.find(key);
+            if (entries == layout.end()) continue;
+            for (const auto& id : *entries) {
+                const auto vertex = Resolve(graph, id);
+                graph.layoutAnnotationLeaves.insert(vertex);
+                if (std::string_view(key) == "secondaryAnnotationSubtrees")
+                    graph.layoutSecondaryAnnotations.insert(vertex);
             }
-            graph.layoutLeafCounts.emplace(vertex, row.value().get<std::size_t>());
-        }
-        const auto annotations = layout->value("annotationLeaves", Json::array());
-        if (!annotations.is_array()) throw std::runtime_error("Expected canonical annotation leaf IDs");
-        for (const auto& id : annotations) {
-            const auto vertex = graph.ids.at(id.get<std::string>());
-            const auto& node = graph.At(vertex);
-            if (!node.parent || node.type != "string" || !node.children.empty() ||
-                !graph.layoutAnnotationLeaves.insert(vertex).second)
-                throw std::runtime_error("Invalid layout annotation leaf: " + node.id);
-        }
-        const auto reserved = layout->value("annotationSubtrees", Json::array());
-        if (!reserved.is_array()) throw std::runtime_error("Expected canonical annotation subtree IDs");
-        for (const auto& id : reserved) {
-            const auto vertex = graph.ids.at(id.get<std::string>());
-            const auto& node = graph.At(vertex);
-            if (!node.parent || node.type != "object" || node.children.empty() ||
-                !graph.layoutAnnotationLeaves.insert(vertex).second)
-                throw std::runtime_error("Invalid layout annotation subtree: " + node.id);
-        }
-        for (const auto vertex : graph.layoutAnnotationLeaves) {
-            const auto& siblings = graph.At(*graph.At(vertex).parent).children;
-            if (std::ranges::all_of(siblings, [&](Vertex child) { return graph.layoutAnnotationLeaves.contains(child); }))
-                throw std::runtime_error("A layout annotation needs a retained sibling");
         }
     }
-    std::unordered_set<std::string> dimensionNames;
-    std::unordered_set<Vertex> axisIds;
-    for (const auto& row : document.at("dimensions")) {
-        Dimension axis{graph.ids.at(row.at("vertex").get<std::string>()), row.at("name"),
+
+    graph.dimensions.reserve(dimensions);
+    readRows(CGE_GRAPH_DIMENSIONS, dimensions, [&](const Json& row) {
+        Dimension axis{Resolve(graph, row.at("vertex")), row.at("name"),
                        row.at("enumeratedCardinality"), row.at("declaredChoiceCount"),
                        row.at("multiple"), row.at("customEntries"), {}, {}};
-        if (row.contains("optionDomain")) axis.domain = graph.ids.at(row.at("optionDomain").get<std::string>());
-        std::unordered_set<std::string> choices;
-        for (const auto& choice : row.at("choices")) {
-            axis.choices.push_back(graph.ids.at(choice.at("vertex").get<std::string>()));
-            choices.insert(choice.at("sourceId").get<std::string>());
-        }
-        if (choices.size() != axis.cardinality || row.at("choices").size() != axis.declarations ||
-            !dimensionNames.insert(axis.name).second || !axisIds.insert(axis.axis).second) {
-            throw std::runtime_error("Invalid cardinality or duplicate dimension: " + axis.name);
-        }
+        if (row.contains("optionDomain")) axis.domain = Resolve(graph, row.at("optionDomain"));
+        for (const auto& choice : row.at("choices")) axis.choices.push_back(Resolve(graph, choice.at("vertex")));
         graph.dimensions.push_back(std::move(axis));
+    });
+
+    if (timings) {
+        timings->parseMs = readMs;
+        timings->indexMs = Milliseconds(start) - readMs;
     }
-    if (timings) timings->indexMs = std::chrono::duration<double, std::milli>(Clock::now() - parsed).count();
     return graph;
+}
+
+const EngineCatalog& Graph::Catalog() const {
+    if (!catalog_) throw std::logic_error("The visual graph has no canonical catalog");
+    return *catalog_;
 }
 
 void Graph::AddRelation(Edge edge) {

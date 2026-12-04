@@ -41,7 +41,7 @@ void ConfigurationPanel::Run(const Graph& graph, const ConstraintSession& draft,
     search_.reset();
     error_.clear();
     try {
-        search_ = std::make_unique<ConfigurationSearch>(graph, std::move(query));
+        search_ = std::make_unique<ConfigurationSearch>(graph, draft.Catalog(), query);
     } catch (const std::invalid_argument& error) {
         error_ = error.what();
     }

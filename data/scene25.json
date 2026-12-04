@@ -4,6 +4,7 @@
     "idlePose": "character",
     "mascotPose": "character",
     "format": "scene",
+    "composition": "scene",
     "background": "scene",
     "species": "character",
     "theme": "character",
@@ -63,13 +64,14 @@
       "wide": "Wide framing.",
       "fhd": "Wide full-HD framing.",
       "vertical": "Vertical framing.",
-      "portrait": {
-        "target": "character",
-        "text": "Portrait composition centered on the designated subject."
-      },
+      "portrait": "Vertical 2:3 format.",
+      "mascot": "Vertical 2:3 format."
+    },
+    "composition": {
+      "free": "",
       "mascot": {
         "target": "character",
-        "text": "Mascot composition around the designated subject."
+        "text": "Keep the designated participants visible from head to toe for use as desktop mascots."
       }
     },
     "background": {
@@ -134,11 +136,21 @@
       "exp2-beach-white"
     ]
   },
+  "occupiedHandPoses": [
+    "prefabId:patinha",
+    "prefabId:cachecol",
+    "prefabId:brucos",
+    "prefabId:selfie",
+    "prefabId:esc-carteira",
+    "prefabId:esc-corredor",
+    "mascotPose:laptop"
+  ],
   "actions": [
     {
       "id": "read",
       "label": "Read",
-      "text": "Reads a book.",
+      "text": "Reads a book. Holds an open book in her own hands.",
+      "attention": "book",
       "allowedAction2Ids": [
         "turn-page",
         "adjust-glasses"
@@ -146,18 +158,13 @@
       "resources": [
         "hands"
       ],
-      "requires": {
-        "idlePose": [
-          "front",
-          "neutral"
-        ]
-      },
       "coverage": "declared"
     },
     {
       "id": "photograph",
       "label": "Photograph",
-      "text": "Takes a photograph.",
+      "text": "Takes a photograph. Holds a clearly visible handheld camera in her own hands, aimed into the scene.",
+      "attention": "camera",
       "allowedAction2Ids": [
         "adjust-camera"
       ],
@@ -170,9 +177,10 @@
       "id": "walk",
       "label": "Walk",
       "text": "Walks through the scene.",
+      "requiresPose": ["idlePose:front", "idlePose:neutral", "idlePose:step-forward", "idlePose:exp2-shore-step", "prefabId:esc-corredor"],
       "allowedAction2Ids": [],
       "resources": [],
-      "coverage": "unknown"
+      "coverage": "declared"
     }
   ],
   "action2": [
@@ -189,7 +197,7 @@
     {
       "id": "adjust-camera",
       "label": "Adjust camera",
-      "text": "Adjusts the camera."
+      "text": "Adjusts the controls on the handheld camera."
     }
   ],
   "interactionTypes": [
@@ -197,6 +205,7 @@
       "id": "wave-to",
       "label": "Wave to",
       "text": "The source waves to the target.",
+      "attention": "partner",
       "allowedResponseIds": [
         "wave-back",
         "look-toward-source"
@@ -209,7 +218,7 @@
     {
       "id": "point-out",
       "label": "Point out",
-      "text": "The source points out something in the scene to the target.",
+      "text": "The source points at a visible feature already in the scene to draw the target's attention to it.",
       "allowedResponseIds": [
         "look-toward-source"
       ],
@@ -233,6 +242,7 @@
       "id": "wave-back",
       "label": "Wave back",
       "text": "The target waves back.",
+      "attention": "partner",
       "resources": [
         "hands"
       ]
@@ -240,7 +250,8 @@
     {
       "id": "look-toward-source",
       "label": "Look toward source",
-      "text": "The target looks toward the source."
+      "text": "The target looks toward the source.",
+      "attention": "partner"
     }
   ],
   "scenePresets": [

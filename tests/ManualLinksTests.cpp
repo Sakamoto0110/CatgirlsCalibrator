@@ -145,6 +145,49 @@ int main(int argc, char** argv) {
         Require(assertions.ContradictedCount() == 3 && assertions.Contradicted(3),
                 "An incompatible assertion did not flag an overlapping dependency");
 
+        auto orphanDiagnostics = diagnostics;
+        orphanDiagnostics += ".orphan";
+        auto orphanDocument = Json::parse(Read(diagnostics));
+        for (auto& row : orphanDocument.at("links")) {
+            for (const auto key : {"from", "to"}) {
+                if (row.at(key) == fromId) row[key] = "missing#/authored-endpoint";
+            }
+        }
+        Write(orphanDiagnostics, orphanDocument.dump());
+        auto orphanAssertions = LinkOverlay::Open(orphanDiagnostics, digest, graph);
+        Require(orphanAssertions.Writable() && orphanAssertions.Links().size() == 3 &&
+                orphanAssertions.UnresolvedCount() == 3 && orphanAssertions.ContradictedCount() == 0 &&
+                orphanAssertions.Incident(to).size() == 3,
+                "Unresolved assertions participated in diagnostics or lost their resolved endpoint");
+        const auto orphanSource = orphanAssertions.Links()[0];
+        const auto orphanTarget = orphanAssertions.Links()[1];
+        const auto rejectEndpoints = [&](auto edit) {
+            try { edit(); }
+            catch (const std::invalid_argument& error) {
+                return std::string_view(error.what()) == "Select an existing canonical vertex for each endpoint";
+            }
+            return false;
+        };
+        Require(rejectEndpoints([&] { orphanAssertions.Create(orphanSource.fields); }),
+                "Creating a link accepted a missing endpoint");
+        for (const auto& savedLink : {orphanSource, orphanTarget}) {
+            auto sameSide = savedLink.fields;
+            sameSide.note = "Retained in its original direction";
+            orphanAssertions.Edit(savedLink.id, sameSide);
+            std::swap(sameSide.from, sameSide.to);
+            Require(rejectEndpoints([&] { orphanAssertions.Edit(savedLink.id, sameSide); }),
+                    "An unresolved endpoint moved to the opposite side");
+        }
+        auto replacement = orphanSource.fields;
+        replacement.from = "missing#/another-endpoint";
+        Require(rejectEndpoints([&] { orphanAssertions.Edit(orphanSource.id, replacement); }),
+                "A new unresolved endpoint replaced the stored one");
+        replacement.from = fromId;
+        orphanAssertions.Edit(orphanSource.id, replacement);
+        Require(rejectEndpoints([&] { orphanAssertions.Edit(orphanSource.id, orphanSource.fields); }) &&
+                orphanAssertions.UnresolvedCount() == 2,
+                "Repairing an orphan left its old endpoint authorized");
+
         // A conflicting writer must preserve the new disk revision and its own pending changes.
         const auto current = Read(path);
         competing.Edit(id, {fromId, species, "TEST FIXTURE: conflicting pending changes", ""});
@@ -194,7 +237,7 @@ int main(int argc, char** argv) {
         Write(duplicatePropertyPath, R"({"schema":"catgirl.manual-links/1","schema":"catgirl.manual-links/1","datasetSha256":")" +
                                      digest + R"(","links":[]})");
         Require(!LinkOverlay::Open(duplicatePropertyPath, digest, graph).Writable(), "Duplicate JSON properties were accepted");
-        for (const auto& fixture : {path, brokenPath, duplicatedPath, duplicatePropertyPath, legacyPath, diagnostics}) {
+        for (const auto& fixture : {path, brokenPath, duplicatedPath, duplicatePropertyPath, legacyPath, diagnostics, orphanDiagnostics}) {
             std::filesystem::remove(fixture);
         }
         for (auto lock : {path, legacyPath, diagnostics}) {

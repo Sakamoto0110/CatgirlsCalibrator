@@ -36,7 +36,8 @@ var view = projected.RootElement.GetProperty("effectiveScene");
 var rebased = composer.UpgradeDraft(draft);
 var expectedRebase = JsonNode.Parse(draft.Serialize())!;
 expectedRebase["catalogRef"] = reference;
-Check("both consumers derive the same catalog reference and Studio only changes that field on rebase",
+expectedRebase["scene"]!["attributes"]!["composition"] = "wallpaper-right";
+Check("both consumers derive the same catalog reference and Studio preserves the legacy landscape composition",
     reference == projected.RootElement.GetProperty("catalogRef").GetString() &&
     rebased.CatalogRef == reference && JsonNode.DeepEquals(expectedRebase, JsonNode.Parse(rebased.Serialize())));
 Check("Studio accepts the shared scene fixture",

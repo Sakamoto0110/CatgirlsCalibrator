@@ -1,9 +1,8 @@
 # Experimental scene contract
 
-The experimental worktree consumes the definitive Studio 2.5.1 handoff from
-`03efc50f9bf8c3fcff25792d973a350a910c9126`. The four authoritative JSON
-files are staged byte for byte. The [shared Studio contract](studio-2.5.1-contract.md)
-records the revision, option IDs and consumer behavior. The compiler builds
+The experimental worktree consumes the Studio 2.5.2 catalog. The four
+authoritative JSON files are staged byte for byte. The [2.5.1 Studio contract](studio-2.5.1-contract.md)
+records the prior revision and its morphology options. The compiler builds
 an isolated graph and manifest from the three core files and
 [scene25.json](../data/scene25.json). The catalog schema is still
 `catgirl.scene-catalog/1`.
@@ -16,12 +15,13 @@ the SHA-256 of UTF-8 lines sorted by file name in ordinal order. Each line is
 `name=lowercase-sha256\n`. The four names are `catalog.json`, `outfits.json`,
 `prefabs.json` and `scene25.json`.
 
-Evaluation and queries accept the known original 2.5 reference and rebase
-it in memory. The CLI's `rebase` command emits a document with only
-`catalogRef` updated. Unknown references remain unresolved. Rebase leaves
-selections, locks, aliases, interaction IDs and responses, extensions and
-legacy input intact. It makes no writes to the supplied document or link
-overlay.
+Evaluation and queries accept the known 2.5 and 2.5.1 references and rebase
+them in memory. The CLI's `rebase` command updates `catalogRef` and retains
+the wallpaper or mascot intent of older formats as explicit composition.
+The original selections, locks, aliases, interaction IDs, responses,
+extensions and legacy input remain in the rebased document. Unknown
+catalog references remain unresolved. The supplied document and link
+overlay are read-only inputs.
 
 The keys of `characters` are immutable IDs. `activeCharacterIds` determines
 order and count. Matching a literal ID takes precedence over matching aliases.
@@ -63,18 +63,19 @@ no value for a selected scene-only field. `height`, `build` and
 available. Rendering style, outfit and aesthetic associations add no
 mandatory morphology constraints.
 
-The compatible one-actor legacy path stays effective until a new morphology
-axis is explicitly set. Clearing the last such axis restores that path if
-the saved compatibility flag is still set. The original input is kept
-under `legacy.source`.
+Compatible one-actor legacy drafts preserve their original composition.
+An active action, a non-neutral morphology axis or a composition override
+uses the scoped scene model. Clearing those changes restores legacy behavior
+when the compatibility flag is still set. The original input is kept under
+`legacy.source`.
 
 Contextual application follows Studio Core for scene and participant targets,
-coastal and pool options, lighting of empty plain backgrounds, accent use,
-seated camera framing and mascot crops. Pose contact and frame placement
-are reported independently of posture. Eye closure and the streaming prop
-can make their contextual contributions dormant. The projection exposes
-these applicability decisions and body fragments. Studio owns actual
-prompt rendering, fallback prose and template substitution.
+composition, coastal and pool options, plain backgrounds, accent use, seated
+camera framing and mascot crops. Format determines size independently of
+placement. Projected `actorContext.attention` identifies the effective
+target and the effects that established it. A locked gaze, eye closure, an
+incompatible pose or incompatible attention claims can keep effects dormant.
+Studio owns prompt rendering, including how reciprocal conversation is phrased.
 
 The CLI query uses the existing incremental CSP per requested owner and
 keeps other participants fixed. It accepts finite value pools, raw locks,
@@ -88,8 +89,10 @@ species/trait choices remain outside the modeled search.
 
 ## Build and inspect
 
-Run `tools/Build-Scene25.ps1 -SdkRoot <installed SDK> -Validate`. The script
-uses the pinned 0.6.0.0 package and stores all outputs in `build/experimental`.
+Run `tools/Build-Scene25.ps1 -SdkRoot <installed Pixie SDK> -Validate`. The script
+uses PixieEngine 0.6.0.0 and stores all outputs in `build/experimental`.
+Install CatgirlGraphEngine 0.1.0.1 and build the independent CatgirlCLI first.
+The Explorer stages the CLI at its existing Release path.
 Pass `-MesaDirectory` to stage the pinned RDP renderer. The experimental
 Explorer uses its own `runtime25` directory beside the executable.
 
@@ -101,16 +104,22 @@ From the worktree root, the following commands use the same data and schema.
 ```
 
 The Explorer opens the existing 3D view with an inspector for the read-only
-scene projection. Its rows select the original canonical graph vertices.
-New morphology vertices use reserved space within the dense graph.
+scene projection. The same DLL catalog supplies the scene result and the
+canonical graph sections used by its selectable rows.
+Morphology and composition use separate reserved regions within the dense
+graph. The scene model regression checks that all 7,089 cumulative graph
+vertices retain their original positions, volumes and radii.
 The newly inserted group receives a stable ID without consuming an
 ordinal in the existing groups array, so moved groups retain canonical
 IDs and their updated JSON Pointers still identify the authored positions.
 The CLI also supports `migrate` (legacy inputs), `rebase` (prior 2.5
 drafts), `query` and `edit`. It writes the result to stdout.
 
-The [cross-consumer oracle](../tools/SceneContractOracle/Program.cs) compiles
-the pinned Studio Core sources offline and compares both consumers against
-the same four catalog files. The [2.5.1 validation report](../evidence/scene25-251.json)
-records the graph metrics, immutable IDs and placements, focused test results,
-and the native Mesa smoke check.
+Run the offline [reference runner](constraint-evaluation.md#verification) to
+compile the [scene oracle](../tools/SceneContractOracle/Program.cs) against
+the frozen Studio sources. It compares evaluation, migration and actor-local
+morphology against the CLI staged in the selected Explorer build. Use
+`-SceneCli` when the standalone CLI and Explorer test binaries are in
+separate build directories. The [2.5.1 validation report](../evidence/scene25-251.json)
+records the earlier graph metrics, immutable IDs and placements, focused test
+results, and native Mesa smoke.

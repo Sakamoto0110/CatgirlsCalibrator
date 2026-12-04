@@ -650,7 +650,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         const auto& to = graph_.At(edge.to);
         section(edge.derivation ? "DERIVED RELATION" : "EXPLICIT RELATION");
         add(edge.type, RelationColor(edge.type), {}, true);
-        add(RuleRoleName(RelationRole(edge.type)), Muted);
+        add(graph_.RelationRole(edge.type), Muted);
         add(std::string(edge.directed ? "From  /  " : "Endpoint A  /  ") + FieldContext(graph_, edge.from) +
             (hierarchy.Visible(edge.from) ? "" : " [folded]"),
             Accent, Action{ActionKind::FollowFrom, view.relation});

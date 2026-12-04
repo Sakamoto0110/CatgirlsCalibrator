@@ -543,38 +543,62 @@
         {
           "id": "portrait",
           "pt": "Retrato 2:3 (só a personagem)",
+          "sceneLabel": "Retrato 2:3",
           "en": "Create a vertical anime illustration, 1024x1536."
         },
         {
           "id": "mascot",
           "pt": "Mascote de desktop (corpo inteiro)",
+          "sceneLabel": "Retrato 2:3 (formato legado de mascote)",
           "en": "Create a vertical anime illustration, 1024x1536, of a desktop mascot: the whole character is in frame from head to toe with nothing cut off, so she can sit on top of a desktop wallpaper."
         },
         {
           "id": "landscape",
           "pt": "Paisagem 3:2 (wallpaper)",
+          "sceneLabel": "Paisagem 3:2",
           "en": "Create a horizontal anime illustration, 1536x1024, composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."
         },
         {
           "id": "square",
           "pt": "Quadrado 1:1 (avatar)",
+          "sceneLabel": "Quadrado 1:1",
           "en": "Create a square anime illustration, 1024x1024."
         },
         {
           "id": "wide",
           "pt": "Wallpaper ultrawide 2560×1080",
+          "sceneLabel": "Ultrawide 2560×1080",
           "en": "Create a horizontal anime illustration, 2560x1080 (21:9 ultrawide), composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."
         },
         {
           "id": "fhd",
           "pt": "Wallpaper Full HD 1920×1080",
+          "sceneLabel": "Full HD 1920×1080",
           "en": "Create a horizontal anime illustration, 1920x1080 (16:9), composed as a desktop wallpaper: the character sits in the right third of the frame and the left two-thirds stay calm and mostly empty, with room for desktop icons."
         },
         {
           "id": "vertical",
           "pt": "Wallpaper vertical 1080×1920",
+          "sceneLabel": "Vertical 1080×1920",
           "en": "Create a vertical anime illustration, 1080x1920 (9:16), composed as a wallpaper for a vertical monitor: the character is the main subject in the lower two-thirds of the frame and the top stays calm and simple."
         }
+      ]
+    },
+    "composition": {
+      "label": "Composição",
+      "name": "scene composition",
+      "group": "Imagem",
+      "sceneOnly": true,
+      "default": "free",
+      "options": [
+        { "id": "free", "pt": "Livre", "en": "" },
+        { "id": "centered", "pt": "Centralizada", "en": "Center the main visual interest in the frame." },
+        { "id": "balanced", "pt": "Distribuição equilibrada", "en": "Balance the visual weight across the frame." },
+        { "id": "left-third", "pt": "Terço esquerdo", "en": "Place the main visual interest in the left third of the frame." },
+        { "id": "right-third", "pt": "Terço direito", "en": "Place the main visual interest in the right third of the frame." },
+        { "id": "wallpaper-right", "pt": "Wallpaper com espaço à esquerda", "en": "Place the main visual interest in the right third. Keep the left two-thirds calm and mostly empty, with room for desktop icons." },
+        { "id": "wallpaper-vertical", "pt": "Wallpaper com espaço no topo", "en": "Place the main visual interest in the lower two-thirds and keep the top calm and simple." },
+        { "id": "mascot", "pt": "Mascote de desktop", "en": "Keep the designated participants visible from head to toe for use as desktop mascots." }
       ]
     },
     "background": {

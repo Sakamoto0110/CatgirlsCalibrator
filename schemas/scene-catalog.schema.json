@@ -19,6 +19,7 @@
       }
     },
     "backgroundFields": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ids"}},
+    "occupiedHandPoses": {"$ref": "#/$defs/ids"},
     "actions": {"$ref": "#/$defs/definitions"},
     "action2": {"$ref": "#/$defs/definitions"},
     "interactionTypes": {"$ref": "#/$defs/definitions"},
@@ -47,7 +48,9 @@
           "resources": {"$ref": "#/$defs/ids"}, "sourceResources": {"$ref": "#/$defs/ids"},
           "targetResources": {"$ref": "#/$defs/ids"}, "requires": {"$ref": "#/$defs/requirements"},
           "requiresSource": {"$ref": "#/$defs/requirements"}, "requiresTarget": {"$ref": "#/$defs/requirements"},
-          "coverage": {"enum": ["declared", "unknown"]}
+          "coverage": {"enum": ["declared", "unknown"]},
+          "attention": {"enum": ["book", "camera", "partner"]},
+          "requiresPose": {"$ref": "#/$defs/ids"}
         }
       }
     }

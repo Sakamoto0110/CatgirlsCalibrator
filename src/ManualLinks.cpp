@@ -1,4 +1,5 @@
 #include "ManualLinks.hpp"
+#include "GraphEngine.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -243,38 +244,19 @@ void LinkOverlay::Index() const {
     adjacency_.clear();
     conflicts_.assign(links_.size(), false);
     unresolved_ = 0;
-    using Range = std::array<unsigned, 2>;
-    // For each ordered endpoint pair keep positive and negative assertions. Undirected
-    // assertions participate in both orientations, without becoming a second record.
-    std::unordered_map<Vertex, std::unordered_map<Vertex, Range>> assertions;
+    auto records = Json::array();
     for (std::size_t i = 0; i < links_.size(); ++i) {
         const auto& fields = links_[i].fields;
         const auto pair = Resolve(fields);
         if (pair.from) adjacency_[*pair.from].push_back(i);
         if (pair.to && pair.to != pair.from) adjacency_[*pair.to].push_back(i);
-        if (!pair.from || !pair.to) {
-            ++unresolved_;
-            continue;
-        }
-        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Requires && fields.kind != RelationKind::Incompatible) continue;
-        const auto side = fields.kind == RelationKind::Incompatible ? 1 : 0;
-        assertions[*pair.from][*pair.to][side] = 1;
-        if (fields.direction == LinkDirection::Undirected) assertions[*pair.to][*pair.from][side] = 1;
+        if (!pair.from || !pair.to) ++unresolved_;
+        records.push_back({{"from", fields.from}, {"to", fields.to}, {"type", RelationName(fields.kind)},
+                           {"direction", DirectionName(fields.direction)}});
     }
-    const auto opposite = [&](Vertex start, Vertex end, std::size_t side) {
-        const auto source = assertions.find(start);
-        if (source == assertions.end()) return false;
-        const auto target = source->second.find(end);
-        return target != source->second.end() && target->second[side] != 0;
-    };
-    for (std::size_t i = 0; i < links_.size(); ++i) {
-        const auto& fields = links_[i].fields;
-        if (fields.kind != RelationKind::Compatible && fields.kind != RelationKind::Requires && fields.kind != RelationKind::Incompatible) continue;
-        const auto pair = Resolve(fields);
-        if (!pair.from || !pair.to) continue;
-        const auto side = fields.kind == RelationKind::Incompatible ? 0 : 1;
-        conflicts_[i] = opposite(*pair.from, *pair.to, side) ||
-            (fields.direction == LinkDirection::Undirected && opposite(*pair.to, *pair.from, side));
+    if (!records.empty()) {
+        const auto report = graph_->Catalog().Scene(CGE_SCENE_OVERLAY_CHECK, Json{{"links", std::move(records)}}.dump());
+        for (const auto& index : report.at("contradicted")) conflicts_.at(index.get<std::size_t>()) = true;
     }
     indexed_ = true;
 }
@@ -298,9 +280,10 @@ const ManualLink* LinkOverlay::Find(std::string_view id) const {
 void LinkOverlay::ValidateChange(const LinkFields& fields, const LinkFields* previous) const {
     if (!writable_) throw std::runtime_error(error_);
     ValidateFields(fields);
-    const auto endpoints = Resolve(fields);
-    if ((!endpoints.from && (!previous || previous->from != fields.from)) ||
-        (!endpoints.to && (!previous || previous->to != fields.to))) {
+    Json change = {{"from", fields.from}, {"to", fields.to}, {"previous", nullptr}};
+    if (previous) change["previous"] = {{"from", previous->from}, {"to", previous->to}};
+    const auto report = graph_->Catalog().Scene(CGE_SCENE_OVERLAY_CHECK, Json{{"change", std::move(change)}}.dump());
+    if (!report.at("allowed").get<bool>()) {
         throw std::invalid_argument("Select an existing canonical vertex for each endpoint");
     }
 }

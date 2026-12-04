@@ -3,7 +3,7 @@
 #include "Navigation.hpp"
 #include "ManualEditor.hpp"
 #include "ConfigurationPanel.hpp"
-#include "SceneModel.hpp"
+#include <nlohmann/json.hpp>
 
 #include <pixie/render/2d/ShapeRenderer.hpp>
 #include <pixie/render/2d/TextRenderer.hpp>
@@ -15,6 +15,7 @@
 #include <string_view>
 
 namespace explorer {
+using SceneJson = nlohmann::json;
 inline constexpr int GraphHeaderHeight = 109;
 inline constexpr int GraphFooterHeight = 47;
 int PanelWidth(int framebufferWidth);

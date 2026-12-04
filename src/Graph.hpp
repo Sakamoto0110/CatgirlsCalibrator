@@ -1,13 +1,16 @@
 #pragma once
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 namespace explorer {
+class EngineCatalog;
 using Vertex = std::size_t;
 
 struct Node {
@@ -62,6 +65,9 @@ struct GraphLoadTimings {
 class Graph {
 public:
     static Graph Load(const std::filesystem::path& file, GraphLoadTimings* timings = nullptr);
+    static Graph FromCatalog(const EngineCatalog& catalog, GraphLoadTimings* timings = nullptr);
+    const EngineCatalog& Catalog() const;
+    std::string_view RelationRole(const std::string& type) const { return relationRoles_.at(type); }
 
     // Non-hierarchical edges may connect any pair, including vertices from different domains.
     void AddRelation(Edge edge);
@@ -73,6 +79,11 @@ public:
     std::unordered_map<std::string, Vertex> ids;
     std::unordered_map<Vertex, std::size_t> layoutLeafCounts;
     std::unordered_set<Vertex> layoutAnnotationLeaves;
+    std::unordered_set<Vertex> layoutSecondaryAnnotations;
     Vertex root = 0;
+
+private:
+    std::shared_ptr<const EngineCatalog> catalog_;
+    std::unordered_map<std::string, std::string> relationRoles_;
 };
 }  // namespace explorer

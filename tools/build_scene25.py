@@ -61,10 +61,16 @@ def main(root, output):
                     for value in values:
                         edges.append({"from": f"scene25#/k:{group}/id:{row['id']}", "to": options[value],
                                       "type": "requires-scoped-value", "qualifier": requirement + ":" + field})
+            for pose in row.get("requiresPose", []):
+                field, value = pose.split(":", 1)
+                axis = next(d for d in base["dimensions"] if d["name"] == "prefabs.selection") if field == "prefabId" else catalog_axes[field]
+                target = next(opt["vertex"] for opt in axis["choices"] if opt["sourceId"] == value)
+                edges.append({"from": f"scene25#/k:{group}/id:{row['id']}", "to": target,
+                              "type": "requires-scoped-value", "qualifier": "requiresPose:" + field})
     for field, options in book["sceneContext"].items():
         if book["fieldScopes"].get(field) != "scene":
             raise ValueError(f"Invalid contextual field: {field}")
-        choices = {row["sourceId"] for row in catalog_axes[field]["choices"]}
+        choices = {row["id"] for row in variables[field]["options"]}
         if not set(options) <= choices:
             raise ValueError(f"Unresolved contextual options: {field}")
         for option, variant in options.items():

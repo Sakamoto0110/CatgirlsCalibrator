@@ -8,7 +8,7 @@ A scope consists of a canonical axis ID and, for an outfit property, a canonical
 
 ## Consumer rules
 
-The evaluator reads the catalog declarations through the canonical source tree. The comparison runs Catgirl Studio's local C# `OutfitEngine` and `PromptEngine` against the three Explorer source files. This includes the expanded catalog and prefabs and uses the same outfit definitions.
+The CatgirlGraphEngine DLL evaluates the catalog declarations through the canonical source tree. The Explorer keeps the session controls and maps returned domains and explanations to visual vertices. The comparison runs Catgirl Studio's local C# `OutfitEngine` and `PromptEngine` against the three Explorer source files. This includes the expanded catalog and prefabs and uses the same outfit definitions.
 
 | Rule family | Draft behavior |
 | --- | --- |
@@ -27,12 +27,18 @@ Independent edits update their own domains. An edit to a mode, piece or theme re
 
 `tools/Build.ps1 -Validate` runs the C++ constraint, graph layout, and authored overlay tests, followed by the native graphics replay. The graphics replay exercises selection, conflict reporting, removal and restoration with a stable camera.
 
-The C# comparison tool links the local consumer's core sources directly, accepts the Explorer input directory, and runs locally with no package dependencies. Use a local empty NuGet source for restore when running it offline. Pass the path to the Catgirl Prompt Builder checkout as the `ConsumerRoot` build property and as the second application argument. The third application argument records that checkout's commit.
+The reference runner verifies the SHA-256 of the frozen Studio source archive
+and compiles both C# oracles against that snapshot with an empty local NuGet
+source. The snapshot includes the captured Studio sources at base
+`03efc50f9bf8c3fcff25792d973a350a910c9126`. The runner generates Explorer search
+evidence from the selected build and compares its witnesses and exhaustive
+counts to the frozen implementation.
 
 ```powershell
-New-Item -ItemType Directory -Force .local/empty-nuget | Out-Null
-dotnet restore tools/ConstraintOracle/ConstraintOracle.csproj --source .local/empty-nuget "-p:ConsumerRoot=$consumer"
-dotnet run --project tools/ConstraintOracle/ConstraintOracle.csproj --no-restore "-p:ConsumerRoot=$consumer" -- data/source $consumer $commit
+pwsh -File ./tools/Run-ReferenceOracles.ps1 -ExplorerBuild ./build/experimental
 ```
 
-Pass the C++ search evidence JSON as a fourth application argument to include the exhaustive CSP comparison and witness replay.
+Use `-ReferenceArchive` to point to a relocated copy of
+`Evidence/GraphEngine/Consolidation/Baseline/sources/studio.zip`. The runner
+writes the build outputs and reports to a fresh directory under
+`.local/reference-oracles`. Use `-OutputDirectory` to give that run a fixed path.

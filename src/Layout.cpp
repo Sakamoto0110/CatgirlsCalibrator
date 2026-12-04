@@ -54,9 +54,32 @@ bool Contains(const Box& box, pxVec3 point) {
 bool Overlaps(const Box& left, const Box& right) {
     return glm::all(glm::lessThan(glm::max(left.low, right.low), glm::min(left.high, right.high)));
 }
+
+std::optional<Vertex> ReservedPrefabAddition(const Graph& graph) {
+    // The 2.5.2 mirror prefab extends the retained prefab collection. Give its
+    // entire subtree a reserved volume while keeping its ordinary graph role.
+    const auto collection = graph.ids.find("prefabs#/k:prefabs");
+    const auto addition = graph.ids.find("prefabs#/k:prefabs/id:mirror-selfie-full");
+    if (collection == graph.ids.end() || addition == graph.ids.end() ||
+        !graph.layoutLeafCounts.contains(collection->second))
+        return {};
+    const auto& prefab = graph.At(addition->second);
+    if (prefab.parent != collection->second || prefab.type != "object" || prefab.children.empty())
+        return {};
+    const auto& siblings = graph.At(collection->second).children;
+    if (std::ranges::none_of(siblings, [&](Vertex child) {
+            return child != addition->second && !graph.layoutAnnotationLeaves.contains(child);
+        }))
+        return {};
+    return addition->second;
+}
 }
 
 std::vector<Placement> Arrange(const Graph& graph) {
+    const auto reservedPrefab = ReservedPrefabAddition(graph);
+    const auto isAnnotation = [&](Vertex vertex) {
+        return reservedPrefab == vertex || graph.layoutAnnotationLeaves.contains(vertex);
+    };
     std::vector<Vertex> traversal{graph.root};
     traversal.reserve(graph.nodes.size());
     for (std::size_t index = 0; index < traversal.size(); ++index) {
@@ -73,7 +96,7 @@ std::vector<Placement> Arrange(const Graph& graph) {
         auto& leaves = leafCount[vertex];
         if (children.empty()) leaves = 1;
         for (const auto child : children) {
-            if (!graph.layoutAnnotationLeaves.contains(child)) leaves += leafCount[child];
+            if (!isAnnotation(child)) leaves += leafCount[child];
             place.aggregation = std::max(place.aggregation, placements[child].aggregation + 1);
         }
         // A retained subdivision uses its previous proportions. New children
@@ -101,11 +124,12 @@ std::vector<Placement> Arrange(const Graph& graph) {
         childRegion.high[axis] -= margin;
         place.position[axis] = place.volume.high[axis] - margin * 0.43;
         // An annotation uses the reserved margin without moving the existing children.
-        std::vector<Vertex> annotations;
-        if (!graph.layoutAnnotationLeaves.empty()) {
+        std::vector<Vertex> annotations, secondaryAnnotations;
+        if (reservedPrefab || !graph.layoutAnnotationLeaves.empty()) {
             std::erase_if(children, [&](Vertex child) {
-                if (!graph.layoutAnnotationLeaves.contains(child)) return false;
-                annotations.push_back(child);
+                if (!isAnnotation(child)) return false;
+                auto& region = graph.layoutSecondaryAnnotations.contains(child) ? secondaryAnnotations : annotations;
+                region.push_back(child);
                 return true;
             });
         }
@@ -115,6 +139,11 @@ std::vector<Placement> Arrange(const Graph& graph) {
             annotationRegion.low[axis] = childRegion.high[axis];
             annotationRegion.high[axis] = place.position[axis] - margin * 0.1;
             Subdivide(annotations, weight, annotationRegion, placements);
+        }
+        if (!secondaryAnnotations.empty()) {
+            auto annotationRegion = place.volume;
+            annotationRegion.low[axis] = place.position[axis] + margin * 0.1;
+            Subdivide(secondaryAnnotations, weight, annotationRegion, placements);
         }
     }
     return placements;

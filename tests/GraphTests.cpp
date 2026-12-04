@@ -65,6 +65,9 @@ int main(int argc, char** argv) {
         auto graph = explorer::Graph::Load(argv[1]);
         Require(!graph.nodes.empty() && graph.edges.size() >= graph.nodes.size() - 1 && !graph.dimensions.empty(),
                 "The dataset must contain a connected hierarchy and dimensions");
+        Require(graph.RelationRole("contains") == "Structural reference" &&
+                graph.RelationRole("co-occurrence") == "Optional association",
+                "The graph projection lost the engine's relation roles");
         const auto semantic = explorer::SemanticMap::Load(graph, argv[2], argv[3]);
         const auto hair = graph.ids.at("catalog#/k:vars/k:hairDyeColor");
         const auto colors = graph.ids.at("catalog#/k:lists/k:colors");

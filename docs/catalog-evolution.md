@@ -38,6 +38,13 @@ identifies the resulting leaves in `layout.annotationLeaves`. The arranger
 places those leaves in the parent's reserved margin and retains the existing
 subdivision and its weights.
 
+The Explorer also reserves a margin volume for the `mirror-selfie-full`
+subtree in the retained prefab collection. The new prefab and all its
+descendants retain their graph identities, relations, and selection behavior.
+The 104 existing prefab subtrees keep their previous placements. This
+presentation rule applies in the Explorer's arranger and requires no changes
+to the normalized catalog.
+
 The ledger retains missing records and positions for later reinsertion. The authored overlay independently retains the original IDs and creation revision on unresolved links. It never matches by name or replaces an unresolved endpoint automatically. Open Issues to inspect the unresolved records and explicitly edit an endpoint if appropriate. Open retained catalogs with the same overlay to check recovery.
 
 ## Measuring growth

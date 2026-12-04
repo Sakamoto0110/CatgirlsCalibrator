@@ -1,12 +1,17 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$SdkRoot,
+    [string]$SdkRoot,
     [string]$MesaDirectory,
     [switch]$Validate
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $build = Join-Path $root 'build/experimental'
+if (!$SdkRoot -and (Test-Path -LiteralPath (Join-Path $root 'CMakeUserPresets.json') -PathType Leaf)) {
+    & (Join-Path $PSScriptRoot 'Build.ps1') -MesaDirectory $MesaDirectory -Validate:$Validate
+    return
+}
+if (!$SdkRoot) { throw 'Pass -SdkRoot or configure the Catgirls Workspace CMake preset.' }
 $SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path
 $pin = Get-Content -LiteralPath (Join-Path $root 'config/baseline.json') -Raw | ConvertFrom-Json
 $vswhere = Join-Path (Get-Item 'Env:ProgramFiles(x86)').Value 'Microsoft Visual Studio/Installer/vswhere.exe'

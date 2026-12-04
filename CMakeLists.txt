@@ -19,14 +19,65 @@ endif()
 find_package(PixieEngine CONFIG REQUIRED
     PATHS "${PIXIE_SDK_ROOT}/lib/cmake/PixieEngine" NO_DEFAULT_PATH)
 
+get_filename_component(catgirls_workspace "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+set(engine_version "0.1.0.1")
+set(CATGIRL_GRAPH_ENGINE_SDK_ROOT "${catgirls_workspace}/SDKs/CatgirlGraphEngine/${engine_version}"
+    CACHE PATH "Installed CatgirlGraphEngine SDK")
+set(engine_manifest "${CATGIRL_GRAPH_ENGINE_SDK_ROOT}/manifest.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${engine_manifest}")
+file(READ "${engine_manifest}" engine_sdk)
+string(JSON engine_contract GET "${engine_sdk}" schemaVersion)
+string(JSON engine_product GET "${engine_sdk}" product)
+string(JSON engine_sdk_version GET "${engine_sdk}" version)
+string(JSON engine_abi GET "${engine_sdk}" abiVersion)
+string(JSON engine_platform GET "${engine_sdk}" platform)
+string(JSON engine_configuration GET "${engine_sdk}" configuration)
+string(JSON engine_sdk_id GET "${engine_sdk}" sdkId)
+if(NOT engine_contract STREQUAL "catgirl.graph-engine-sdk/1" OR
+   NOT engine_product STREQUAL "CatgirlGraphEngine" OR NOT engine_sdk_version STREQUAL engine_version OR
+   NOT engine_abi EQUAL 1 OR NOT engine_platform STREQUAL "win-x64" OR NOT engine_configuration STREQUAL "Release")
+    message(FATAL_ERROR "Select the installed CatgirlGraphEngine ${engine_version} Windows x64 Release SDK.")
+endif()
+string(JSON engine_runtime GET "${engine_sdk}" runtime)
+string(JSON engine_import_library GET "${engine_sdk}" importLibrary)
+string(JSON engine_cmake_dir GET "${engine_sdk}" cmakeDirectory)
+string(JSON engine_runtime_sha256 GET "${engine_sdk}" files "${engine_runtime}")
+foreach(engine_file IN ITEMS "${engine_runtime}" "${engine_import_library}"
+        "include/CatgirlGraphEngine/CatgirlGraphEngine.h"
+        "${engine_cmake_dir}/CatgirlGraphEngineConfig.cmake"
+        "${engine_cmake_dir}/CatgirlGraphEngineConfigVersion.cmake"
+        "${engine_cmake_dir}/CatgirlGraphEngineTargets.cmake"
+        "${engine_cmake_dir}/CatgirlGraphEngineTargets-release.cmake")
+    string(JSON expected_engine_hash GET "${engine_sdk}" files "${engine_file}")
+    file(SHA256 "${CATGIRL_GRAPH_ENGINE_SDK_ROOT}/${engine_file}" installed_engine_hash)
+    if(NOT installed_engine_hash STREQUAL expected_engine_hash)
+        message(FATAL_ERROR "CatgirlGraphEngine SDK hash mismatch: ${engine_file}")
+    endif()
+endforeach()
+set(CatgirlGraphEngine_DIR "${CATGIRL_GRAPH_ENGINE_SDK_ROOT}/${engine_cmake_dir}")
+find_package(CatgirlGraphEngine ${engine_version} EXACT CONFIG REQUIRED
+    PATHS "${CatgirlGraphEngine_DIR}" NO_DEFAULT_PATH)
+
+function(stage_graph_engine target destination)
+    add_custom_target(${target}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${destination}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "$<TARGET_FILE:CatgirlGraphEngine::CatgirlGraphEngine>" "${destination}"
+        VERBATIM)
+endfunction()
+
+stage_graph_engine(explorer-engine-runtime "${CMAKE_BINARY_DIR}/explorer")
+stage_graph_engine(explorer-tools-engine-runtime "${CMAKE_BINARY_DIR}/$<CONFIG>")
+
 add_executable(baseline-sdk-consumer tests/SdkIdentity.cpp)
 target_link_libraries(baseline-sdk-consumer PRIVATE Pixie::Runtime)
 pixie_stage_runtime(baseline-sdk-consumer)
 
 add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/Navigation.cpp src/Semantic.cpp src/Revision.cpp
-    src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp src/Constraints.cpp src/ConfigurationSearch.cpp src/SceneModel.cpp)
+    src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp src/GraphEngine.cpp src/Constraints.cpp
+    src/ConfigurationSearch.cpp)
 target_include_directories(explorer-model PUBLIC src third_party)
-target_link_libraries(explorer-model PUBLIC Pixie::Render PRIVATE bcrypt)
+target_link_libraries(explorer-model PUBLIC Pixie::Render CatgirlGraphEngine::CatgirlGraphEngine PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
 
 add_executable(CatGirlGraphExplorer
@@ -34,10 +85,13 @@ add_executable(CatGirlGraphExplorer
 target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
 target_include_directories(CatGirlGraphExplorer PRIVATE third_party)
 target_compile_options(CatGirlGraphExplorer PRIVATE /utf-8)
-target_compile_definitions(CatGirlGraphExplorer PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}")
+target_compile_definitions(CatGirlGraphExplorer PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}"
+    EXPLORER_GRAPH_ENGINE_VERSION="${engine_version}" EXPLORER_GRAPH_ENGINE_SDK_ID="${engine_sdk_id}"
+    EXPLORER_GRAPH_ENGINE_SHA256="${engine_runtime_sha256}")
 set_target_properties(CatGirlGraphExplorer PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/explorer")
 pixie_stage_runtime(CatGirlGraphExplorer)
+add_dependencies(CatGirlGraphExplorer explorer-engine-runtime)
 set(explorer_dataset "${CMAKE_CURRENT_SOURCE_DIR}/data/graph.json")
 set(explorer_macro_map "${CMAKE_CURRENT_SOURCE_DIR}/data/mapa_macros_grafo.json")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -51,11 +105,14 @@ add_custom_command(OUTPUT "${explorer_scene_dir}/manifest.json"
         data/source/catalog.json data/source/outfits.json data/source/prefabs.json
         data/graph.json data/layout-continuity.json data/mapa_macros_grafo.json VERBATIM)
 add_custom_target(explorer-scene-data ALL DEPENDS "${explorer_scene_dir}/manifest.json")
-add_executable(catgirl-scene25 src/SceneCli.cpp)
-target_link_libraries(catgirl-scene25 PRIVATE explorer-model Pixie::Runtime)
-target_compile_options(catgirl-scene25 PRIVATE /utf-8)
-pixie_stage_runtime(catgirl-scene25)
-add_dependencies(catgirl-scene25 explorer-scene-data)
+set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlCLI/build/consolidated/bin/catgirl-scene25.exe"
+    CACHE FILEPATH "Built CatgirlCLI catgirl-scene25 executable")
+add_custom_target(catgirl-scene25 ALL
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CATGIRL_SCENE_CLI}"
+        "${CMAKE_BINARY_DIR}/$<CONFIG>/catgirl-scene25.exe"
+    DEPENDS "${CATGIRL_SCENE_CLI}"
+    VERBATIM)
+add_dependencies(catgirl-scene25 explorer-scene-data explorer-tools-engine-runtime)
 add_custom_target(explorer-data ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_dataset}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/graph.json"
@@ -75,6 +132,7 @@ if(BUILD_TESTING)
     target_link_libraries(explorer-model-tests PRIVATE explorer-model)
     target_compile_options(explorer-model-tests PRIVATE /utf-8)
     pixie_stage_runtime(explorer-model-tests)
+    add_dependencies(explorer-model-tests explorer-tools-engine-runtime)
     file(SHA256 "${explorer_dataset}" explorer_dataset_hash)
     add_test(NAME graph-model-layout COMMAND explorer-model-tests "${explorer_dataset}" "${explorer_macro_map}" "${explorer_dataset_hash}")
     add_executable(authored-overlay-tests tests/ManualLinksTests.cpp)
@@ -82,23 +140,26 @@ if(BUILD_TESTING)
     target_include_directories(authored-overlay-tests PRIVATE third_party)
     target_compile_options(authored-overlay-tests PRIVATE /utf-8)
     pixie_stage_runtime(authored-overlay-tests)
+    add_dependencies(authored-overlay-tests explorer-tools-engine-runtime)
     add_test(NAME authored-overlay-persistence COMMAND authored-overlay-tests "${explorer_dataset}" "${explorer_macro_map}" "${explorer_dataset_hash}")
     add_executable(constraint-tests tests/ConstraintTests.cpp)
     target_link_libraries(constraint-tests PRIVATE explorer-model)
     target_compile_options(constraint-tests PRIVATE /utf-8)
     pixie_stage_runtime(constraint-tests)
+    add_dependencies(constraint-tests explorer-tools-engine-runtime)
     add_test(NAME partial-catalog-constraints COMMAND constraint-tests "${explorer_dataset}")
     add_executable(configuration-search-tests tests/ConfigurationSearchTests.cpp)
     target_link_libraries(configuration-search-tests PRIVATE explorer-model)
     target_include_directories(configuration-search-tests PRIVATE third_party)
     target_compile_options(configuration-search-tests PRIVATE /utf-8)
     pixie_stage_runtime(configuration-search-tests)
+    add_dependencies(configuration-search-tests explorer-tools-engine-runtime)
     add_test(NAME implicit-configuration-search COMMAND configuration-search-tests "${explorer_dataset}")
-    add_executable(scene25-tests tests/SceneModelTests.cpp)
+    add_executable(scene25-tests tests/SceneApiTests.cpp)
     target_link_libraries(scene25-tests PRIVATE explorer-model Pixie::Runtime)
     target_compile_options(scene25-tests PRIVATE /utf-8)
     pixie_stage_runtime(scene25-tests)
-    add_dependencies(scene25-tests explorer-scene-data)
+    add_dependencies(scene25-tests explorer-scene-data explorer-tools-engine-runtime)
     add_test(NAME experimental-scene-model COMMAND scene25-tests "${explorer_scene_dir}" "${explorer_dataset}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene25")
 endif()

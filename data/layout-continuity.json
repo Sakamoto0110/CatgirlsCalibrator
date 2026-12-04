@@ -36,6 +36,13 @@
     "catalog#/k:vars/k:legProportion"
   ],
   "annotationLeaves": [
+    "catalog#/k:vars/k:format/k:options/id:portrait/k:sceneLabel",
+    "catalog#/k:vars/k:format/k:options/id:mascot/k:sceneLabel",
+    "catalog#/k:vars/k:format/k:options/id:landscape/k:sceneLabel",
+    "catalog#/k:vars/k:format/k:options/id:square/k:sceneLabel",
+    "catalog#/k:vars/k:format/k:options/id:wide/k:sceneLabel",
+    "catalog#/k:vars/k:format/k:options/id:fhd/k:sceneLabel",
+    "catalog#/k:vars/k:format/k:options/id:vertical/k:sceneLabel",
     "catalog#/k:vars/k:height/k:options/id:petite/k:sceneText",
     "catalog#/k:vars/k:height/k:options/id:average/k:sceneText",
     "catalog#/k:vars/k:height/k:options/id:tall/k:sceneText",
@@ -47,5 +54,6 @@
     "catalog#/k:vars/k:proportions/k:options/id:realistic/k:sceneText",
     "catalog#/k:vars/k:proportions/k:options/id:anime/k:sceneText",
     "catalog#/k:vars/k:proportions/k:options/id:stylized/k:sceneText"
-  ]
+  ],
+  "secondaryAnnotationSubtrees": ["catalog#/k:vars/k:composition"]
 }
