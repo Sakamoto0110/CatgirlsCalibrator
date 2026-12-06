@@ -5,7 +5,7 @@
 #include <pixie/platform/Input.hpp>
 
 namespace explorer {
-void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& renderer,
+void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
                 Navigation& navigation, SemanticBrowser& browser, const pixie::Input& input,
                 pixie::FramebufferSize size, double elapsed,
                 ManualEditor* manual = nullptr, std::u32string_view text = {},

@@ -68,33 +68,36 @@ void ConfigurationPanel::Choose(std::size_t witness) {
     }
 }
 
-void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& renderer,
+void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
                 Navigation& navigation, SemanticBrowser& browser, const pixie::Input& input,
                 pixie::FramebufferSize size, double elapsed, ManualEditor* manual, std::u32string_view text,
                 ConstraintSession* constraints, ConfigurationPanel* search) {
     using pixie::Key;
     using pixie::MouseButton;
+    if (input.WasPressed(Key::F1)) renderer.ToggleVolumeOutlines();
     const auto width = size.width - PanelWidth(size.width);
+    const auto previousViewport = navigation.Camera().Viewport();
+    if (previousViewport.width != width || previousViewport.height != size.height)
+        navigation.Update({width, size.height});
     const auto cursor = input.Cursor();
-    const auto viewport = cursor.x >= 0 && cursor.x < width && cursor.y >= 0 && cursor.y < size.height - GraphFooterHeight;
-    const auto panel = cursor.x >= width && cursor.x < size.width;
-    if (viewport) {
-        const auto delta = input.CursorMoved();
-        if (input.IsDown(MouseButton::Right)) navigation.Orbit(delta.x, delta.y);
-        if (input.IsDown(MouseButton::Middle)) navigation.Pan(delta.x, delta.y);
-        navigation.Zoom(input.Scroll().y);
-    }
-    if (panel && input.Scroll().y != 0) {
-        browser.ScrollBy(-static_cast<int>(std::round(input.Scroll().y * 3)), renderer.ScrollLimit());
-    }
-    if (input.WasPressed(Key::PageDown)) browser.ScrollBy(12, renderer.ScrollLimit());
-    if (input.WasPressed(Key::PageUp)) browser.ScrollBy(-12, renderer.ScrollLimit());
+    const auto overViewport = [&](pxPoint point) {
+        return point.x >= 0 && point.x < width && point.y >= 0 && point.y < size.height - GraphFooterHeight;
+    };
+    const auto editing = [&] { return manual && manual->Field() != TextField::None; };
 
     const auto authoredInspection = [&] {
         const auto* link = manual ? manual->Inspected() : nullptr;
         return link ? link->id : std::string{};
     };
     const auto apply = [&](Action action) {
+        if (action.kind == ActionKind::ResetCluster) {
+            renderer.ResetCluster(action.index);
+            return;
+        }
+        if (action.kind == ActionKind::ResetClusters) {
+            renderer.ResetClusters();
+            return;
+        }
         if (action.kind == ActionKind::SceneProjection) {
             browser.ShowScene(!browser.SceneVisible());
             browser.ShowRules(false);
@@ -193,17 +196,75 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
         }
     };
 
-    if (input.WasPressed(MouseButton::Left)) {
-        if (const auto action = renderer.Target(cursor)) apply(*action);
-        else if (viewport && cursor.y >= GraphHeaderHeight) {
+    const auto click = [&](pxPoint point) {
+        if (const auto action = renderer.Target(point)) apply(*action);
+        else if (overViewport(point) && point.y >= GraphHeaderHeight) {
             navigation.Update({width, size.height});
-            const auto ray = navigation.Camera().ScreenRay(cursor);
+            const auto ray = navigation.Camera().ScreenRay(point);
             const auto vertex = ray ? renderer.PickVertex(*ray, browser.Hierarchy()) : std::nullopt;
             if (vertex) apply({ActionKind::Select, *vertex});
             else apply({ActionKind::Overview});
         } else if (manual) manual->Blur();
+    };
+    const bool focusLost = std::ranges::any_of(input.Events(), [](const auto& event) {
+        const auto* focus = std::get_if<pixie::InputFocusEvent>(&event);
+        return focus && !focus->focused;
+    });
+    if (focusLost) renderer.EndClusterDrag(true);
+    bool clusterGesture = renderer.DraggingCluster();
+    bool rightDrag = input.AtUpdateStart().IsDown(MouseButton::Right);
+    double inspectorScroll = 0.0;
+    for (const auto& event : input.Events()) {
+        if (const auto* button = std::get_if<pixie::MouseButtonEvent>(&event)) {
+            if (button->button == MouseButton::Right) rightDrag = !button->Released();
+            if (button->button == MouseButton::Left && !focusLost) {
+                if (button->Pressed()) {
+                    if (!editing() && renderer.BeginClusterDrag(button->position)) clusterGesture = true;
+                    else click(button->position);
+                } else if (button->Released() && renderer.DraggingCluster()) {
+                    renderer.DragCluster(button->position, pixie::HasModifier(button->modifiers, pixie::InputModifiers::Shift), navigation);
+                    if (const auto source = renderer.EndClusterDrag()) apply({ActionKind::Select, *source});
+                }
+            }
+        } else if (const auto* motion = std::get_if<pixie::MouseMoveEvent>(&event);
+                   motion && rightDrag && !focusLost && !clusterGesture && overViewport(motion->position)) {
+            if (pixie::HasModifier(motion->modifiers, pixie::InputModifiers::Alt))
+                navigation.Orbit(motion->delta.x, motion->delta.y);
+            else
+                navigation.Look(motion->delta.x, motion->delta.y);
+        } else if (const auto* wheel = std::get_if<pixie::MouseScrollEvent>(&event)) {
+            if (overViewport(wheel->position)) {
+                if (renderer.DraggingCluster()) continue;
+                const auto handle = renderer.ClusterHandle(wheel->position);
+                if (handle && pixie::HasModifier(wheel->modifiers, pixie::InputModifiers::Alt)) {
+                    if (!editing()) renderer.ScaleCluster(*handle, wheel->offset.y);
+                } else if (pixie::HasModifier(wheel->modifiers, pixie::InputModifiers::Control)) {
+                    if (!editing() && wheel->position.y >= GraphHeaderHeight)
+                        navigation.AdjustVerticalFov(wheel->offset.y);
+                } else navigation.Zoom(wheel->offset.y);
+            } else if (wheel->position.x >= width && wheel->position.x < size.width) {
+                inspectorScroll += wheel->offset.y;
+            }
+        } else if (const auto* key = std::get_if<pixie::KeyEvent>(&event);
+                   !editing() && key && key->Pressed() && key->key == Key::Num0 &&
+                   pixie::HasModifier(key->modifiers, pixie::InputModifiers::Control)) {
+            navigation.ResetVerticalFov();
+        }
     }
-    if (manual && manual->Field() != TextField::None) {
+    const auto fly = input.IsDown(Key::LeftShift) || input.IsDown(Key::RightShift);
+    if (renderer.DraggingCluster()) {
+        if (input.IsDown(MouseButton::Left)) renderer.DragCluster(cursor, fly, navigation);
+        else renderer.EndClusterDrag(true);
+    }
+    if (!clusterGesture && overViewport(cursor)) {
+        const auto delta = input.CursorMoved();
+        if (input.IsDown(MouseButton::Middle)) navigation.Pan(delta.x, delta.y);
+    }
+    if (inspectorScroll != 0.0)
+        browser.ScrollBy(-static_cast<int>(std::round(inspectorScroll * 3)), renderer.ScrollLimit());
+    if (input.WasPressed(Key::PageDown)) browser.ScrollBy(12, renderer.ScrollLimit());
+    if (input.WasPressed(Key::PageUp)) browser.ScrollBy(-12, renderer.ScrollLimit());
+    if (editing()) {
         const auto control = input.IsDown(Key::LeftControl) || input.IsDown(Key::RightControl);
         if (control && input.WasPressed(Key::A)) manual->ClearText();
         if (input.WasPressed(Key::Backspace)) manual->Backspace();
@@ -215,19 +276,14 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, const Renderer& rend
 
     const auto down = [&](Key key) { return static_cast<int>(input.IsDown(key)); };
     const auto seconds = std::clamp(elapsed, 0.0, 0.1);
-    const auto forward = down(Key::W) - down(Key::S);
-    const auto fly = input.IsDown(Key::LeftShift) || input.IsDown(Key::RightShift);
-    if (!fly) {
-        const auto tap = static_cast<int>(input.WasPressed(Key::W)) -
-                         static_cast<int>(input.WasPressed(Key::S));
-        // Give taps a visible step even if the remote keyboard releases them within one frame.
-        navigation.Zoom(0.65 * tap + 8.0 * seconds * forward);
-    }
-    navigation.Move(pxVec3(down(Key::D) - down(Key::A), down(Key::E) - down(Key::Q),
-                          fly ? forward : 0) * (38.0 * seconds));
+    const auto up = down(Key::E) || (!fly && down(Key::W));
+    const auto downwards = down(Key::Q) || (!fly && down(Key::S));
+    const auto vertical = static_cast<int>(up) - static_cast<int>(downwards);
+    const auto forward = fly ? down(Key::W) - down(Key::S) : 0;
+    navigation.Move(pxVec3(down(Key::D) - down(Key::A), vertical, forward) * (38.0 * seconds));
     if (input.WasPressed(Key::Home)) {
         apply({ActionKind::Overview});
-        navigation.Reset();
+        renderer.ResetNavigation(navigation);
     }
     if (input.WasPressed(Key::Escape)) apply({ActionKind::Overview});
     if (input.WasPressed(Key::Backspace)) apply({ActionKind::Back});

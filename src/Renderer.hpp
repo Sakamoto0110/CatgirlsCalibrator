@@ -1,8 +1,10 @@
 #pragma once
 
+#include "AnchorRouting.hpp"
 #include "Navigation.hpp"
 #include "ManualEditor.hpp"
 #include "ConfigurationPanel.hpp"
+#include "EdgePass.hpp"
 #include <nlohmann/json.hpp>
 
 #include <pixie/render/2d/ShapeRenderer.hpp>
@@ -10,7 +12,6 @@
 #include <pixie/render/3d/MeshRenderer3D.hpp>
 
 #include <array>
-#include <deque>
 #include <memory>
 #include <string_view>
 
@@ -18,8 +19,9 @@ namespace explorer {
 using SceneJson = nlohmann::json;
 inline constexpr int GraphHeaderHeight = 109;
 inline constexpr int GraphFooterHeight = 47;
+inline constexpr int OverviewTopInset = GraphHeaderHeight + 28;
+inline constexpr int OverviewBottomInset = GraphFooterHeight + 16;
 int PanelWidth(int framebufferWidth);
-pxColorRgba RelationColor(std::string_view type);
 
 struct ScaleRenderTrace {
     double layoutMs = 0;
@@ -37,23 +39,43 @@ struct ScaleRenderTrace {
 };
 
 class SceneGeometry;
+class ClusterLayout;
 
 class Renderer {
 public:
-    Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace* trace = nullptr);
+    Renderer(const Graph& graph, const SemanticMap& map, pixie::FramebufferSize viewport,
+             ScaleRenderTrace* trace, bool referenceLayout, std::filesystem::path clusterPath = {});
     ~Renderer();
     void SetConstraints(const ConstraintSession& session) { constraints_ = &session; }
     void SetSearch(const ConfigurationPanel& search) { search_ = &search; }
     void SetSceneProjection(const SceneJson& scene) { sceneProjection_ = &scene; }
+    void ToggleVolumeOutlines() { volumeOutlinesVisible_ = !volumeOutlinesVisible_; }
+    bool VolumeOutlinesVisible() const { return volumeOutlinesVisible_; }
     void Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
               const ManualEditor* manual = nullptr);
     std::optional<Action> Target(pxPoint point) const;
     std::optional<pxPoint> ControlPoint(Action action) const;
+    std::optional<Vertex> ClusterHandle(pxPoint point) const;
+    std::optional<pxPoint> ClusterHandlePoint(Vertex source) const;
+    bool BeginClusterDrag(pxPoint point);
+    bool DraggingCluster() const { return clusterDrag_.has_value(); }
+    void DragCluster(pxPoint point, bool depth, const Navigation& navigation);
+    std::optional<Vertex> EndClusterDrag(bool cancel = false);
+    void ScaleCluster(Vertex source, double notches);
+    void ResetCluster(Vertex source);
+    void ResetClusters();
+    void ResetNavigation(Navigation& navigation) const;
+    Navigation MakeNavigation() const;
     const Placement& Place(Vertex vertex) const { return layout_.at(vertex); }
     std::optional<Vertex> PickVertex(const pixie::Ray3D& ray, const SceneHierarchy& hierarchy) const {
         return Pick(layout_, ray, hierarchy.Representatives());
     }
     std::optional<Vertex> FollowTarget(const SemanticBrowser& browser) const;
+    const AnchorRouting* Anchors() const;
+    const std::optional<AnchorRoute>& InspectedAnchors() const { return inspectedAnchors_; }
+    std::span<const BundleCorridor> BundleCorridors(EdgeLayer layer = EdgeLayer::Base) const;
+    void DrawBundleEvidence(const pixie::View& view, std::size_t corridor, EdgeLayer layer) const;
+    std::size_t HighlightStrokeCount() const { return relationEdges_.Size(); }
     int ScrollLimit() const { return scrollLimit_; }
 
 private:
@@ -66,8 +88,18 @@ private:
     struct Hit {
         double x, y, width, height;
         Action action;
+        bool clusterHandle = false;
+        bool Contains(pxPoint point) const {
+            return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
+        }
+    };
+    struct ClusterDrag {
+        Vertex source;
+        pxPoint last;
+        bool moved = false;
     };
 
+    void ClusterChanged(Vertex source);
     void BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual);
     void DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize size, const ManualEditor* manual);
     void DrawMapLabels(const Navigation& camera, const SemanticBrowser& browser, pixie::FramebufferSize size);
@@ -81,14 +113,21 @@ private:
     const Graph& graph_;
     const SemanticMap& map_;
     ScaleRenderTrace* trace_;
-    const std::vector<Placement> layout_;
+    bool volumeOutlinesVisible_ = true;
+    const bool connected_;
+    std::vector<Placement> layout_;
+    std::unique_ptr<ClusterLayout> clusterLayout_;
+    std::optional<ClusterDrag> clusterDrag_;
+    std::vector<Vertex> editedClusters_;
     const std::size_t derivedCount_;
     pixie::MeshRenderer3D meshRenderer_;
     std::unique_ptr<SceneGeometry> geometry_;
-    std::deque<pixie::MeshBuffer3D> neighborMeshes_;
-    std::vector<pixie::MeshDraw3D> neighborDraws_;
+    EdgePass edges_;
+    EdgeBuffer neighborEdges_, relationEdges_;
+    EdgeBundles neighborBundles_;
     Neighborhood neighborhood_;
-    pixie::MeshBuffer3D relationMesh_, selectionVolume_;
+    pixie::MeshBuffer3D selectionVolume_;
+    EdgeBuffer selectionOutline_;
     pixie::ShapeRenderer shapes_;
     pixie::SpriteRenderer sprites_;
     pixie::TextRenderer text_;
@@ -107,6 +146,7 @@ private:
     std::size_t previousHierarchyRevision_ = NoItem;
     std::size_t previousManualRevision_ = NoItem;
     std::optional<VisibleRelation> highlighted_;
+    std::optional<AnchorRoute> inspectedAnchors_;
     std::optional<std::pair<Vertex, Vertex>> highlightEndpoints_;
     int previousWidth_ = 0;
     int scrollLimit_ = 0;

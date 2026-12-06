@@ -31,14 +31,18 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 | --- | --- |
 | Click a vertex in the 3D scene | Select the visible graph vertex |
 | Click a macro, axis, or linked row in the inspector | Navigate to that semantic location |
-| Right drag | Rotate around the camera target |
+| Right drag | Look around from the current camera position |
+| Alt + right drag | Orbit the current target at the same distance |
 | Middle drag | Pan the view |
 | Mouse wheel in the viewport | Zoom |
-| W and S | Zoom in and out, including short taps |
-| A, D, Q and E | Move the camera sideways or vertically |
+| Ctrl + mouse wheel over the graph | Narrow or widen the vertical field of view from 25° to 90° |
+| Ctrl+0 | Restore the vertical field of view to 52° |
+| W or E / S or Q | Move up / down along the camera's local vertical axis |
+| A and D | Move the camera left and right |
 | Shift+W and Shift+S | Move the camera forward and backward |
 | F | Focus the selected vertex or its volume |
-| Home | Restore the overview camera |
+| F1 | Toggle all 3D volume outlines for the current session. Outlines start visible. |
+| Home | Restore the overview camera and the 52° field of view |
 | 1 through 8 | Open one of the first eight macrodomains in the inspector |
 | Arrow keys | Select the parent, first child, or a sibling |
 | Collapse / Expand branch or X | Change the selected vertex's descendant visibility in the viewport |
@@ -47,6 +51,10 @@ Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. F
 | Mouse wheel over the inspector or Page Up and Page Down | Scroll the inspector |
 | Click an inspector row with a link | Select the referenced vertex |
 | Esc or Overview | Return to the semantic overview with the camera stationary |
+
+The field of view applies to the current session. Ctrl + wheel up narrows the view, and Ctrl + wheel down widens it. Adjusting the field of view or pressing Ctrl+0 keeps the camera and its target in place. Focus, window resizing and inspector Back preserve the current field of view.
+
+Right drag turns the camera in place at a fixed angular sensitivity. Alt switches the same drag to orbit around the current target. Press or release Alt during the drag to change modes without moving the camera until you move the pointer. Shift+W and Shift+S translate the camera along its current view direction while retaining its orientation and zoom distance.
 
 The scene shows the current dataset's vertices, structural volumes and connections by source.
 The inspector exposes semantic subdomains, axes, options, declared relations, and the original source hierarchy.
@@ -82,7 +90,21 @@ py -B .\tools\normalize.py
 pwsh -File .\tools\Build.ps1 -Validate
 ```
 
-Validation passes through the governed SDK identity probe, deterministic normalization, the graph and layout tests, and a graphics run that checks viewport picking and semantic navigation. The graphics smoke test writes its report into build/validation. Use `--capture-spatial <file.ppm>` to capture the restored overview at the historical graph viewport aspect. The original evidence at the root of evidence describes the previous audited version.
+Validation passes through the governed SDK identity probe, deterministic normalization, the graph and layout tests, and a graphics run that checks viewport picking and semantic navigation. The graphics smoke test writes its report into build/validation.
+
+The opening view packs the source hierarchy into rounded 3D clusters. Use `--layout reference` for the historical layout, box outlines and camera. Use `--capture-overview <file.ppm>` to capture the opening view at the normal window size, with optional `--catalog <directory>` and `--layout reference`. The original `--capture-spatial <file.ppm>` captures the historical layout and viewport aspect.
+
+In the connected layout, relations between sources share curved corridors through the active cluster poles at every distance. Approaching the sources reveals more strands along those paths. Neighborhood relations between sources use the same poles. The single inspected relation draws straight between its visible vertices. Use `--anchor-smoke <directory>` to capture the detail transition, verify the rendered pole crossings and exercise filters and cluster edits. [Cluster anchors and edge routing](docs/cluster-anchors.md)
+
+The connected layout keeps spheres separate in 3D. Use `--capture-overview <file.ppm> --focus <vertex-id>` for a focused capture or add `--volumes off` to hide the outlines in the captured frame.
+
+Drag a top-level cluster name with the left mouse button to move its whole branch in the camera plane. Hold Shift and drag vertically to change depth. Drag upward to move the cluster away from the camera. Alt+wheel over the name spreads or contracts the nodes while keeping their marker radii fixed. The names remain interactive when F1 hides outlines. A click selects the cluster without moving it. Use Home to fit the edited map and bring distant names back into view.
+
+The connected layout saves absolute centers and spacing by cluster ID to `runtime25/cluster-layout.json` beside the executable. Use `--cluster-layout <file.json>` to keep a separate placement file. Select a cluster to reset it to automatic in the inspector. The overview inspector can reset all clusters in the current catalog together. Clusters absent from the catalog keep their saved placement. Home resets only the camera. The historical `--layout reference` uses the original positions and disables cluster editing.
+
+Cluster envelopes stop at other clusters and at the root marker. A single reset waits for the automatic position to be clear. A spacing edit stops at the calculated marker clearance floor or the available envelope space. When revised catalog geometry requires more space, the Explorer raises saved spacing to the required floor and can move a saved center clear of its neighbors. Edits stay in the session if the placement file cannot be loaded or saved.
+
+Use `--capture-semantic <directory>` to record the application-driven navigation walkthrough, including the hoodie-to-hood relation, the focused Capuz property and its maximum zoom. The walkthrough writes PPM screenshots and a JSON record of the canonical vertex, relation and camera state for each step.
 
 See [the dataset contract](docs/data-contract.md) for graph identity and future Batch Sequencer and Batch History integration. See [the PixieEngine limits](docs/pixieengine-limitations.md) for the public SDK integration.
 

@@ -1,5 +1,6 @@
 #include "Renderer.hpp"
 #include "SceneGeometry.hpp"
+#include "ClusterLayout.hpp"
 
 #include <pixie/render/gl/Gl.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
@@ -11,6 +12,7 @@
 #include <cstdlib>
 #include <chrono>
 #include <fstream>
+#include <format>
 #include <map>
 #include <ranges>
 #include <stdexcept>
@@ -23,9 +25,10 @@ double TraceElapsed(TraceClock::time_point since) {
     return std::chrono::duration<double, std::milli>(TraceClock::now() - since).count();
 }
 
-std::vector<Placement> ArrangeForRender(const Graph& graph, ScaleRenderTrace* trace) {
+std::vector<Placement> ArrangeForRender(const Graph& graph, pixie::FramebufferSize viewport,
+                                        ScaleRenderTrace* trace, bool connected) {
     const auto start = TraceClock::now();
-    auto layout = Arrange(graph);
+    auto layout = connected ? ArrangeConnected(graph, viewport, OverviewTopInset, OverviewBottomInset) : Arrange(graph);
     if (trace) trace->layoutMs = TraceElapsed(start);
     return layout;
 }
@@ -144,23 +147,6 @@ int PanelWidth(int width) {
     return std::clamp(width * 31 / 100, 329, 475);
 }
 
-pxColorRgba RelationColor(std::string_view type) {
-    if (type == "co-occurrence") return {248, 210, 133};
-    if (type == "association") return Authored;
-    if (type == "compatible") return {121, 226, 150};
-    if (type == "incompatible") return {248, 103, 117};
-    if (type == "requires") return {250, 204, 94};
-    if (type == "prefers") return {186, 147, 255};
-    if (type == "similar") return {119, 222, 238};
-    if (type == "template-condition") return {252, 186, 93};
-    if (type == "default" || type == "prefab-default" || type == "fixed") return {111, 223, 179};
-    if (type == "requires-theme" || type == "allows-value") return {212, 157, 239};
-    if (type == "template-input" || type == "piece-template-property") return {119, 189, 245};
-    if (type == "uses-list") return {123, 226, 224};
-    if (type == "removes-property") return {252, 145, 159};
-    return {179, 197, 222};
-}
-
 pxVec3f ToMeshColor(pxColorRgba color) {
     return {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
 }
@@ -178,9 +164,12 @@ void ScaleRenderTrace::ResetFrame() {
     rebuiltTriangles = uploadedBytes = uploadedBatches = visitedBatches = changedRepresentatives = 0;
 }
 
-Renderer::Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace* trace)
-    : graph_(graph), map_(map), trace_(trace), layout_(ArrangeForRender(graph, trace)),
+Renderer::Renderer(const Graph& graph, const SemanticMap& map, pixie::FramebufferSize viewport,
+                   ScaleRenderTrace* trace, bool referenceLayout, std::filesystem::path clusterPath)
+    : graph_(graph), map_(map), trace_(trace), connected_(!referenceLayout),
+      layout_(ArrangeForRender(graph, viewport, trace, connected_)),
       derivedCount_(std::ranges::count_if(graph.edges, [](const Edge& edge) { return edge.derivation.has_value(); })) {
+    if (connected_ && !trace_) clusterLayout_ = std::make_unique<ClusterLayout>(graph_, layout_, std::move(clusterPath));
     std::string error;
     const auto* windowsRoot = std::getenv("WINDIR");
     if (!windowsRoot) throw std::runtime_error("Cannot locate the Windows font directory");
@@ -193,10 +182,17 @@ Renderer::Renderer(const Graph& graph, const SemanticMap& map, ScaleRenderTrace*
     previousHierarchyRevision_ = 0;
 }
 
+Navigation Renderer::MakeNavigation() const {
+    const auto bounds = connected_ ? std::optional{Place(graph_.root).volume} : std::nullopt;
+    return Navigation(bounds, OverviewTopInset, OverviewBottomInset);
+}
+
+void Renderer::ResetNavigation(Navigation& navigation) const {
+    navigation.ResetOverview(connected_ ? std::optional{Place(graph_.root).volume} : std::nullopt);
+}
+
 Renderer::~Renderer() {
-    relationMesh_.Destroy();
     selectionVolume_.Destroy();
-    for (auto& mesh : neighborMeshes_) mesh.Destroy();
     geometry_.reset();
     text_.Destroy();
     sprites_.Destroy();
@@ -592,6 +588,8 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
     const SemanticMacro* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
     if (view.node == NoItem) {
         if (!macro) {
+            if (clusterLayout_ && clusterLayout_->HasPresentOverrides())
+                add("Reset all catalog clusters", Accent, Action{ActionKind::ResetClusters});
             section("MACRODOMAINS");
             for (std::size_t i = 0; i < map_.Macros().size(); ++i) {
                 const auto& region = map_.Macros()[i];
@@ -623,6 +621,8 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
     }
 
     const auto& selected = graph_.At(view.node);
+    if (clusterLayout_ && clusterLayout_->HasOverride(view.node))
+        add("Reset cluster to automatic", Accent, Action{ActionKind::ResetCluster, view.node});
     const auto* anchor = map_.Anchor(view.node);
     const auto relationLabel = [](const Edge& edge) {
         return std::string(OriginName(Imported(edge).origin)) + "  /  " + edge.type;
@@ -747,11 +747,77 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
 
 std::optional<Action> Renderer::Target(pxPoint point) const {
     for (const auto& hit : std::views::reverse(hits_)) {
-        if (point.x >= hit.x && point.x < hit.x + hit.width && point.y >= hit.y && point.y < hit.y + hit.height) {
-            return hit.action;
-        }
+        if (hit.Contains(point)) return hit.action;
     }
     return std::nullopt;
+}
+
+std::optional<Vertex> Renderer::ClusterHandle(pxPoint point) const {
+    for (const auto& hit : std::views::reverse(hits_))
+        if (hit.Contains(point)) return hit.clusterHandle ? std::optional(hit.action.index) : std::nullopt;
+    return std::nullopt;
+}
+
+std::optional<pxPoint> Renderer::ClusterHandlePoint(Vertex source) const {
+    for (const auto& hit : hits_) {
+        if (!hit.clusterHandle || hit.action.index != source) continue;
+        const pxPoint point{hit.x + hit.width * 0.5, hit.y + hit.height * 0.5};
+        if (ClusterHandle(point) == source) return point;
+    }
+    return std::nullopt;
+}
+
+bool Renderer::BeginClusterDrag(pxPoint point) {
+    if (const auto handle = ClusterHandle(point)) {
+        clusterDrag_ = ClusterDrag{*handle, point};
+        return true;
+    }
+    return false;
+}
+
+void Renderer::ClusterChanged(Vertex source) {
+    if (std::ranges::find(editedClusters_, source) == editedClusters_.end()) editedClusters_.push_back(source);
+}
+
+void Renderer::DragCluster(pxPoint point, bool depth, const Navigation& navigation) {
+    auto& drag = *clusterDrag_;
+    const auto delta = point - drag.last;
+    if (!drag.moved && glm::dot(delta, delta) < 16.0) return;
+    drag.moved = true;
+    drag.last = point;
+    const auto& volume = Place(drag.source).volume;
+    auto anchor = volume.Center();
+    anchor.y = volume.high.y;
+    if (clusterLayout_->Translate(drag.source, navigation.DragOffset(anchor, delta, depth)))
+        ClusterChanged(drag.source);
+}
+
+std::optional<Vertex> Renderer::EndClusterDrag(bool cancel) {
+    const auto drag = clusterDrag_;
+    clusterDrag_.reset();
+    if (drag && drag->moved) clusterLayout_->Save();
+    return drag && !drag->moved && !cancel ? std::optional(drag->source) : std::nullopt;
+}
+
+void Renderer::ScaleCluster(Vertex source, double notches) {
+    if (!std::isfinite(notches) || notches == 0.0) return;
+    if (clusterLayout_->ScaleBy(source, std::exp(std::clamp(notches, -100.0, 100.0) * 0.12))) {
+        ClusterChanged(source);
+        clusterLayout_->Save();
+    }
+}
+
+void Renderer::ResetCluster(Vertex source) {
+    if (clusterLayout_ && clusterLayout_->Reset(source)) {
+        ClusterChanged(source);
+        clusterLayout_->Save();
+    }
+}
+
+void Renderer::ResetClusters() {
+    if (!clusterLayout_) return;
+    for (const auto source : clusterLayout_->ResetPresent()) ClusterChanged(source);
+    clusterLayout_->Save();
 }
 
 std::optional<pxPoint> Renderer::ControlPoint(Action action) const {
@@ -840,6 +906,21 @@ std::optional<Vertex> Renderer::FollowTarget(const SemanticBrowser& browser) con
     return atDestination ? link.from : link.to;
 }
 
+const AnchorRouting* Renderer::Anchors() const { return geometry_->Anchors(); }
+std::span<const BundleCorridor> Renderer::BundleCorridors(EdgeLayer layer) const {
+    return layer == EdgeLayer::Neighborhood ? neighborBundles_.Corridors() : geometry_->Bundles().Corridors();
+}
+
+void Renderer::DrawBundleEvidence(const pixie::View& view, std::size_t corridor, EdgeLayer layer) const {
+    const bool neighborhood = layer == EdgeLayer::Neighborhood;
+    auto draw = (neighborhood ? neighborBundles_ : geometry_->Bundles()).Draws();
+    if (corridor >= draw.corridors.size()) throw std::out_of_range("No such bundle corridor");
+    draw.corridors = draw.corridors.subspan(corridor, 1);
+    const EdgeBuffer empty;
+    if (neighborhood) edges_.Draw(view, {}, empty, empty, {}, nullptr, {}, draw);
+    else edges_.Draw(view, {}, empty, empty, {}, nullptr, draw);
+}
+
 void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size) {
     const auto& view = browser.View();
     const auto& hierarchy = browser.Hierarchy();
@@ -869,11 +950,47 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser
         const auto width = font_->Measure(label, labelSize).x + 10;
         Rect(x - 5, y - 2, width, 23, {12, 21, 33, 238});
         Label(label, x, y, labelSize, SourceLabelColor(i));
-        hits_.push_back({x - 5, y - 2, width, 23, {ActionKind::Select, sources[i]}});
+        hits_.push_back({x - 5, y - 2, width, 23, {ActionKind::Select, sources[i]}, clusterLayout_ != nullptr});
     }
 
-    if (view.node != NoItem) {
-        if (const auto pixel = project(Place(view.node).position)) Ring(*pixel, 11, Highlight);
+    if (const auto* anchors = Anchors()) {
+        for (std::size_t i = 0; i < sources.size(); ++i) {
+            for (const auto& anchor : anchors->Points().subspan(i * AnchorPoleCount, AnchorPoleCount)) {
+                const bool inspected = inspectedAnchors_ &&
+                    (anchor.ref == inspectedAnchors_->exit || anchor.ref == inspectedAnchors_->entry);
+                if (!anchor.connections && !inspected) continue;
+                const auto pixel = project(anchor.position);
+                // Name backgrounds are drawn over these shapes. Keep an
+                // exposed pole visible even when its rim meets a label.
+                if (!pixel || std::ranges::any_of(hits_, [&](const Hit& hit) { return hit.Contains(*pixel); }))
+                    continue;
+                auto color = SourceLabelColor(i);
+                color.a = inspected ? 255 : 192;
+                const float radius = inspected ? 3.5f : 2.5f;
+                pixie::ShapeInstance dot;
+                dot.position = {static_cast<float>(pixel->x), static_cast<float>(pixel->y)};
+                dot.scale = {radius, radius};
+                dot.color = color;
+                shapes_.Submit(pixie::ShapeKind::Circle, dot);
+                if (inspected) Ring(*pixel, 7.0f, color);
+            }
+        }
+    }
+
+    if (view.node != NoItem && hierarchy.Visible(view.node)) {
+        const auto& placement = Place(view.node);
+        if (const auto pixel = project(placement.position)) {
+            const auto camera = navigation.Camera().MakeView();
+            const auto depth = -(camera.ViewMatrix() * glm::dvec4(placement.position, 1.0)).z;
+            const auto radiusPixels = viewport.height * camera.ProjectionMatrix()[1][1] * placement.radius /
+                (2.0 * std::max(0.001, depth - placement.radius));
+            const auto opacity = std::clamp((9.0 - radiusPixels) / 4.0, 0.0, 1.0);
+            if (opacity > 0.0) {
+                auto color = Highlight;
+                color.a = static_cast<decltype(color.a)>(255 * opacity);
+                Ring(*pixel, 11, color);
+            }
+        }
     }
     if (constraints_ && browser.RulesVisible()) {
         const auto domains = constraints_->Domains();
@@ -914,61 +1031,74 @@ void Renderer::DrawMapLabels(const Navigation& navigation, const SemanticBrowser
 void Renderer::UpdateOverlay(std::optional<VisibleRelation> highlight, const SceneHierarchy& hierarchy) {
     const auto endpoints = highlight ? std::optional(std::pair{hierarchy.Representative(highlight->from),
         hierarchy.Representative(highlight->to)}) : std::nullopt;
-    if (highlight == highlighted_ && endpoints == highlightEndpoints_) return;
+    inspectedAnchors_.reset();
+    if (endpoints && highlight->type != "contains") {
+        if (const auto* anchors = Anchors()) inspectedAnchors_ = anchors->Resolve(endpoints->first, endpoints->second);
+    }
+    if (highlight == highlighted_ && endpoints == highlightEndpoints_ && editedClusters_.empty()) return;
     highlightEndpoints_ = endpoints;
     highlighted_ = std::move(highlight);
-    relationMesh_.Destroy();
-    if (!highlighted_) return;
+    if (!highlighted_) {
+        relationEdges_.Reset();
+        return;
+    }
     const auto& link = *highlighted_;
     const auto from = Place(endpoints->first).position;
     const auto to = Place(endpoints->second).position;
-    auto apex = (from + to) * 0.5;
-    apex.y += 4.2;
-    apex.z += 8.5;
-    if (from == to) apex.x += 3;
-    pixie::Mesh3D mesh;
-    const auto width = link.intensity ? 0.10 + *link.intensity * 0.18 : 0.14;
-    Beam(mesh, from, apex, width);
-    Beam(mesh, apex, to, width);
-    if (link.origin == RelationOrigin::Authored && link.directed) {
-        const auto backward = glm::normalize(apex - to);
-        const auto side = glm::normalize(glm::cross(backward, pxVec3(0, 0, 1)));
-        const auto base = to + backward * 2.5;
-        Beam(mesh, to, base + side * 0.9, 0.18);
-        Beam(mesh, to, base - side * 0.9, 0.18);
+    const auto style = RelationEdgeStyle(link, EdgeLayer::Highlight);
+    std::vector<EdgeSegment> segments;
+    auto approach = from;
+    if (connected_) {
+        if (from == to) approach = AddEdgeLoop(segments, from, Place(endpoints->first).radius, style);
+        else segments.push_back({pxVec3f(from), pxVec3f(to), style});
+    } else {
+        auto apex = (from + to) * 0.5 + pxVec3(0, 4.2, 8.5);
+        if (from == to) {
+            const auto left = apex + pxVec3(3, 0, 0);
+            apex.x -= 3;
+            segments.push_back({pxVec3f(from), pxVec3f(left), style});
+            segments.push_back({pxVec3f(left), pxVec3f(apex), style});
+        } else segments.push_back({pxVec3f(from), pxVec3f(apex), style});
+        segments.push_back({pxVec3f(apex), pxVec3f(to), style});
+        approach = apex;
     }
-    if (!relationMesh_.Create(mesh)) throw std::runtime_error("Cannot upload a selected relation");
+    if (link.origin == RelationOrigin::Authored && link.directed) {
+        AddEdgeArrow(segments, approach, to, Place(endpoints->second).radius, style);
+    }
+    relationEdges_.Upload(segments);
 }
 
 void Renderer::UpdateNeighborhood(Vertex origin, const ManualEditor* manual, const SceneHierarchy& hierarchy) {
-    for (auto& mesh : neighborMeshes_) mesh.Destroy();
-    neighborMeshes_.clear();
-    neighborDraws_.clear();
     neighborhood_ = manual ? Explore(graph_, map_, manual->Overlay(), origin, manual->Query(), 768) : Neighborhood{};
     for (auto& vertex : neighborhood_.vertices) vertex = hierarchy.Representative(vertex);
     std::ranges::sort(neighborhood_.vertices);
     const auto duplicates = std::ranges::unique(neighborhood_.vertices);
     neighborhood_.vertices.erase(duplicates.begin(), duplicates.end());
-    std::map<std::string_view, pixie::Mesh3D> batches;
+    if (connected_) {
+        geometry_->BuildNeighborhood(neighborhood_.edges, hierarchy, neighborEdges_, neighborBundles_);
+        return;
+    }
+    std::vector<EdgeSegment> segments;
+    segments.reserve(neighborhood_.edges.size() * 2);
     for (const auto& relation : neighborhood_.edges) {
         const auto from = hierarchy.Representative(relation.from);
         const auto to = hierarchy.Representative(relation.to);
         if (from == to && (relation.from != relation.to || relation.from != from)) continue;
         const auto a = Place(from).position;
         const auto b = Place(to).position;
+        const auto style = RelationEdgeStyle(relation, EdgeLayer::Neighborhood);
         auto apex = (a + b) * 0.5;
         apex.z += relation.from == relation.to ? 4.0 : 1.4;
         apex.y += relation.from == relation.to ? 2.0 : 0.6;
-        const auto width = relation.intensity ? 0.07 + 0.14 * *relation.intensity : 0.10;
-        auto& bucket = batches[relation.type];
-        Beam(bucket, a, apex, width);
-        Beam(bucket, apex, b, width);
+        if (from == to) {
+            const auto left = apex + pxVec3(1.4, 0, 0);
+            apex.x -= 1.4;
+            segments.push_back({pxVec3f(a), pxVec3f(left), style});
+            segments.push_back({pxVec3f(left), pxVec3f(apex), style});
+        } else segments.push_back({pxVec3f(a), pxVec3f(apex), style});
+        segments.push_back({pxVec3f(apex), pxVec3f(b), style});
     }
-    for (const auto& [type, mesh] : batches) {
-        auto& buffer = neighborMeshes_.emplace_back();
-        if (!buffer.Create(mesh)) throw std::runtime_error("Cannot upload relation neighborhood");
-        neighborDraws_.push_back(DrawMesh(buffer, ToMeshColor(RelationColor(type)) * 0.55f));
-    }
+    neighborEdges_.Upload(segments);
 }
 
 void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
@@ -988,11 +1118,11 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto sceneVisible = sceneProjection_ && browser.SceneVisible();
     const auto sceneChanged = hierarchy.Revision() != previousHierarchyRevision_;
     const auto relationInputsChanged = !previousView_ || manual != previousManual_ || revision != previousManualRevision_;
-    if (sceneChanged || relationInputsChanged) {
-        geometry_->Update(hierarchy, manual, relationInputsChanged);
+    if (sceneChanged || relationInputsChanged || !editedClusters_.empty()) {
+        geometry_->Update(hierarchy, manual, relationInputsChanged, editedClusters_);
         previousHierarchyRevision_ = hierarchy.Revision();
     }
-    if (sceneChanged || relationInputsChanged || rulesChanged || view != previousView_ || panel != previousWidth_ ||
+    if (sceneChanged || relationInputsChanged || !editedClusters_.empty() || rulesChanged || view != previousView_ || panel != previousWidth_ ||
         sceneVisible != previousSceneVisible_ ||
         searchRevision != previousSearchRevision_) {
         BuildPanel(browser, panel, manual);
@@ -1003,13 +1133,21 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         previousSceneVisible_ = sceneVisible;
         previousWidth_ = panel;
     }
-    if (sceneChanged || relationInputsChanged || view != previousView_) {
-        if (!previousView_ || view.node != previousView_->node) {
+    if (sceneChanged || relationInputsChanged || !editedClusters_.empty() || view != previousView_) {
+        if (!previousView_ || !editedClusters_.empty() || view.node != previousView_->node) {
             selectionVolume_.Destroy();
+            selectionOutline_.Reset();
             if (view.node != NoItem && !graph_.At(view.node).children.empty()) {
-                pixie::Mesh3D box;
-                Outline(box, Place(view.node).volume, 0.047);
-                if (!selectionVolume_.Create(box)) throw std::runtime_error("Cannot upload the selected vertex volume");
+                const auto& place = Place(view.node);
+                if (place.cluster.radius > 0.0) {
+                    std::vector<EdgeSegment> segments;
+                    Outline(segments, place.cluster, {0.86f, 0.58f, 0.22f}, 1.0f);
+                    selectionOutline_.Upload(segments);
+                } else {
+                    pixie::Mesh3D box;
+                    Outline(box, place.volume, 0.047);
+                    if (!selectionVolume_.Create(box)) throw std::runtime_error("Cannot upload the selected vertex volume");
+                }
             }
         }
         std::optional<VisibleRelation> highlight;
@@ -1032,33 +1170,33 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         previousManual_ = manual;
         previousManualRevision_ = revision;
     }
+    editedClusters_.clear();
     const auto before3d = TraceClock::now();
     if (trace_) trace_->prepareMs = TraceElapsed(beforePrepare);
     hits_.clear();
     glViewport(0, 0, viewport.width, viewport.height);
     glClearColor(0.029f, 0.045f, 0.070f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    const auto camera = navigation.Camera().MakeView();
     const auto drawBatches = [&](std::span<const pixie::MeshDraw3D> batches) {
         while (!batches.empty()) {
             const auto batch = batches.first(std::min<std::size_t>(batches.size(), 128));
-            if (!meshRenderer_.Draw(navigation.Camera().MakeView(), batch))
+            if (!meshRenderer_.Draw(camera, batch))
                 throw std::runtime_error("Pixie rejected the graph mesh pass");
             batches = batches.subspan(batch.size());
         }
     };
-    drawBatches(geometry_->SceneDraws());
-    drawBatches(geometry_->LinkDraws());
-    drawBatches(neighborDraws_);
-    if (selectionVolume_.IsValid()) {
-        const auto draw = DrawMesh(selectionVolume_, {0.86f, 0.58f, 0.22f});
-        drawBatches(std::span(&draw, 1));
-    }
-    if (relationMesh_.IsValid()) {
-        const auto draw = DrawMesh(relationMesh_, ToMeshColor(RelationColor(highlighted_->type)));
-        if (!meshRenderer_.Draw(navigation.Camera().MakeView(), std::span(&draw, 1))) {
-            throw std::runtime_error("Pixie rejected the relation highlight");
+    if (volumeOutlinesVisible_) {
+        drawBatches(geometry_->VolumeDraws());
+        if (selectionVolume_.IsValid()) {
+            const auto draw = DrawMesh(selectionVolume_, {0.86f, 0.58f, 0.22f});
+            drawBatches(std::span(&draw, 1));
         }
     }
+    geometry_->DrawMarkers(camera, view.node);
+    const auto outlines = volumeOutlinesVisible_ ? geometry_->OutlineDraws() : std::span<const EdgeBuffer* const>{};
+    edges_.Draw(camera, geometry_->EdgeDraws(), neighborEdges_, relationEdges_, outlines,
+                volumeOutlinesVisible_ ? &selectionOutline_ : nullptr, geometry_->Bundles().Draws(), neighborBundles_.Draws());
 
     const auto beforeUi = TraceClock::now();
     if (trace_) trace_->submit3dMs = TraceElapsed(before3d);
@@ -1089,11 +1227,31 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         Button("Follow link  T", branchSelected ? 167 : 20, GraphHeaderHeight + 8, 111, {ActionKind::FollowScene, *target});
     }
     Rect(0, size.height - GraphFooterHeight, viewport.width, GraphFooterHeight, {14, 22, 34});
-    const auto hints = Wrap(*font_, "Left click  Select   /   Right drag  Orbit   /   Middle drag  Pan   /   Wheel or W/S  Zoom   /   F  Focus   /   Home  Reset",
-                           viewport.width - 42);
-    if (hints.size() <= 2) {
-        for (std::size_t i = 0; i < hints.size(); ++i) {
-            Label(hints[i], 21, size.height - (hints.size() == 1 ? 33 : 44) + i * 17, 14, Muted);
+    constexpr int hintLeft = 16;
+    const auto hintWidth = viewport.width - 2 * hintLeft;
+    for (const std::string_view hint : {
+            "Right drag  Look   /   Alt + right drag  Orbit   /   Middle drag  Pan   /   Wheel  Zoom   /   W/S  Up/down   /   F  Focus   /   Home   /   F1  Volumes",
+            "R drag Look   /   Alt+R drag Orbit   /   M drag Pan   /   Wheel Zoom   /   W/S Up/down   /   F Focus   /   F1 Volumes",
+            "R drag Look   /   Alt+R drag Orbit   /   Wheel Zoom",
+            "R drag Look / Alt+R Orbit"}) {
+        if (font_->Measure(hint, 14).x > hintWidth) continue;
+        Label(hint, hintLeft, size.height - 42, 14, Muted);
+        break;
+    }
+    const auto lensHint = std::format("FOV {:.1f}°   Ctrl+wheel   /   Ctrl+0 reset", navigation.VerticalFov());
+    const auto compactLensHint = std::format("FOV {:.1f}°  Ctrl+wheel / Ctrl+0", navigation.VerticalFov());
+    const bool fullLensHint = font_->Measure(lensHint, 14).x <= hintWidth;
+    const auto& caption = fullLensHint ? lensHint : compactLensHint;
+    const int lensSize = font_->Measure(caption, 14).x <= hintWidth ? 14 : 12;
+    Label(caption, hintLeft, size.height - 23, lensSize, Accent);
+    if (clusterLayout_) {
+        const auto notice = clusterLayout_->Notice();
+        const std::string_view hint = notice.empty() ? "Cluster name  Drag / Shift+drag depth / Alt+wheel spacing" : notice;
+        const auto right = hintLeft + font_->Measure(caption, lensSize).x + 24;
+        if (right + font_->Measure(hint, 14).x <= viewport.width - hintLeft) {
+            Label(hint, right, size.height - 23, 14, notice.empty() ? Muted : Highlight);
+        } else if (!notice.empty()) {
+            Label(FitLabel(*font_, notice, hintWidth, 14), hintLeft, size.height - 42, 14, Highlight);
         }
     }
     if (manual && manual->Query().depth && view.node != NoItem) {

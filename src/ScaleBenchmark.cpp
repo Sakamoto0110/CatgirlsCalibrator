@@ -148,7 +148,7 @@ void BenchmarkGraphics(const Graph& graph, const SemanticMap& map, LinkOverlay& 
     report["framebuffer"] = {size.width, size.height};
     report["graphViewport"] = {viewport.width, viewport.height};
     report["constructorGeometry"] = Trace(trace);
-    Navigation camera;
+    auto camera = renderer.MakeNavigation();
     camera.Update(viewport);
     SemanticBrowser browser;
     ManualEditor editor(overlay, graph);

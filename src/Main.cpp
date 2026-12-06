@@ -19,9 +19,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 
 namespace explorer {
@@ -173,7 +176,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     std::filesystem::create_directories(directory);
     const auto size = window.GetFramebufferSize();
     const auto hwnd = NativeWindow(window);
-    Navigation camera;
+    auto camera = renderer.MakeNavigation();
     SemanticBrowser browser;
     pixie::Input input;
     ManualEditor* activeEditor = nullptr;
@@ -184,14 +187,16 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
         camera.Update({size.width - PanelWidth(size.width), size.height});
         renderer.Draw(camera, browser, size, activeEditor);
     };
-    const auto apply = [&] {
-        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor, {}, activeConstraints, activeSearch);
+    const auto apply = [&](std::u32string_view text = {}) {
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 1.0 / 60.0, activeEditor, text, activeConstraints, activeSearch);
     };
     const auto mouse = [&](pxPoint point) {
         input.SyncCursor(point);
         input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
         apply();
+        input.EndUpdate();
         input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), false);
+        apply();
         input.EndUpdate();
         frame();
     };
@@ -214,6 +219,24 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
             throw std::runtime_error("Viewport selection changed the camera or missed the visible graph vertex");
         }
     };
+    const auto faceForPick = [&](Vertex vertex) {
+        if (scenePoint(vertex)) return;
+        const auto previous = camera.Pose();
+        for (const auto pitch : {0.0, 0.5, -0.5, 0.9, -0.9}) {
+            for (const auto yaw : {0.0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 3.14}) {
+                auto pose = previous;
+                pose.yaw += yaw;
+                pose.pitch = std::clamp(pose.pitch + pitch, -1.48, 1.48);
+                camera.Restore(pose);
+                camera.Focus(renderer.Place(vertex));
+                frame();
+                if (scenePoint(vertex)) return;
+            }
+        }
+        camera.Restore(previous);
+        frame();
+        throw std::runtime_error("No unobstructed viewport angle for " + graph.At(vertex).id);
+    };
     const auto click = [&](Action action) {
         // Locate the actual on-screen hit target and dispatch through the normal interaction path.
         std::optional<pxPoint> point;
@@ -234,10 +257,42 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
         }
         mouse(*point);
     };
-    const auto press = [&](pixie::Key key) {
+    constexpr auto controlKey = static_cast<int>(pixie::Key::LeftControl);
+    const auto press = [&](pixie::Key key, bool control = false) {
+        if (control) input.SetKey(controlKey, true);
         input.SetKey(static_cast<int>(key), true);
         input.SetKey(static_cast<int>(key), false);
+        if (control) input.SetKey(controlKey, false);
         apply();
+        input.EndUpdate();
+        frame();
+    };
+    const auto hold = [&](std::initializer_list<pixie::Key> keys, std::u32string_view text = {}) {
+        for (const auto key : keys) input.SetKey(static_cast<int>(key), true);
+        apply(text);
+        for (const auto key : keys) input.SetKey(static_cast<int>(key), false);
+        input.EndUpdate();
+        frame();
+    };
+    const auto wheel = [&](double amount, bool control = false, std::optional<pxPoint> at = {}) {
+        input.SyncCursor(at.value_or(pxPoint{camera.Camera().Viewport().width * 0.5, size.height * 0.5}));
+        if (control) input.SetKey(controlKey, true);
+        input.AddScroll({0, amount});
+        if (control) input.SetKey(controlKey, false);
+        apply();
+        input.EndUpdate();
+        frame();
+    };
+    const auto drag = [&](pixie::MouseButton button, pxPoint offset, std::optional<pixie::Key> modifier = {},
+                          std::optional<pxPoint> start = {}) {
+        const auto center = start.value_or(pxPoint{camera.Camera().Viewport().width * 0.5, size.height * 0.5});
+        input.SyncCursor(center);
+        if (modifier) input.SetKey(static_cast<int>(*modifier), true);
+        input.SetMouseButton(static_cast<int>(button), true);
+        input.SetCursor({center.x + offset.x, center.y + offset.y});
+        apply();
+        input.SetMouseButton(static_cast<int>(button), false);
+        if (modifier) input.SetKey(static_cast<int>(*modifier), false);
         input.EndUpdate();
         frame();
     };
@@ -297,7 +352,16 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     const auto prefabText = id("prefabs#/k:prefabs/id:ombro/k:pose");
     const auto species = id("catalog#/k:vars/k:species");
 
+    if (!renderer.VolumeOutlinesVisible()) throw std::runtime_error("Volume outlines must start visible");
     save("01_overview", "Open the spatial overview");
+    press(pixie::Key::F1);
+    if (renderer.VolumeOutlinesVisible()) throw std::runtime_error("F1 did not hide volume outlines");
+    save("08_01_overview_volumes_hidden", "Hide volume outlines from the overview");
+    press(pixie::Key::Home);
+    if (renderer.VolumeOutlinesVisible()) throw std::runtime_error("Home reset the volume outline setting");
+    press(pixie::Key::F1);
+    if (!renderer.VolumeOutlinesVisible()) throw std::runtime_error("F1 did not restore volume outlines");
+    save("08_02_overview_volumes_restored", "Restore volume outlines after Home");
     const auto start = camera.Camera().Position();
     const auto hairPosition = renderer.Place(hair).position;
     const auto still = [&] {
@@ -362,14 +426,356 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     still();
     save("05_07_overview_reset", "Press Home to restore the overview camera");
 
+    if (capture) {
+        const auto top = id("outfits#/k:slots/k:top");
+        const auto hoodie = id("outfits#/k:slots/k:top/k:pieces/id:hoodie");
+        expose(top);
+        save("07_01_outfit_top", "Open Parte de cima in the semantic inspector");
+        select(hoodie);
+        save("07_02_hoodie", "Select Moletom com orelhinhas no capuz");
+        const auto& incident = graph.At(hoodie).relations;
+        const auto usesHood = std::ranges::find_if(incident, [&](auto index) {
+            const auto& edge = graph.edges[index];
+            return edge.from == hoodie && edge.to == hood && edge.type == "uses-property";
+        });
+        if (usesHood == incident.end()) throw std::runtime_error("Missing the hoodie-to-hood relation");
+        click({ActionKind::Relation, *usesHood});
+        save("07_03_uses_property", "Inspect the uses-property relation from the hoodie to Capuz");
+        click({ActionKind::FollowTo, *usesHood});
+        if (browser.View().node != hood || browser.View().relation != NoItem)
+            throw std::runtime_error("The hoodie relation did not reach Capuz");
+        still();
+        click({ActionKind::Focus});
+        const auto& place = renderer.Place(hood);
+        if (camera.Pose().overview || (place.cluster.radius == 0.0 && camera.Pose().target != place.position))
+            throw std::runtime_error("Focus did not frame Capuz");
+        if (place.cluster.radius > 0.0) {
+            for (int i = 0; i < 8; ++i) {
+                const auto pixel = camera.Camera().WorldToScreen(place.cluster.center +
+                    pxVec3(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1) * place.cluster.radius);
+                if (!pixel || pixel->pixel.y <= GraphHeaderHeight || pixel->pixel.y >= size.height - GraphFooterHeight)
+                    throw std::runtime_error("The focused Capuz envelope crosses the header or footer");
+            }
+        }
+        save("07_04_hood_focus", "Focus the canonical Capuz property");
+        wheel(45);
+        save("07_05_hood_extreme", "Zoom from Capuz focus to the camera's minimum distance");
+        if (glGetError() != GL_NO_ERROR) throw std::runtime_error("OpenGL hoodie route capture failed");
+        press(pixie::Key::Home);
+        click({ActionKind::Overview});
+    }
+
     click({ActionKind::Raw});
     select(graph.At(graph.root).children.front());
     if (browser.View().node != graph.At(graph.root).children.front()) throw std::runtime_error("Original source tree did not remain navigable");
     press(pixie::Key::Home);
-    press(pixie::Key::W);
-    if (glm::distance(start, camera.Camera().Position()) <= 0.1) throw std::runtime_error("W tap did not zoom");
-    press(pixie::Key::S);
-    still();
+    {
+        using pixie::Key;
+        const auto overview = camera.Pose();
+        const auto forward = glm::normalize(overview.target - camera.Camera().Position());
+        const auto right = glm::normalize(glm::cross(forward, pxVec3(0.0, 1.0, 0.0)));
+        const auto up = glm::cross(right, forward);
+        const auto move = [&](std::initializer_list<Key> keys, pxVec3 direction) {
+            camera.Restore(overview);
+            frame();
+            const auto origin = camera.Camera().Position();
+            hold(keys);
+            const auto pose = camera.Pose();
+            const auto delta = camera.Camera().Position() - origin;
+            const auto step = glm::dot(delta, direction);
+            if (step <= 0.1 || glm::length(delta - direction * step) > 1e-10 ||
+                glm::distance(delta, pose.target - overview.target) > 1e-10 ||
+                pose.distance != overview.distance || pose.yaw != overview.yaw || pose.pitch != overview.pitch) {
+                throw std::runtime_error("Held movement keys did not translate the camera and target at a fixed zoom");
+            }
+            return step;
+        };
+        const auto wStep = move({Key::W}, up), sStep = move({Key::S}, -up);
+        if (std::abs(move({Key::E}, up) - wStep) > 1e-10 ||
+            std::abs(move({Key::Q}, -up) - sStep) > 1e-10 ||
+            std::abs(move({Key::W, Key::E}, up) - wStep) > 1e-10 ||
+            std::abs(move({Key::S, Key::Q}, -up) - sStep) > 1e-10) {
+            throw std::runtime_error("Equivalent vertical keys changed the movement speed");
+        }
+        move({Key::A}, -right);
+        move({Key::D}, right);
+        move({Key::LeftShift, Key::W}, forward);
+        move({Key::RightShift, Key::S}, -forward);
+        press(Key::Home);
+        press(Key::W);
+        press(Key::S);
+        if (camera.Pose() != overview) throw std::runtime_error("Released movement keys changed the camera");
+        wheel(1.0);
+        const auto zoomIn = camera.Pose();
+        wheel(-2.0);
+        const auto zoomOut = camera.Pose();
+        if (zoomIn.target != overview.target || zoomOut.target != overview.target ||
+            zoomIn.distance >= overview.distance || zoomOut.distance <= overview.distance) {
+            throw std::runtime_error("Viewport wheel did not zoom around the camera target");
+        }
+        press(Key::Home);
+        still();
+
+        auto overlay = LinkOverlay::Open(directory / "text-input-smoke-overlay.json",
+            identity.at("datasetSha256").get<std::string>(), graph);
+        ManualEditor editor(overlay, graph);
+        activeEditor = &editor;
+        wheel(-2.0, true);
+        const auto fieldPose = camera.Pose();
+        click({ActionKind::Raw});
+        select(graph.At(graph.root).children.front());
+        click({ActionKind::ManualNew});
+        click({ActionKind::ManualTitle});
+        const auto editingView = browser.View();
+        hold({Key::W}, U"w");
+        hold({Key::S}, U"s");
+        hold({Key::Num0}, U"0");
+        press(Key::Num0, true);
+        wheel(2.0, true);
+        if (editor.Field() != TextField::Title || !editor.Draft() || editor.Draft()->title != "ws0" ||
+            browser.View() != editingView || camera.Pose() != fieldPose || camera.VerticalFov() != 58.0) {
+            throw std::runtime_error("Typing or a lens shortcut escaped the focused text field");
+        }
+        click({ActionKind::ManualCancel});
+        activeEditor = nullptr;
+        press(Key::Home);
+        identity["cameraControls"] = {{"verticalStepW", wStep}, {"verticalStepS", sStep},
+            {"distance", overview.distance}, {"wheelZoomInDistance", zoomIn.distance},
+            {"wheelZoomOutDistance", zoomOut.distance}, {"equivalentKeysShareSpeed", true},
+            {"sidewaysAndShiftMovement", true}, {"focusedFieldAcceptsWS", true}, {"focusedFieldKeepsLens", true}};
+    }
+
+    {
+        using pixie::Key;
+        using pixie::MouseButton;
+        const pxPoint offset{36, -14};
+        constexpr double sensitivity = 0.006;
+        const auto snapshot = [&] {
+            const auto pose = camera.Pose();
+            const auto eye = camera.Camera().Position();
+            return Json{{"position", {eye.x, eye.y, eye.z}}, {"target", {pose.target.x, pose.target.y, pose.target.z}},
+                {"yaw", pose.yaw}, {"pitch", pose.pitch}, {"distance", pose.distance}, {"verticalFov", camera.VerticalFov()}};
+        };
+        const auto image = [&](std::string_view label) {
+            if (capture) CaptureFrame(directory / (std::string(label) + ".ppm"), size);
+        };
+        const auto check = [](bool condition, const char* message) { if (!condition) throw std::runtime_error(message); };
+        Json gestures = Json::object();
+        const auto testDrag = [&](std::string_view name, std::optional<Key> alt = {}) {
+            const auto before = camera.Pose();
+            const auto eye = camera.Camera().Position();
+            const auto lens = camera.VerticalFov();
+            const auto view = browser.View();
+            const auto initial = snapshot();
+            drag(MouseButton::Right, offset, alt);
+            const auto after = camera.Pose();
+            const auto nextEye = camera.Camera().Position();
+            check(after.distance == before.distance && camera.VerticalFov() == lens && browser.View() == view,
+                  "A right drag changed the distance, lens or selection");
+            check(std::abs(after.yaw - before.yaw + offset.x * sensitivity) < 1e-12 &&
+                  std::abs(after.pitch - before.pitch - offset.y * sensitivity) < 1e-12,
+                  "Right drag angular sensitivity changed");
+            check(std::abs(glm::distance(after.target, nextEye) - before.distance) < 1e-9,
+                  "Right drag displaced the target along the view ray");
+            if (alt)
+                check(after.target == before.target && glm::distance(nextEye, eye) > 0.1, "Alt drag did not orbit its target");
+            else
+                check(nextEye == eye && after.target != before.target, "Free look did not keep the eye fixed");
+            gestures[name] = {{"before", initial}, {"after", snapshot()}, {"pixels", {offset.x, offset.y}}};
+        };
+        image("13_01_opening_before");
+        testDrag("openingFreeLook");
+        image("13_02_opening_free_look");
+        testDrag("leftAltOrbit", Key::LeftAlt);
+        image("13_03_left_alt_orbit");
+
+        press(Key::Home);
+        expose(prefabs);
+        press(Key::F);
+        testDrag("focusedFreeLook");
+        const auto flyPose = camera.Pose();
+        const auto flyEye = camera.Camera().Position();
+        const auto flyForward = glm::normalize(flyPose.target - flyEye);
+        hold({Key::LeftShift, Key::W});
+        const auto step = camera.Camera().Position() - flyEye;
+        check(glm::dot(step, flyForward) > 0.0 && glm::length(glm::cross(step, flyForward)) < 1e-10 &&
+              glm::distance(step, camera.Pose().target - flyPose.target) < 1e-10 &&
+              camera.Pose().yaw == flyPose.yaw && camera.Pose().pitch == flyPose.pitch &&
+              camera.Pose().distance == flyPose.distance, "Forward flight changed the free-look rotation or zoom");
+        wheel(1.0);
+        wheel(-4.0, true);
+        check(camera.Pose().distance < flyPose.distance && camera.VerticalFov() == 64.0,
+              "Free-look lens and distance qualification did not change the camera setup");
+        image("13_04_close_before");
+        testDrag("freeLookAfterFlyZoomAndFov");
+        image("13_05_close_free_look");
+
+        const auto historyPose = camera.Pose();
+        const auto historyEye = camera.Camera().Position();
+        press(Key::Up);
+        check(browser.View().node == graph.At(prefabs).parent.value(), "Cannot test Back from a free-look pose");
+        press(Key::F);
+        check(camera.Pose() != historyPose, "Focus did not move away from the saved free-look pose");
+        press(Key::Backspace);
+        check(browser.View().node == prefabs && camera.Pose() == historyPose &&
+              camera.Camera().Position() == historyEye && camera.VerticalFov() == 64.0,
+              "Back did not restore the free-look pose and session lens");
+        testDrag("rightAltOrbit", Key::RightAlt);
+        image("13_06_right_alt_orbit");
+
+        const auto beforePanel = snapshot();
+        const pxPoint inspector{static_cast<double>(size.width - 100), size.height * 0.5};
+        drag(MouseButton::Right, offset, {}, inspector);
+        drag(MouseButton::Right, offset, Key::RightAlt, inspector);
+        check(snapshot() == beforePanel, "A right drag over the inspector turned the camera");
+
+        constexpr auto right = static_cast<int>(MouseButton::Right);
+        constexpr auto leftAlt = static_cast<int>(Key::LeftAlt);
+        const pxPoint center{camera.Camera().Viewport().width * 0.5, size.height * 0.5};
+        const auto flush = [&] { apply(); input.EndUpdate(); frame(); };
+        input.SyncCursor(center);
+        input.SetMouseButton(right, true);
+        flush();
+        const auto beforeSwitch = snapshot();
+        input.SetKey(leftAlt, true);
+        flush();
+        check(snapshot() == beforeSwitch, "Pressing Alt mid-drag changed the camera");
+        input.SetKey(leftAlt, false);
+        flush();
+        check(snapshot() == beforeSwitch, "Releasing Alt mid-drag changed the camera");
+
+        auto expected = camera;
+        expected.Look(12, -6);
+        expected.Orbit(-7, 3);
+        expected.Look(5, 9);
+        expected.Update(camera.Camera().Viewport());
+        input.SetCursor({center.x + 12, center.y - 6});
+        input.SetKey(leftAlt, true);
+        input.SetCursor({center.x + 5, center.y - 3});
+        input.SetKey(leftAlt, false);
+        input.SetCursor({center.x + 10, center.y + 6});
+        input.SetMouseButton(right, false);
+        flush();
+        check(camera.Pose() == expected.Pose() && camera.Camera().Position() == expected.Camera().Position(),
+              "Pointer movement was assigned to the wrong mode in a buffered drag");
+        gestures["bufferedModeSwitch"] = {{"before", beforeSwitch}, {"after", snapshot()},
+            {"segments", {{"look", {12, -6}}, {"orbit", {-7, 3}}, {"lookAgain", {5, 9}}}}};
+
+        press(Key::F);
+        faceForPick(prefabs);
+        pick(prefabs);
+        press(Key::Home);
+        still();
+        identity["rightDrag"] = {{"radiansPerPixel", sensitivity}, {"gestures", std::move(gestures)},
+            {"stationaryModifierSwitch", true}, {"inspectorStable", true}, {"backRestoredFreeLook", true},
+            {"focusedPicking", true}, {"forwardTranslation", true}};
+    }
+
+    const auto requireFov = [&](double degrees) {
+        const auto projection = camera.Camera().MakeView().ProjectionMatrix()[1][1];
+        const auto expected = 1.0 / std::tan(degrees * std::numbers::pi / 360.0);
+        if (camera.VerticalFov() != degrees || std::abs(projection - expected) > 1e-10)
+            throw std::runtime_error("The field of view and camera projection disagree");
+    };
+    const auto requirePosition = [&](const CameraPose& pose, pxVec3 position) {
+        const auto current = camera.Pose();
+        if (current.target != pose.target || current.yaw != pose.yaw || current.pitch != pose.pitch ||
+            current.distance != pose.distance || camera.Camera().Position() != position)
+            throw std::runtime_error("A field of view gesture moved the camera");
+    };
+    {
+        using pixie::Key;
+        const auto overview = camera.Pose();
+        const auto origin = camera.Camera().Position();
+        wheel(100.0, true);
+        requireFov(25.0);
+        requirePosition(overview, origin);
+        wheel(-100.0, true);
+        requireFov(90.0);
+        requirePosition(overview, origin);
+        press(Key::Num0, true);
+        requireFov(52.0);
+        requirePosition(overview, origin);
+
+        expose(prefabs);
+        const auto inspectorStart = browser.Scroll();
+        const auto overflow = renderer.ScrollLimit();
+        if (overflow <= inspectorStart) throw std::runtime_error("The prefab inspector must have rows below the viewport");
+        const pxPoint inspector{static_cast<double>(size.width - 25), 310};
+        wheel(-3.0, true, inspector);
+        const auto inspectorScrolled = browser.Scroll();
+        if (inspectorScrolled <= inspectorStart)
+            throw std::runtime_error("Control wheel did not scroll the inspector");
+        wheel(3.0, false, inspector);
+        if (browser.Scroll() != inspectorStart) throw std::runtime_error("Plain wheel did not return the inspector scroll");
+        requireFov(52.0);
+        requirePosition(overview, origin);
+
+        click({ActionKind::Overview});
+        expose(hood);
+        drag(pixie::MouseButton::Right, {57, 45}, Key::LeftAlt);
+        press(Key::F);
+        const auto oblique = camera.Pose();
+        const auto eye = camera.Camera().Position();
+        if (oblique.overview || oblique.yaw == overview.yaw || oblique.pitch == overview.pitch)
+            throw std::runtime_error("The field of view evidence camera is not oblique and focused");
+
+        Json lenses = Json::array();
+        const auto record = [&](std::string name, std::string description, double degrees) {
+            requireFov(degrees);
+            requirePosition(oblique, eye);
+            const auto& aim = oblique.target;
+            const auto lens = camera.Camera().MakeView().ProjectionMatrix()[1][1];
+            const auto viewport = camera.Camera().Viewport();
+            lenses.push_back({{"file", name + ".png"}, {"verticalFov", degrees}, {"projectionY", lens},
+                {"position", {eye.x, eye.y, eye.z}}, {"target", {aim.x, aim.y, aim.z}},
+                {"yaw", oblique.yaw}, {"pitch", oblique.pitch}, {"distance", oblique.distance},
+                {"viewport", {viewport.width, viewport.height}}});
+            if (capture) save(std::move(name), std::move(description));
+        };
+        record("10_01_fov_default", "Hold the oblique camera pose at the default field of view", 52.0);
+        wheel(8.0, true);
+        record("10_02_fov_narrow", "Narrow the field of view with Control and the wheel", 28.0);
+        wheel(-18.0, true);
+        record("10_03_fov_wide", "Widen the field of view with Control and the wheel", 82.0);
+        const auto viewport = camera.Camera().Viewport();
+        camera.Update({viewport.width - 100, viewport.height - 80});
+        requireFov(82.0);
+        requirePosition(oblique, eye);
+        frame();
+        press(Key::Num0, true);
+        record("10_04_fov_reset", "Restore 52 degrees without moving the oblique camera", 52.0);
+
+        wheel(-10.0, true);
+        const auto beforePan = camera.Camera().WorldToScreen(oblique.target);
+        drag(pixie::MouseButton::Middle, {24, -19});
+        const auto afterPan = camera.Camera().WorldToScreen(oblique.target);
+        if (!beforePan || !afterPan || std::abs(afterPan->pixel.x - beforePan->pixel.x - 24) > 1e-7 ||
+            std::abs(afterPan->pixel.y - beforePan->pixel.y + 19) > 1e-7)
+            throw std::runtime_error("Camera pan did not match the active field of view");
+        const auto pickAt = [&](double angle) {
+            press(Key::F);
+            requireFov(angle);
+            faceForPick(hood);
+            pick(hood);
+            requireFov(angle);
+        };
+        pickAt(82.0);
+        wheel(18.0, true);
+        pickAt(28.0);
+        wheel(100.0, true);
+        pickAt(25.0);
+        wheel(-100.0, true);
+        pickAt(90.0);
+        press(Key::Home);
+        requireFov(52.0);
+        still();
+        identity["fieldOfView"] = {{"samples", std::move(lenses)}, {"minimum", 25}, {"maximum", 90},
+            {"overviewPosePreserved", true}, {"inspectorScroll", true}, {"resizeKeepsAngle", true},
+            {"inspectorScrollLimit", overflow}, {"inspectorScrollBefore", inspectorStart},
+            {"inspectorScrollAfterControlWheel", inspectorScrolled},
+            {"panMatchesProjection", true}, {"focusAndPicking", true}, {"pickingAngles", {25, 28, 82, 90}}};
+    }
 
     const auto catalogRoot = id("catalog#");
     const auto catalogVars = id("catalog#/k:vars");
@@ -389,15 +795,53 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     click({ActionKind::Overview});
     expose(hood);
     click({ActionKind::Focus});
+    faceForPick(hood);
     const auto foldPose = camera.Pose();
     click({ActionKind::ToggleBranch, hood});
     if (hierarchy.Visible(hoodOptions) || hierarchy.HiddenDescendants(hood) < 2 || camera.Pose() != foldPose) {
         throw std::runtime_error("Folding Hood did not only change its local visibility");
     }
+    const auto foldedView = browser.View();
+    const auto foldedRevision = hierarchy.Revision();
+    const auto foldedPick = scenePoint(hood);
+    if (!foldedPick) throw std::runtime_error("The folded Hood marker must remain pickable");
+    const auto checkVolumes = [&](bool visible) {
+        if (renderer.VolumeOutlinesVisible() != visible || camera.Pose() != foldPose ||
+            browser.View() != foldedView || hierarchy.Revision() != foldedRevision ||
+            !hierarchy.Collapsed(hood) || hierarchy.Visible(hoodOptions) || scenePoint(hood) != foldedPick) {
+            throw std::runtime_error("Toggling outlines changed the folded scene or failed to apply");
+        }
+    };
+    save("08_03_folded_volumes_visible", "Keep the selected Hood and its folded branch with volumes visible");
+    constexpr auto volumeKey = static_cast<int>(pixie::Key::F1);
+    input.SyncCursor({static_cast<double>(size.width - 25), 310});
+    input.SetKey(volumeKey, true);
+    apply();
+    input.EndUpdate();
+    frame();
+    checkVolumes(false);
+    input.SetKey(volumeKey, pixie::InputAction::Repeat, pixie::InputModifiers::None);
+    apply();
+    input.SetKey(volumeKey, false);
+    input.EndUpdate();
+    frame();
+    checkVolumes(false);
+    save("08_04_folded_volumes_hidden", "Hide volumes with the cursor over the inspector");
+    press(pixie::Key::F1);
+    checkVolumes(true);
+    save("08_05_folded_volumes_restored", "Restore volumes at the same camera, selection and fold state");
+    if (glGetError() != GL_NO_ERROR) throw std::runtime_error("OpenGL volume outline toggle failed");
+
+    press(pixie::Key::F1);
     click({ActionKind::Relation, outfitEdge});
     if (browser.View().relation != outfitEdge) throw std::runtime_error("Folded source relation could not be inspected");
     click({ActionKind::Back});
+    if (renderer.VolumeOutlinesVisible()) throw std::runtime_error("Inspector navigation reset the volume outline setting");
+    press(pixie::Key::F1);
+    identity["volumeOutlines"] = {{"visibleOnStartup", true}, {"persistentAcrossHomeAndNavigation", true},
+        {"singleToggleWhenHeld", true}, {"preservedCameraSelectionFoldsAndPicking", true}};
     click({ActionKind::ToggleBranch, hood});
+    faceForPick(hoodOptions);
     pick(hoodOptions);
     click({ActionKind::Focus});
     click({ActionKind::ToggleBranch, hoodOptions});
@@ -406,34 +850,56 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     }
     if (scenePoint(hoodOption)) throw std::runtime_error("A folded marker was still pickable");
     click({ActionKind::ToggleBranch, hoodOptions});
+    faceForPick(hoodOption);
     pick(hoodOption);
     click({ActionKind::Focus});
-    for (int step = 0; step < 18 && !scenePoint(hoodText); ++step) press(pixie::Key::S);
+    for (int step = 0; step < 18 && !scenePoint(hoodText); ++step) wheel(-0.65);
+    faceForPick(hoodText);
     pick(hoodText);
     (void)relation(hoodText, species);
+    wheel(-4.0, true);
     const auto beforeFollow = camera.Pose();
     const auto sourceView = browser.View();
     click({ActionKind::FollowScene, species});
+    requireFov(64.0);
     if (browser.View().node != species || !hierarchy.Visible(species) ||
         hierarchy.Collapsed(catalogRoot) || hierarchy.Collapsed(catalogVars) || camera.Pose() == beforeFollow) {
         throw std::runtime_error("Scene follow did not reveal and focus the cross-source endpoint");
     }
+    wheel(-2.0, true);
     click({ActionKind::Back});
+    requireFov(70.0);
     if (browser.View() != sourceView || camera.Pose() != beforeFollow || hierarchy.Visible(species) ||
         !hierarchy.Collapsed(catalogRoot) || !hierarchy.Collapsed(catalogVars) ||
         renderer.Place(prefab).position != prefabPosition || !hierarchy.Visible(prefab)) {
         throw std::runtime_error("Back failed to restore the view or changed an unrelated region");
     }
+    press(pixie::Key::Num0, true);
+    requireFov(52.0);
+    identity["fieldOfView"]["backKeepsAngle"] = true;
     save("06_spatial_branch_return", "Return to the Outfit relation and restore the folded Catalog and previous camera");
     identity["spatialTraversal"] = {{"pickedDescendants", {graph.At(hoodOptions).id, graph.At(hoodOption).id, graph.At(hoodText).id}},
                                     {"source", graph.At(hoodText).id}, {"destination", graph.At(species).id},
                                     {"restoredSelectionCameraAndFolds", true}, {"unrelatedRegionPreserved", true}};
+    if (const auto selfie = graph.ids.find("prefabs#/k:prefabs/id:mirror-selfie-full"); selfie != graph.ids.end()) {
+        press(pixie::Key::Home);
+        expose(prefabs);
+        select(selfie->second);
+        click({ActionKind::Focus});
+        click({ActionKind::Overview});
+        faceForPick(selfie->second);
+        pick(selfie->second);
+        identity["selfiePicking"] = graph.At(selfie->second).id;
+        save("09_selfie", "Pick the mirror selfie prefab at its focused position");
+        press(pixie::Key::Home);
+    }
     if (const auto added = graph.ids.find("prefabs#/k:prefabs/id:ed-lapel"); added != graph.ids.end()) {
         press(pixie::Key::Home);
         expose(prefabs);
         select(added->second);
         click({ActionKind::Focus});
         click({ActionKind::Overview});
+        faceForPick(added->second);
         pick(added->second);
         const auto defaults = id("prefabs#/k:prefabs/id:ed-lapel/k:defaults");
         select(defaults);
@@ -627,7 +1093,9 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     identity["window"] = {{"framebuffer", {size.width, size.height}}, {"dpi", GetDpiForWindow(hwnd)},
                           {"maximized", IsZoomed(hwnd) != 0}, {"visible", IsWindowVisible(hwnd) != 0}};
     identity["interaction"] = {"viewport-picking", "nested-folds", "scene-follow", "cross-source-relation", "macro", "subdomain", "axis", "option", "canonical-domain", "source-hierarchy",
-                                "inspect-relation", "follow-destination", "back", "stationary-selection", "focus", "reset", "keyboard-zoom"};
+                                "inspect-relation", "follow-destination", "back", "stationary-selection", "focus", "reset",
+                                "keyboard-movement", "viewport-wheel-zoom", "focused-text-input", "field-of-view",
+                                "free-look", "alt-orbit"};
     identity["states"] = std::move(states);
     WriteJson(directory / "runtime-validation.json", identity);
 }
@@ -656,7 +1124,7 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
     if (!overlay.Writable()) throw std::runtime_error(overlay.Error());
     ManualEditor editor(overlay, graph);
     SemanticBrowser browser;
-    Navigation camera;
+    auto camera = renderer.MakeNavigation();
     pixie::Input input;
     const auto size = window.GetFramebufferSize();
     const auto hwnd = NativeWindow(window);
@@ -893,7 +1361,7 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
     metrics["loadMs"]["overlayAndIndexes"] = Milliseconds(beforeOverlay);
     ManualEditor editor(overlay, graph);
     SemanticBrowser browser;
-    Navigation navigation;
+    auto navigation = renderer.MakeNavigation();
     navigation.Update({size.width - PanelWidth(size.width), size.height});
     const auto initialCamera = navigation.Camera().Position();
     const auto frame = [&] {
@@ -992,6 +1460,632 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
     WriteJson(output / "measurement.json", metrics);
 }
 
+void ValidateClusters(const Graph& graph, const SemanticMap& map, const EngineCatalog& catalog,
+                      pixie::Window& window, Renderer& renderer, const std::filesystem::path& output,
+                      const std::filesystem::path& clusterPath, const std::string& datasetHash) {
+    std::filesystem::create_directories(output);
+    window.PollEvents();
+    const auto size = window.GetFramebufferSize();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    auto camera = renderer.MakeNavigation();
+    camera.Update(viewport);
+    const auto initialPose = camera.Pose();
+    SemanticBrowser browser;
+    auto overlay = LinkOverlay::Open(output / "isolated-links.json", datasetHash, graph);
+    ManualEditor manual(overlay, graph);
+    ConstraintSession constraints(graph, catalog);
+    ConfigurationPanel search;
+    renderer.SetConstraints(constraints);
+    renderer.SetSearch(search);
+    pixie::Input input;
+    constexpr auto left = static_cast<int>(pixie::MouseButton::Left);
+    constexpr auto shift = static_cast<int>(pixie::Key::LeftShift);
+    constexpr auto alt = static_cast<int>(pixie::Key::LeftAlt);
+    const auto check = [](bool condition, const char* message) { if (!condition) throw std::runtime_error(message); };
+    const auto draw = [&] { renderer.Draw(camera, browser, size, &manual); };
+    const auto frame = [&] {
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 0.0, &manual, {}, &constraints, &search);
+        input.EndUpdate();
+        draw();
+    };
+    const auto key = [&](pixie::Key key) {
+        input.SetKey(static_cast<int>(key), true);
+        input.SetKey(static_cast<int>(key), false);
+        frame();
+    };
+    const auto handle = [&](Vertex source) {
+        const auto point = renderer.ClusterHandlePoint(source);
+        if (!point) throw std::runtime_error("Missing cluster name handle: " + graph.At(source).id);
+        return *point;
+    };
+    const auto press = [&](pxPoint point) {
+        input.SyncCursor(point);
+        input.SetMouseButton(left, true);
+        frame();
+    };
+    const auto release = [&] { input.SetMouseButton(left, false); frame(); };
+    const auto click = [&](Action action) {
+        const auto point = renderer.ControlPoint(action);
+        check(point && renderer.Target(*point) == action, "Missing cluster inspector action");
+        press(*point);
+        release();
+    };
+    const auto scroll = [&](Vertex source, double notches) {
+        input.SyncCursor(handle(source));
+        input.SetKey(alt, true);
+        input.AddScroll({0, notches});
+        input.SetKey(alt, false);
+        frame();
+    };
+    const auto outfits = graph.ids.at("outfits#");
+    const auto prefabs = graph.ids.at("prefabs#");
+    const auto center = [&](Vertex source) { return renderer.Place(source).cluster.center; };
+    const auto vector = [](pxVec3 value) { return Json::array({value.x, value.y, value.z}); };
+    std::vector<Placement> automatic;
+    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) automatic.push_back(renderer.Place(vertex));
+    draw();
+    CaptureFrame(output / "01-before.ppm", size);
+    check(!std::filesystem::exists(clusterPath), "Automatic view created a cluster layout file");
+    key(pixie::Key::F1);
+    check(!renderer.VolumeOutlinesVisible(), "F1 did not hide the envelopes");
+    press(handle(outfits));
+    check(browser.View().node == NoItem, "Click selected before the cluster gesture ended");
+    release();
+    check(browser.View().node == outfits && center(outfits) == automatic[outfits].cluster.center &&
+          !std::filesystem::exists(clusterPath), "A plain cluster click moved or persisted the cluster");
+    key(pixie::Key::Escape);
+
+    scroll(prefabs, 1.0);
+    check(renderer.Place(prefabs).cluster.radius > automatic[prefabs].cluster.radius, "Prefabs did not expand in the opening view");
+    scroll(outfits, 1.0);
+    check(renderer.Place(outfits).cluster.radius > automatic[outfits].cluster.radius, "Outfits did not expand in the opening view");
+    scroll(outfits, -1.0);
+    check(renderer.Place(outfits).cluster.radius < automatic[outfits].cluster.radius * 1.001,
+          "Outfits did not contract in the opening view");
+    const auto before = center(outfits);
+    const auto point = handle(outfits);
+    press(point);
+    input.SetCursor(point + pxVec2(-74, 32));
+    frame();
+    const auto plane = center(outfits) - before;
+    const auto forward = glm::normalize(camera.Pose().target - camera.Camera().Position());
+    check(glm::length(plane) > 1.0 && std::abs(glm::dot(plane, forward)) < 1e-8,
+          "Cluster translation did not update live in the camera plane");
+    input.SetKey(shift, true);
+    input.SetCursor(point + pxVec2(-74, -25));
+    frame();
+    release();
+    input.SetKey(shift, false);
+    frame();
+    const auto depth = center(outfits) - before - plane;
+    check(glm::dot(depth, forward) > 1.0 && glm::length(glm::cross(depth, forward)) < 1e-8,
+          "Shift drag did not move the cluster in depth");
+    check(browser.View().node == NoItem && camera.Pose() == initialPose && camera.VerticalFov() == 52.0,
+          "A cluster gesture changed selection or camera");
+    key(pixie::Key::F1);
+    CaptureFrame(output / "02-edited-same-camera.ppm", size);
+
+    std::ifstream savedFile(clusterPath);
+    const auto saved = Json::parse(savedFile);
+    savedFile.close();
+    const auto reopenPath = output / "reopen.json";
+    WriteJson(reopenPath, saved);
+    Json markers = Json::object(), envelopes = Json::object();
+    std::vector<pxVec3> doubleCenters, gpuCenters;
+    std::vector<double> radii, gpuRadii;
+    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
+        const auto& place = renderer.Place(vertex);
+        check(place.radius == automatic[vertex].radius, "An edit changed a marker radius");
+        auto source = vertex;
+        while (graph.At(source).parent && graph.At(source).parent != graph.root) source = *graph.At(source).parent;
+        const auto& records = saved.at("clusters");
+        const auto& sourceId = graph.At(source).id;
+        if (records.contains(sourceId)) {
+            const auto scale = records.at(sourceId).at("scale").get<double>();
+            const auto expected = center(source) + scale * (automatic[vertex].position - automatic[source].cluster.center);
+            check(glm::length(place.position - expected) < 1e-10, "A linked subtree changed its internal transform");
+            check(glm::length(place.position - center(source)) + place.radius <= renderer.Place(source).cluster.radius + 1e-8,
+                  "An edited marker escaped its cluster envelope");
+        } else check(place.position == automatic[vertex].position, "An unrelated marker moved");
+        markers[graph.At(vertex).id] = {{"position", vector(place.position)}, {"radius", place.radius}};
+        doubleCenters.push_back(place.position);
+        gpuCenters.emplace_back(pxVec3f(place.position));
+        radii.push_back(place.radius);
+        gpuRadii.push_back(static_cast<float>(place.radius));
+    }
+    for (const auto source : graph.At(graph.root).children) {
+        const auto& sphere = renderer.Place(source).cluster;
+        envelopes[graph.At(source).id] = {{"center", vector(sphere.center)}, {"radius", sphere.radius}};
+    }
+    double minDouble = std::numeric_limits<double>::infinity(), minGpu = minDouble;
+    for (Vertex i = 0; i < radii.size(); ++i) {
+        for (Vertex j = i + 1; j < radii.size(); ++j) {
+            minDouble = std::min(minDouble, glm::length(doubleCenters[i] - doubleCenters[j]) - radii[i] - radii[j]);
+            minGpu = std::min(minGpu, glm::length(gpuCenters[i] - gpuCenters[j]) - gpuRadii[i] - gpuRadii[j]);
+        }
+    }
+    check(minDouble > 0.0 && minGpu > 0.0, "Edited graph has marker penetration");
+    key(pixie::Key::Home);
+    CaptureFrame(output / "03-edited-home.ppm", size);
+    {
+        Renderer reopened(graph, map, viewport, nullptr, false, reopenPath);
+        reopened.SetConstraints(constraints);
+        reopened.SetSearch(search);
+        auto reopenedCamera = reopened.MakeNavigation();
+        reopenedCamera.Update(viewport);
+        check(reopenedCamera.Pose() == camera.Pose(), "Reopened camera did not fit the saved layout");
+        for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex)
+            check(reopened.Place(vertex).position == renderer.Place(vertex).position &&
+                  reopened.Place(vertex).cluster.radius == renderer.Place(vertex).cluster.radius,
+                  "Reopened geometry differs from the saved edit");
+        reopened.Draw(reopenedCamera, browser, size, &manual);
+        CaptureFrame(output / "04-reopened.ppm", size);
+    }
+
+    std::optional<Vertex> picked;
+    for (Vertex vertex = 0; vertex < graph.nodes.size() && !picked; ++vertex) {
+        if (renderer.Place(vertex).position == automatic[vertex].position) continue;
+        const auto projection = camera.Camera().WorldToScreen(renderer.Place(vertex).position);
+        if (!projection || projection->pixel.y < GraphHeaderHeight || projection->pixel.y >= size.height - GraphFooterHeight ||
+            projection->pixel.x < 0 || projection->pixel.x >= viewport.width || renderer.Target(projection->pixel)) continue;
+        const auto ray = camera.Camera().ScreenRay(projection->pixel);
+        if (!ray || renderer.PickVertex(*ray, browser.Hierarchy()) != vertex) continue;
+        press(projection->pixel);
+        release();
+        if (browser.View().node == vertex) picked = vertex;
+    }
+    check(picked.has_value(), "Cannot pick a moved marker through application input");
+    press(handle(outfits));
+    release();
+    key(pixie::Key::X);
+    check(browser.Hierarchy().Collapsed(outfits), "Edited cluster did not fold");
+    key(pixie::Key::X);
+    key(pixie::Key::Escape);
+
+    const auto other = graph.ids.at("catalog#");
+    const auto from = camera.Camera().WorldToScreen(center(prefabs));
+    const auto to = camera.Camera().WorldToScreen(center(other));
+    check(from && to, "Cannot project the collision test clusters");
+    const auto collisionHandle = handle(prefabs);
+    press(collisionHandle);
+    input.SetCursor(collisionHandle + (to->pixel - from->pixel) * 2.0);
+    frame();
+    release();
+    const auto& moving = renderer.Place(prefabs).cluster;
+    const auto clearance = [&](ClusterSphere obstacle) {
+        return glm::length(moving.center - obstacle.center) - moving.radius - obstacle.radius;
+    };
+    const auto& root = renderer.Place(graph.root);
+    double contactGap = clearance({root.position, root.radius});
+    for (const auto source : graph.At(graph.root).children)
+        if (source != prefabs) contactGap = std::min(contactGap, clearance(renderer.Place(source).cluster));
+    check(contactGap >= 0.01 && contactGap < 0.011, "Cluster drag did not stop at the obstacle clearance");
+
+    const auto distantHandle = handle(outfits);
+    const auto farStart = center(outfits);
+    press(distantHandle);
+    input.SetCursor({distantHandle.x - 2.0 * size.width, distantHandle.y});
+    frame();
+    release();
+    check(glm::length(center(outfits) - farStart) > 50.0 && !renderer.ClusterHandlePoint(outfits),
+          "Distant recovery check did not move the name outside the viewport");
+    key(pixie::Key::Home);
+    for (const auto source : graph.At(graph.root).children) handle(source);
+    const auto farPose = camera.Pose();
+    press(handle(outfits));
+    release();
+    click({ActionKind::ResetCluster, outfits});
+    check(center(outfits) == automatic[outfits].cluster.center && camera.Pose() == farPose,
+          "Independent reset did not restore automatic placement without changing the camera");
+    key(pixie::Key::Escape);
+    click({ActionKind::ResetClusters});
+    check(camera.Pose() == farPose, "Reset all changed the camera");
+    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex)
+        check(renderer.Place(vertex).position == automatic[vertex].position, "Reset all did not restore automatic placement");
+    key(pixie::Key::Home);
+    check(camera.Pose() == initialPose && glGetError() == GL_NO_ERROR, "Cluster smoke did not restore the opening pose");
+    CaptureFrame(output / "05-reset.ppm", size);
+    WriteJson(output / "clusters.json", {{"datasetSha256", datasetHash}, {"graphics", GraphicsIdentity()},
+        {"framebuffer", {size.width, size.height}}, {"edited", saved.at("clusters")},
+        {"markers", markers}, {"envelopes", envelopes}, {"markerPairs", radii.size() * (radii.size() - 1) / 2},
+        {"minimumClearance", minDouble}, {"gpuMinimumClearance", minGpu}, {"planeDrag", vector(plane)},
+        {"depthDrag", vector(depth)}, {"sweptEnvelopeClearance", contactGap},
+        {"picked", graph.At(*picked).id}, {"distantNamesRecovered", true},
+        {"individualReset", true}, {"resetAll", true}, {"cameraStable", true}});
+}
+
+void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& window,
+                     Renderer& renderer, const std::filesystem::path& output, Json identity) {
+    if (!std::filesystem::create_directories(output)) throw std::invalid_argument("Choose a fresh anchor smoke directory");
+    window.PollEvents();
+    const auto size = window.GetFramebufferSize();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    auto camera = renderer.MakeNavigation();
+    camera.Update(viewport);
+    const auto openingPose = camera.Pose();
+    SemanticBrowser browser;
+    auto overlay = LinkOverlay::Open(output / "isolated-links.json", identity.at("datasetSha256").get<std::string>(), graph);
+    ManualEditor manual(overlay, graph);
+    const auto check = [](bool condition, const char* message) { if (!condition) throw std::runtime_error(message); };
+    check(renderer.Anchors() != nullptr, "The connected layout has no anchor routing");
+    const auto& anchors = *renderer.Anchors();
+    const auto draw = [&] {
+        camera.Update(viewport);
+        renderer.Draw(camera, browser, size, &manual);
+    };
+    const auto apply = [&](Action action) { browser.Apply(map, graph, action, &camera); };
+    const auto edit = [&](Action action) { manual.Apply(action, browser.View().node, graph, map); };
+    const auto vector = [](pxVec3 value) { return Json::array({value.x, value.y, value.z}); };
+    Json records = Json::object();
+    Json bundleRecords = Json::object();
+    const auto bundleSnapshot = [&](std::string_view name) {
+        auto corridors = Json::array();
+        std::size_t total = 0, submitted = 0;
+        const auto view = camera.Camera().MakeView();
+        const auto isPole = [&](pxVec3f point) {
+            return std::ranges::any_of(anchors.Points(), [point](const AnchorPoint& anchor) {
+                return pxVec3f(anchor.position) == point && anchor.connections != 0;
+            });
+        };
+        for (const auto& corridor : renderer.BundleCorridors()) {
+            check(corridor.first == total && corridor.count != 0 && isPole(corridor.exit) && isPole(corridor.entry),
+                  "The bundle cache does not use its active world-space poles");
+            const auto detail = BundleDetailAt(corridor, view);
+            corridors.push_back({{"exit", vector(pxVec3(corridor.exit))}, {"entry", vector(pxVec3(corridor.entry))},
+                {"relations", corridor.count}, {"submitted", detail.submitted}, {"distantFraction", detail.distantFraction},
+                {"stepsPerLeg", detail.stepsPerLeg},
+                {"colorScale", detail.colorScale}, {"opacityScale", detail.opacityScale}});
+            total += corridor.count;
+            submitted += detail.submitted;
+        }
+        check(total == anchors.Usage().routes, "Bundled relation count differs from active anchor occupancy");
+        bundleRecords[std::string(name)] = {{"camera", vector(camera.Camera().Position())}, {"relations", total},
+            {"submitted", submitted}, {"highlightStrokes", renderer.HighlightStrokeCount()}, {"corridors", std::move(corridors)}};
+    };
+    const std::array<pxVec3, AnchorPoleCount> axes{{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
+    const auto snapshot = [&](std::string_view name) {
+        const auto& usage = anchors.Usage();
+        Json points = Json::array();
+        std::size_t total = 0, active = 0;
+        for (const auto& anchor : anchors.Points()) {
+            const auto& sphere = renderer.Place(anchor.ref.source).cluster;
+            const auto expected = sphere.center + sphere.radius * axes.at(static_cast<std::size_t>(anchor.ref.pole));
+            check(anchor.position == expected, "An anchor left its world-space pole");
+            total += anchor.connections;
+            active += anchor.connections != 0;
+            const auto pixel = camera.Camera().WorldToScreen(anchor.position);
+            const bool inspected = renderer.InspectedAnchors() &&
+                (anchor.ref == renderer.InspectedAnchors()->exit || anchor.ref == renderer.InspectedAnchors()->entry);
+            points.push_back({{"group", graph.At(anchor.ref.source).id}, {"pole", AnchorRouting::Name(anchor.ref.pole)},
+                              {"position", vector(anchor.position)}, {"occupancy", anchor.connections}, {"inspected", inspected},
+                              {"pixel", pixel ? Json::array({pixel->pixel.x, pixel->pixel.y}) : Json{}}});
+        }
+        check(points.size() == graph.At(graph.root).children.size() * AnchorPoleCount && total == 2 * usage.routes,
+              "Anchor occupancy does not match the active route count");
+        records[std::string(name)] = {{"routes", usage.routes}, {"ownerCrossings", usage.ownerCrossings},
+            {"thirdCrossings", usage.thirdCrossings}, {"activePoles", active}, {"recounts", anchors.UsageRevision()},
+            {"points", std::move(points)}};
+        bundleSnapshot(name);
+        CaptureFrame(output / (std::string(name) + ".ppm"), size);
+    };
+    const auto polePixels = [&](std::string_view name, std::size_t corridor, EdgeLayer layer = EdgeLayer::Base) {
+        const auto& route = renderer.BundleCorridors(layer)[corridor];
+        const auto probePoint = [&](pxVec3 point) {
+            const auto projected = camera.Camera().WorldToScreen(point);
+            check(projected.has_value(), "The bundle witness is behind the eye");
+            const int x = static_cast<int>(std::floor(projected->pixel.x));
+            const int y = viewport.height - 1 - static_cast<int>(std::floor(projected->pixel.y));
+            constexpr int radius = 3, width = radius * 2 + 1;
+            check(x >= radius && x < viewport.width - radius && y >= radius && y < viewport.height - radius,
+                  "The bundle witness is outside the graph viewport");
+            std::array<unsigned char, width * width * 4> pixels{};
+            glReadPixels(x - radius, y - radius, width, width, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            int peak = 0, lit = 0;
+            for (std::size_t pixel = 0; pixel < pixels.size(); pixel += 4) {
+                const int value = std::max({pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]});
+                peak = std::max(peak, value);
+                lit += value > 3;
+            }
+            check(peak > 5 && lit >= 2, "The rasterized bundle missed its projected pole or corridor");
+            return Json{{"pixel", {projected->pixel.x, projected->pixel.y}}, {"peak", peak}, {"litPixels", lit}};
+        };
+
+        // Draw the production buffer and shader alone to keep the pole
+        // markers, vertex spheres and unrelated edges out of the samples.
+        glViewport(0, 0, viewport.width, viewport.height);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        renderer.DrawBundleEvidence(camera.Camera().MakeView(), corridor, layer);
+        const auto exit = pxVec3(route.exit), entry = pxVec3(route.entry);
+        bundleRecords[std::string(name)]["poleRaster"] = {{"exit", probePoint(exit)}, {"entry", probePoint(entry)},
+            {"bridge", probePoint((exit + entry) * 0.5)}, {"verticalFov", camera.VerticalFov()},
+            {"layer", layer == EdgeLayer::Neighborhood ? "neighborhood" : "base"}};
+        CaptureFrame(output / (std::string(name) + "-pole-proof.ppm"), size);
+    };
+    const auto owner = [&](Vertex vertex) {
+        if (vertex == graph.root) return NoItem;
+        while (graph.At(vertex).parent && *graph.At(vertex).parent != graph.root)
+            vertex = *graph.At(vertex).parent;
+        return vertex;
+    };
+    const auto expectedImported = [&] {
+        const auto& hierarchy = browser.Hierarchy();
+        return std::ranges::count_if(graph.edges, [&](const Edge& edge) {
+            if (edge.type == "contains" || !Includes(map, manual.Query(), Imported(edge))) return false;
+            const auto from = owner(hierarchy.Representative(edge.from)), to = owner(hierarchy.Representative(edge.to));
+            return from != NoItem && to != NoItem && from != to;
+        });
+    };
+    const auto available = [&](AnchorRef ref) {
+        const auto position = camera.Camera().WorldToScreen(anchors.Point(ref).position);
+        return position && position->pixel.y > GraphHeaderHeight + 40 &&
+            position->pixel.y < viewport.height - GraphFooterHeight - 10 &&
+            position->pixel.x > 8 && position->pixel.x < viewport.width - 8 &&
+            !renderer.Target(position->pixel);
+    };
+
+    draw();
+    const auto originalCount = anchors.Usage().routes;
+    check(originalCount != 0 && originalCount == expectedImported(), "Opening occupancy does not match the graph draw routes");
+    snapshot("01-used");
+    const auto toggleVolumes = [&] {
+        pixie::Input key;
+        key.SetKey(static_cast<int>(pixie::Key::F1), true);
+        ApplyInput(graph, map, renderer, camera, browser, key, size, 0.0, &manual);
+        draw();
+    };
+    const auto beforeF1 = anchors.UsageRevision();
+    toggleVolumes();
+    check(!renderer.VolumeOutlinesVisible() && camera.Pose() == openingPose && anchors.UsageRevision() == beforeF1,
+          "F1 moved or rebuilt the bundles");
+    snapshot("12-bundles-volumes-hidden");
+    toggleVolumes();
+    check(renderer.VolumeOutlinesVisible(), "F1 did not restore the volume outlines");
+    const auto witness = std::ranges::find_if(graph.edges, [&](const Edge& edge) {
+        if (edge.type == "contains") return false;
+        const auto route = anchors.Resolve(edge.from, edge.to);
+        return route && available(route->exit) && available(route->entry);
+    });
+    check(witness != graph.edges.end(), "No cross-source inspection witness");
+    const auto witnessIndex = static_cast<std::size_t>(witness - graph.edges.begin());
+    const auto route = anchors.Resolve(witness->from, witness->to).value();
+    const auto position = anchors.Point(route.exit).position;
+    const auto openingPixel = camera.Camera().WorldToScreen(position).value().pixel;
+    const auto ray = camera.Camera().ScreenRay(openingPixel).value();
+    const auto picked = renderer.PickVertex(ray, browser.Hierarchy());
+    pixie::Input input;
+    input.SyncCursor(openingPixel);
+    input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+    ApplyInput(graph, map, renderer, camera, browser, input, size, 0.0, &manual);
+    check(browser.View().node == picked.value_or(NoItem), "Clicking a pole intercepted the real vertex picker");
+    apply({ActionKind::Select, witness->from});
+    apply({ActionKind::Relation, witnessIndex});
+    draw();
+    check(renderer.InspectedAnchors() == route && camera.Pose() == openingPose && renderer.HighlightStrokeCount() == 1,
+          "Inspection lost its direct stroke, its anchor pair or camera");
+    snapshot("02-inspected");
+
+    const auto beforeOrbit = anchors.UsageRevision();
+    const auto orbitPose = camera.Pose();
+    const auto orbitEye = camera.Camera().Position();
+    pixie::Input orbitInput;
+    const pxPoint orbitStart{viewport.width * 0.5, viewport.height * 0.5};
+    orbitInput.SyncCursor(orbitStart);
+    orbitInput.SetKey(static_cast<int>(pixie::Key::LeftAlt), true);
+    orbitInput.SetMouseButton(static_cast<int>(pixie::MouseButton::Right), true);
+    orbitInput.SetCursor({orbitStart.x + 170, orbitStart.y - 52});
+    ApplyInput(graph, map, renderer, camera, browser, orbitInput, size, 0.0, &manual);
+    draw();
+    check(camera.Pose().target == orbitPose.target && camera.Pose().distance == orbitPose.distance &&
+          camera.Camera().Position() != orbitEye && camera.Camera().WorldToScreen(position).value().pixel != openingPixel &&
+          anchors.Point(route.exit).position == position && renderer.InspectedAnchors() == route &&
+          anchors.UsageRevision() == beforeOrbit, "The orbit changed or recomputed world routing");
+    for (int frame = 0; frame < 24; ++frame) draw();
+    check(anchors.UsageRevision() == beforeOrbit, "Idle frames recounted anchor occupancy");
+    snapshot("03-orbit");
+
+    camera.Restore(openingPose);
+    apply({ActionKind::Overview});
+    edit({ActionKind::ManualAuthored});
+    draw();
+    check(!anchors.Usage().routes && renderer.BundleCorridors().empty() && !renderer.InspectedAnchors(),
+          "An empty authored filter left active bundles");
+    snapshot("04-idle-filter");
+
+    overlay.Create({graph.At(witness->from).id, graph.At(witness->to).id, "Anchor smoke", {},
+                    LinkDirection::Directed, RelationKind::Association, std::nullopt});
+    edit({ActionKind::ManualInspect, 0});
+    draw();
+    check(anchors.Usage().routes == 1 && renderer.InspectedAnchors() == route && renderer.HighlightStrokeCount() == 3,
+          "The isolated authored relation lost its two poles or its direct arrow");
+    snapshot("05-authored");
+    edit({ActionKind::ManualImported});
+    draw();
+    check(anchors.Usage().routes == originalCount && !renderer.InspectedAnchors(), "The imported filter retained authored occupancy");
+
+    apply({ActionKind::ToggleBranch, route.exit.source});
+    draw();
+    check(browser.Hierarchy().Collapsed(route.exit.source) && anchors.Usage().routes == expectedImported(),
+          "Folding did not count the same surviving cross-source edges");
+    snapshot("06-folded");
+    apply({ActionKind::ToggleBranch, route.exit.source});
+    apply({ActionKind::ToggleBranch, graph.root});
+    draw();
+    check(!anchors.Usage().routes, "The folded root left routes assigned to hidden groups");
+    apply({ActionKind::ToggleBranch, graph.root});
+    draw();
+    check(anchors.Usage().routes == originalCount, "Reopening the graph did not restore occupancy");
+
+    const auto liveCorridors = renderer.BundleCorridors();
+    const auto denseIterator = std::ranges::max_element(liveCorridors, {}, &BundleCorridor::count);
+    check(denseIterator != liveCorridors.end(), "No corridor is available for the detail transition");
+    const auto denseIndex = static_cast<std::size_t>(denseIterator - liveCorridors.begin());
+    const auto dense = *denseIterator;
+    check(dense.count >= 100, "No dense corridor is available for the detail transition");
+    const auto reclaim = anchors.UsageRevision();
+    const auto center = (pxVec3(dense.exit) + pxVec3(dense.entry)) * 0.5;
+    const auto timeDetail = [&] {
+        constexpr int samples = 24;
+        for (int i = 0; i < 5; ++i) draw();
+        glFinish();
+        GLuint timer = 0;
+        glCreateQueries(GL_TIME_ELAPSED, 1, &timer);
+        std::array<double, samples> cpu{}, gpu{};
+        for (int i = 0; i < samples; ++i) {
+            glBeginQuery(GL_TIME_ELAPSED, timer);
+            const auto started = Clock::now();
+            draw();
+            cpu[i] = Milliseconds(started);
+            glEndQuery(GL_TIME_ELAPSED);
+            GLuint64 nanoseconds = 0;
+            glGetQueryObjectui64v(timer, GL_QUERY_RESULT, &nanoseconds);
+            gpu[i] = static_cast<double>(nanoseconds) / 1e6;
+        }
+        glDeleteQueries(1, &timer);
+        std::ranges::sort(cpu);
+        std::ranges::sort(gpu);
+        return Json{{"samples", samples}, {"cpuDrawP50Ms", cpu[samples / 2]}, {"cpuDrawP95Ms", cpu[22]},
+            {"gpuP50Ms", gpu[samples / 2]}, {"gpuP95Ms", gpu[22]}};
+    };
+    const auto captureDetail = [&](std::string_view label, double distance) {
+        camera.Restore({center, openingPose.yaw, openingPose.pitch, distance, false});
+        draw();
+        snapshot(label);
+        polePixels(label, denseIndex);
+        bundleRecords[std::string(label)]["timing"] = timeDetail();
+        return BundleDetailAt(dense, camera.Camera().MakeView());
+    };
+    const auto distantDetail = captureDetail("08-bundle-far", 3.55 * dense.fullDetailDistance);
+    const auto middleDetail = captureDetail("09-bundle-middle", 1.72 * dense.fullDetailDistance);
+    const auto closeDetail = captureDetail("10-bundle-near", 0.67 * dense.fullDetailDistance);
+    check(distantDetail.distantFraction == 1 && distantDetail.submitted <= 30 &&
+          middleDetail.distantFraction > 0 && middleDetail.distantFraction < 1 &&
+          middleDetail.submitted > distantDetail.submitted && middleDetail.submitted < closeDetail.submitted &&
+          closeDetail.distantFraction == 0 && closeDetail.submitted == dense.count && anchors.UsageRevision() == reclaim,
+          "Zoom did not progressively reveal the dense corridor without rebuilding its world routes");
+
+    const auto exitAnchor = std::ranges::find_if(anchors.Points(), [&](const AnchorPoint& point) {
+        return pxVec3f(point.position) == dense.exit && point.connections != 0;
+    });
+    check(exitAnchor != anchors.Points().end(), "The dense exit pole has no source sphere");
+    const auto& shell = renderer.Place(exitAnchor->ref.source).cluster;
+    const auto exit = pxVec3(dense.exit);
+    const auto inside = glm::normalize(shell.center - exit);
+    const auto across = glm::normalize(glm::cross(inside, std::abs(inside.y) < 0.9 ? pxVec3(0, 1, 0) : pxVec3(1, 0, 0)));
+    const auto eye = exit + inside * std::min(10.0, shell.radius * 0.42) + across * std::min(12.0, shell.radius * 0.48);
+    const auto direction = glm::normalize(eye - center);
+    const CameraPose extreme{center, std::atan2(direction.x, direction.z), std::asin(direction.y),
+        glm::distance(eye, center), false};
+    camera.Restore(extreme);
+    draw();
+    check(glm::distance(camera.Camera().Position(), shell.center) < shell.radius,
+          "The extreme witness did not enter the source cluster");
+    snapshot("13-inside-cluster");
+    polePixels("13-inside-cluster", denseIndex);
+    bundleRecords["13-inside-cluster"]["cameraInsideSource"] = graph.At(exitAnchor->ref.source).id;
+    bundleRecords["13-inside-cluster"]["timing"] = timeDetail();
+    camera.AdjustVerticalFov(-3);
+    draw();
+    check(camera.Pose() == extreme && camera.VerticalFov() != Navigation::DefaultVerticalFov &&
+          anchors.UsageRevision() == reclaim, "The FOV witness moved or rerouted the bundle");
+    snapshot("14-inside-cluster-fov");
+    polePixels("14-inside-cluster-fov", denseIndex);
+    bundleRecords["14-inside-cluster-fov"]["cameraInsideSource"] = graph.At(exitAnchor->ref.source).id;
+    bundleRecords["14-inside-cluster-fov"]["timing"] = timeDetail();
+    camera.ResetVerticalFov();
+    camera.Restore(openingPose);
+    draw();
+
+    apply({ActionKind::Select, witness->to});
+    edit({ActionKind::ManualDepth, 1});
+    edit({ActionKind::ManualDepth, 1});
+    draw();
+    const auto neighborhoodCorridors = renderer.BundleCorridors(EdgeLayer::Neighborhood);
+    const auto neighborhoodWitness = std::ranges::max_element(neighborhoodCorridors, {}, &BundleCorridor::count);
+    check(neighborhoodWitness != neighborhoodCorridors.end() && neighborhoodWitness->count > 1,
+          "The two-hop neighborhood did not build a shared cross-source corridor");
+    const auto neighborhoodIndex = static_cast<std::size_t>(neighborhoodWitness - neighborhoodCorridors.begin());
+    snapshot("15-neighborhood");
+    polePixels("15-neighborhood", neighborhoodIndex, EdgeLayer::Neighborhood);
+    bundleRecords["15-neighborhood"]["neighborhoodRelations"] = neighborhoodWitness->count;
+    apply({ActionKind::Relation, witnessIndex});
+    draw();
+    check(renderer.HighlightStrokeCount() == 1 && !renderer.BundleCorridors(EdgeLayer::Neighborhood).empty(),
+          "Inspection did not retain one direct stroke above the routed neighborhood");
+    snapshot("16-neighborhood-inspected");
+    edit({ActionKind::ManualDepth, 0});
+    edit({ActionKind::ManualDepth, 0});
+    apply({ActionKind::Overview});
+    draw();
+    check(renderer.BundleCorridors(EdgeLayer::Neighborhood).empty(), "The hidden neighborhood kept its routed buffer");
+
+    const auto outfits = graph.ids.at("outfits#");
+    const auto shellRadius = renderer.Place(outfits).cluster.radius;
+    const auto pole = anchors.Point({outfits, AnchorPole::PositiveY}).position;
+    const auto captureOutfitsFan = [&](std::string_view label, AnchorRef other, pxVec3 offset, double yaw, double pitch,
+                                      double distance) {
+        const auto needle = pxVec3f(anchors.Point(other).position);
+        const auto corridors = renderer.BundleCorridors();
+        const auto found = std::ranges::find_if(corridors, [&](const BundleCorridor& corridor) {
+            const auto own = pxVec3f(pole);
+            return (corridor.exit == own && corridor.entry == needle) ||
+                   (corridor.entry == own && corridor.exit == needle);
+        });
+        check(found != corridors.end(), "The Outfits fan witness is missing");
+        camera.Restore({pole + offset * shellRadius, yaw, pitch, shellRadius * distance, false});
+        draw();
+        snapshot(label);
+        const auto projected = camera.Camera().WorldToScreen(pole);
+        check(projected && projected->pixel.x > 0 && projected->pixel.x < viewport.width &&
+              projected->pixel.y > GraphHeaderHeight && projected->pixel.y < viewport.height - GraphFooterHeight,
+              "The Outfits fan pole is outside the usable graph viewport");
+        auto& record = bundleRecords[std::string(label)];
+        record["fanWitness"] = {{"source", graph.At(other.source).id}, {"pole", AnchorRouting::Name(other.pole)},
+            {"outfitsPolePixel", {projected->pixel.x, projected->pixel.y}}, {"relations", found->count}};
+        glViewport(0, 0, viewport.width, viewport.height);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        renderer.DrawBundleEvidence(camera.Camera().MakeView(), static_cast<std::size_t>(found - corridors.begin()),
+                                    EdgeLayer::Base);
+        CaptureFrame(output / (std::string(label) + "-isolated.ppm"), size);
+        record["timing"] = timeDetail();
+    };
+    captureOutfitsFan("17-outfits-fan-frontal", {graph.ids.at("catalog#"), AnchorPole::NegativeY},
+                      {0, -0.15, 0}, 0.32, 0.12, 0.54);
+    captureOutfitsFan("18-outfits-fan-oblique", {graph.ids.at("prefabs#"), AnchorPole::NegativeY},
+                      {0.16, -0.12, 0.12}, -0.92, 0.37, 0.55);
+    camera.Restore(openingPose);
+    draw();
+
+    const auto beforeMove = renderer.Place(outfits).cluster;
+    const auto beforeEdit = anchors.UsageRevision();
+    renderer.ScaleCluster(outfits, 1.0);
+    draw();
+    check(renderer.Place(outfits).cluster.radius > beforeMove.radius && anchors.UsageRevision() > beforeEdit,
+          "Scaling did not invalidate the anchor layout");
+    snapshot("11-scaled");
+    const auto handle = renderer.ClusterHandlePoint(outfits).value();
+    check(renderer.BeginClusterDrag(handle), "Anchors blocked the cluster name drag handle");
+    renderer.DragCluster(handle + pxVec2(-74, 32), false, camera);
+    draw();
+    renderer.EndClusterDrag();
+    check(renderer.Place(outfits).cluster.center != beforeMove.center && anchors.UsageRevision() > beforeEdit + 1 &&
+          anchors.Usage().routes == originalCount && camera.Pose() == openingPose &&
+          camera.VerticalFov() == Navigation::DefaultVerticalFov, "Dragging changed counts or camera instead of moving anchors");
+    snapshot("07-edited");
+
+    check(glGetError() == GL_NO_ERROR, "OpenGL anchor smoke failed");
+    identity["status"] = "passed";
+    identity["graphics"] = GraphicsIdentity();
+    identity["framebuffer"] = {size.width, size.height};
+    identity["catalog"] = {{"vertices", graph.nodes.size()}, {"edges", graph.edges.size()}};
+    identity["witness"] = {{"from", graph.At(witness->from).id}, {"to", graph.At(witness->to).id},
+        {"type", witness->type}, {"exit", AnchorRouting::Name(route.exit.pole)}, {"entry", AnchorRouting::Name(route.entry.pole)}};
+    identity["captures"] = std::move(records);
+    identity["bundles"] = std::move(bundleRecords);
+    WriteJson(output / "anchors.json", identity);
+}
+
 int Run(int argc, char** argv) {
     auto identity = RuntimeIdentity();
     identity["graphEngine"] = GraphEngineIdentity();
@@ -1000,21 +2094,42 @@ int Run(int argc, char** argv) {
         return 0;
     }
     const auto mode = argc >= 2 ? std::string_view(argv[1]) : std::string_view{};
-    const bool smoke = mode == "--smoke" && argc == 3;
-    const bool capture = mode == "--capture-semantic" && argc == 3;
+    const bool smoke = mode == "--smoke" && argc >= 3;
+    const bool capture = mode == "--capture-semantic" && argc >= 3;
     const bool spatialCapture = mode == "--capture-spatial" && argc == 3;
+    const bool overviewCapture = mode == "--capture-overview" && argc >= 3;
+    const bool clusterSmoke = mode == "--cluster-smoke" && argc >= 3;
+    const bool anchorSmoke = mode == "--anchor-smoke" && argc >= 3;
     const bool authored = mode == "--authored-evidence" && argc == 4;
     const auto executable = ModulePath(nullptr);
     auto data = executable.parent_path() / "data";
-    std::filesystem::path overlayPath, revisionPath, metricsOutput, qualificationOutput, sceneDraftPath, sceneSmokePath;
+    std::filesystem::path overlayPath, revisionPath, metricsOutput, qualificationOutput, sceneDraftPath, sceneSmokePath, clusterPath;
+    std::optional<std::string_view> captureFocus;
+    bool captureVolumes = true;
     bool headless = false;
-    const bool legacyEvidence = smoke || capture || spatialCapture || authored;
+    bool referenceLayout = spatialCapture;
+    const bool legacyEvidence = spatialCapture || authored;
     if (!legacyEvidence) {
-        for (int index = 1; index < argc; index += 2) {
-            if (index + 1 >= argc) throw std::invalid_argument("Each catalog option needs a path");
+        const bool evidence = smoke || capture || overviewCapture || clusterSmoke || anchorSmoke;
+        for (int index = evidence ? 3 : 1; index < argc; index += 2) {
+            if (index + 1 >= argc) throw std::invalid_argument("Each catalog option needs a value");
             const auto flag = std::string_view(argv[index]);
             const std::filesystem::path path(argv[index + 1]);
             if (flag == "--catalog") data = path;
+            else if (flag == "--cluster-layout") clusterPath = path;
+            else if (flag == "--layout") {
+                const auto value = std::string_view(argv[index + 1]);
+                if (value != "reference" && value != "connected")
+                    throw std::invalid_argument("Choose connected or reference layout");
+                referenceLayout = value == "reference";
+            }
+            else if (overviewCapture && flag == "--focus") captureFocus = argv[index + 1];
+            else if (overviewCapture && flag == "--volumes") {
+                const auto value = std::string_view(argv[index + 1]);
+                if (value != "on" && value != "off") throw std::invalid_argument("Choose on or off for capture volumes");
+                captureVolumes = value == "on";
+            }
+            else if (evidence) throw std::invalid_argument("Invalid capture or smoke option");
             else if (flag == "--scene-draft") sceneDraftPath = path;
             else if (flag == "--scene-smoke") sceneSmokePath = path;
             else if (flag == "--overlay") overlayPath = path;
@@ -1040,9 +2155,23 @@ int Run(int argc, char** argv) {
             overlayPath = qualificationOutput / "isolated-links.json";
             revisionPath = qualificationOutput / "catalog-revisions.json";
         }
-        if (overlayPath.empty()) overlayPath = metricsOutput.empty() ? DefaultOverlayPath() : metricsOutput / "isolated-links.json";
-        if (revisionPath.empty()) revisionPath = overlayPath.parent_path() / "catalog-revisions.json";
-        if (overlayPath == DefaultOverlayPath()) std::filesystem::create_directories(overlayPath.parent_path());
+        if (!evidence) {
+            if (overlayPath.empty()) overlayPath = metricsOutput.empty() ? DefaultOverlayPath() : metricsOutput / "isolated-links.json";
+            if (revisionPath.empty()) revisionPath = overlayPath.parent_path() / "catalog-revisions.json";
+            if (overlayPath == DefaultOverlayPath()) std::filesystem::create_directories(overlayPath.parent_path());
+            if (clusterPath.empty() && metricsOutput.empty() && qualificationOutput.empty() && sceneSmokePath.empty())
+                clusterPath = DefaultOverlayPath().parent_path() / "cluster-layout.json";
+        }
+        if (clusterSmoke) {
+            if (referenceLayout) throw std::invalid_argument("Cluster smoke requires connected layout");
+            if (clusterPath.empty()) clusterPath = std::filesystem::path(argv[2]) / "edited.json";
+            if (std::filesystem::exists(clusterPath)) throw std::invalid_argument("Cluster smoke needs a fresh placement file");
+        }
+        if (anchorSmoke) {
+            if (referenceLayout || !clusterPath.empty())
+                throw std::invalid_argument("Anchor smoke needs connected layout and its own isolated placement file");
+            clusterPath = std::filesystem::path(argv[2]) / "isolated-placements.json";
+        }
     }
     const auto dataset = data / "graph.json";
     const auto newMap = data / "classification.json";
@@ -1118,7 +2247,7 @@ int Run(int argc, char** argv) {
     }
     if (!window.Create(windowSize.width, windowSize.height,
                        sceneProjection ? "Cat Girl Graph Explorer / Experimental 2.5" : std::string(Title),
-                       !smoke && sceneSmokePath.empty())) {
+                       !smoke && !overviewCapture && !clusterSmoke && !anchorSmoke && sceneSmokePath.empty())) {
         throw std::runtime_error("Cannot open a Pixie OpenGL 4.5 window");
     }
     window.MakeCurrent();
@@ -1126,10 +2255,22 @@ int Run(int argc, char** argv) {
     window.SetVsync(!smoke && !qualify && metricsOutput.empty());
     const auto beforeRenderer = Clock::now();
     ScaleRenderTrace trace;
-    Renderer renderer(graph, map, qualify ? &trace : nullptr);
+    const auto initialFrame = window.GetFramebufferSize();
+    const pixie::FramebufferSize initialViewport{initialFrame.width - PanelWidth(initialFrame.width), initialFrame.height};
+    Renderer renderer(graph, map, initialViewport, qualify ? &trace : nullptr, referenceLayout, clusterPath);
     if (sceneProjection) renderer.SetSceneProjection(*sceneProjection);
+    if (clusterSmoke) {
+        ValidateClusters(graph, map, catalog, window, renderer, argv[2], clusterPath, datasetHash);
+        return 0;
+    }
+    if (anchorSmoke) {
+        identity["datasetSha256"] = datasetHash;
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateAnchors(graph, map, window, renderer, argv[2], std::move(identity));
+        return 0;
+    }
     if (!sceneSmokePath.empty()) {
-        Navigation navigation;
+        auto navigation = renderer.MakeNavigation();
         SemanticBrowser browser;
         const auto size = window.GetFramebufferSize();
         navigation.Update({size.width - PanelWidth(size.width), size.height});
@@ -1175,16 +2316,32 @@ int Run(int argc, char** argv) {
         WriteJson(qualificationOutput / "result.json", qualification);
         return 0;
     }
-    if (spatialCapture) {
+    if (spatialCapture || overviewCapture) {
         window.PollEvents();
         const auto size = window.GetFramebufferSize();
-        Navigation camera;
-        camera.Update({size.width - PanelWidth(size.width), size.height});
+        auto camera = renderer.MakeNavigation();
+        const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+        camera.Update(viewport);
+        if (captureFocus) {
+            camera.Focus(renderer.Place(graph.ids.at(std::string(*captureFocus))));
+            camera.Update(viewport);
+        }
+        if (!captureVolumes) renderer.ToggleVolumeOutlines();
         SemanticBrowser browser;
-        auto links = LinkOverlay::Open(DefaultOverlayPath(), datasetHash, graph);
+        const auto linksPath = std::filesystem::path(argv[2]).parent_path() / "isolated-links.json";
+        auto links = LinkOverlay::Open(clusterPath.empty() ? DefaultOverlayPath() : linksPath, datasetHash, graph);
         const ManualEditor manual(links, graph);
+        std::optional<ConstraintSession> constraints;
+        ConfigurationPanel search;
+        if (overviewCapture) {
+            constraints.emplace(graph, catalog);
+            renderer.SetConstraints(*constraints);
+            renderer.SetSearch(search);
+            std::cout << GraphicsIdentity().dump() << '\n';
+        }
         renderer.Draw(camera, browser, size, &manual);
         CaptureFrame(argv[2], size);
+        if (glGetError() != GL_NO_ERROR) throw std::runtime_error("OpenGL overview capture failed");
         window.Present();
         return 0;
     }
@@ -1221,7 +2378,7 @@ int Run(int argc, char** argv) {
     renderer.SetConstraints(constraints);
     renderer.SetSearch(search);
     PlatformInput platformInput(window);
-    Navigation navigation;
+    auto navigation = renderer.MakeNavigation();
     SemanticBrowser browser;
     if (sceneProjection) browser.ShowScene(true);
     auto previous = Clock::now();
@@ -1246,6 +2403,7 @@ int Run(int argc, char** argv) {
         renderer.Draw(navigation, browser, size, &manual);
         window.Present();
     }
+    renderer.EndClusterDrag(true);
     return 0;
 }
 

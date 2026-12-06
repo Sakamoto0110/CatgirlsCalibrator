@@ -68,6 +68,7 @@ enum class ActionKind {
     ManualOriginFilter,
     RulePanel, RuleScopes, RuleScope, RuleToggle, RuleSource,
     SearchPanel, SearchScope, SearchEffective, SearchSeed, SearchRun, SearchCancel, SearchWitness, SceneProjection,
+    ResetCluster, ResetClusters,
 };
 struct Action {
     ActionKind kind;
