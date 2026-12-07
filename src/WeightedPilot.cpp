@@ -16,7 +16,7 @@ Json Run(const EngineCatalog& catalog, bool sample, const WeightedCase& item,
     return catalog.Scene(sample ? CGE_SCENE_WEIGHTED_SAMPLE : CGE_SCENE_WEIGHTED_RANK,
                          item.draft.dump(), request.dump());
 #else
-    throw std::runtime_error("The selected CatgirlGraphEngine SDK does not expose weighted selection");
+    throw std::runtime_error("The selected CatgirlEngine SDK does not expose weighted selection");
 #endif
 }
 

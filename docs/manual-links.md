@@ -8,7 +8,7 @@ Choose **Authored links** under **Tools** to open the library, including entries
 
 Authored links record explicit user assertions. The application keeps them separate from imported edges, template conditions, configuration validity and the imported uniform weight. Cycles and self-links are supported.
 
-The CatgirlGraphEngine DLL identifies contradictory authored assertions by
+The CatgirlEngine DLL identifies contradictory authored assertions by
 canonical endpoint and direction. It also checks proposed endpoint changes.
 An unresolved endpoint can retain its exact ID on its original side of an
 existing link. The Explorer displays the diagnostics and owns the overlay
@@ -16,7 +16,7 @@ file, edits, and recovery copies.
 
 ## Persistent overlay
 
-The default Windows path is %LOCALAPPDATA%\CatGirlGraphExplorer\manual-links.json. The file is created on the first successful change. Launch the same executable with --overlay <file> to open a separate overlay or review a recovery copy.
+The default file is runtime25\manual-links.json beside the executable. The file is created on the first successful change. Launch the same executable with --overlay <file> to open a separate overlay or review a recovery copy.
 
 The root object has schema set to catgirl.manual-links/2, datasetSha256 set to the lowercase SHA-256 of the dataset that initialized the overlay, and links as an array. Each link has the following fields.
 

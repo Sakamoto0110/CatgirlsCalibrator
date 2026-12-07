@@ -1977,7 +1977,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     DrawMapLabels(navigation, browser, size);
     Rect(0, 0, viewport.width, GraphHeaderHeight, {14, 22, 34});
     Rect(0, GraphHeaderHeight - 1, viewport.width, 1, {44, 57, 75});
-    Label("Cat Girl Graph Explorer", 22, 20, 29, Ink);
+    Label("Catgirls Calibrator", 22, 20, 29, Ink);
     Label(std::to_string(graph_.nodes.size()) + " nodes  /  " + std::to_string(graph_.edges.size()) +
            " graph edges  /  " + std::to_string(graph_.dimensions.size()) + " dimensions", 24, 65, 15, Muted);
     if (manual) {

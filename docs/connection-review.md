@@ -1,24 +1,22 @@
 # Connection review
 
 Connection review is an opt-in Explorer workflow for a current scene draft
-and a separate preferences file. It requires the CatgirlGraphEngine
-calibrated-connections operation. The normal 0.1.0.2 SDK build continues to
-support the ordinary Explorer and the read-only weighted pilot. Check
-`calibratedConnections` and the loaded module identity with `--identity`.
+and a separate preferences file. It requires the CatgirlEngine
+calibrated-connections operation, available since 0.1.0.3. The default 0.2.0.0
+SDK build includes it, the weight edit added in 0.1.0.4 and the read-only
+weighted pilot. Check `calibratedConnections` and the loaded module identity
+with `--identity`. The pre-rename candidates 0.1.0.3 and 0.1.0.4 were
+published as CatgirlGraphEngine; build them with the Calibrator before the
+rename (commit `2c0c05a`).
 
-Use an Explorer checkout inside the workspace. For the isolated SDK 0.1.0.3,
-select that exact version, the candidate package directory, and a
-compatibility CLI built against the same package.
+Run from the Calibrator checkout inside the workspace, using the default build.
 
 ```powershell
-cmake --preset workspace-package -B build/cge-todo-0035 `
-  '-DCATGIRL_EXPLORER_ENGINE_SDK_VERSION=0.1.0.3' `
-  '-DCATGIRL_GRAPH_ENGINE_SDK_ROOT=<candidate SDK directory>' `
-  '-DCATGIRL_SCENE_CLI=<isolated 0.1.0.3 CLI executable>'
-cmake --build build/cge-todo-0035 --config Release
-$app = '.\build\cge-todo-0035\explorer\CatGirlGraphExplorer.exe'
-$pilot = '../../../Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json'
-& $app --connections-draft $pilot --connection-preferences build/cge-todo-0035/review.json `
+cmake --preset workspace-package -B build/connections
+cmake --build build/connections --config Release
+$app = '.\build\connections\explorer\CatgirlsCalibrator.exe'
+$pilot = '../Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json'
+& $app --connections-draft $pilot --connection-preferences build/connections/review.json `
   --window-position '-1800,200'
 ```
 
@@ -67,7 +65,7 @@ It supplies a disposable preference weight for the landscape test.
 
 ## Edit a saved weight
 
-The 0.1.0.4 candidate opens Calibrate on the selected source's existing
+Since 0.1.0.4 the Engine opens Calibrate on the selected source's existing
 connections. Reviewed preferences and catalog relations appear in separate
 groups. Open **Tools** to inspect structural fields, change filters, or reload.
 Use **Add connection** to search for a destination. **Browse categories**
@@ -87,20 +85,14 @@ replaces the saved revision. If a different editor wins, choose **Reload
 saved preferences** before retrying. A confirmed **Remove preference**
 returns the pair to unreviewed. A saved zero stays reviewed.
 
-To build and replay the 0.1.0.4 product in isolation, run from an Explorer
-checkout inside the workspace. The smoke opens a hidden Release window and exercises the
+To replay the weight edit with the default build, run from the Calibrator
+checkout. The smoke opens a hidden Release window and exercises the
 actual controls with a disposable store.
 
 ```powershell
-$sdk = (Resolve-Path '../../../CatgirlGraphEngine/build/cge-todo-004/sdk-candidate').Path
-$cli = (Resolve-Path '../../../CatgirlCLI/build/cge-todo-004/bin/catgirl-scene25.exe').Path
-cmake --preset workspace-package -B build/cge-todo-004 `
-  '-DCATGIRL_EXPLORER_ENGINE_SDK_VERSION=0.1.0.4' `
-  "-DCATGIRL_GRAPH_ENGINE_SDK_ROOT=$sdk" "-DCATGIRL_SCENE_CLI=$cli"
-cmake --build build/cge-todo-004 --config Release
-$app = './build/cge-todo-004/explorer/CatGirlGraphExplorer.exe'
-$fixture = '../../../CatgirlGraphEngine/tests/fixtures/calibrated-connection-weight-edit.json'
+$app = './build/connections/explorer/CatgirlsCalibrator.exe'
+$fixture = '../CatgirlEngine/tests/fixtures/calibrated-connection-weight-edit.json'
 & $app --identity
-& $app --connection-edit-smoke build/cge-todo-004/edit-replay --connections-draft $fixture
+& $app --connection-edit-smoke build/connections/edit-replay --connections-draft $fixture
 ```
 

@@ -16,7 +16,7 @@ Use the same local fixtures and approved Mesa package from [scale qualification]
 
 ```powershell
 .\tools\Build.ps1 -Validate -SoftwareOutputDirectory out/Incremental-Release-software
-.\tools\Run-Scale.ps1 -Executable out/Incremental-Release-software/CatGirlGraphExplorer.exe -Run incremental -Modes graphics
+.\tools\Run-Scale.ps1 -Executable out/Incremental-Release-software/CatgirlsCalibrator.exe -Run incremental -Modes graphics
 ```
 
 The graphics benchmark records geometry built and uploaded, scene preparation, collapse and expand through presentation, fully expanded frame times, cache payload and process memory. The additional round trip tests nested folds, follows a relation to a folded endpoint, restores the folds and then selects the same canonical marker after reopening. See the [measured comparison](../evidence/incremental-geometry.json) for the reference and incremental runs.

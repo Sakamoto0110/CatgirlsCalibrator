@@ -1,4 +1,4 @@
-# Cat Girl Graph Explorer normalization audit
+# Catgirls Calibrator normalization audit
 
 This export describes the stored `catgirl.graph/1` graph at repository commit `__COMMIT__`. The producer is `tools/normalize.py` with SHA-256 `__NORMALIZER_SHA__`. It reads the three specified JSON files in catalog, outfits, prefabs order and uses `tools/topology.py` for the derived layer. The export took its node, edge and dimension records from the stored `data/graph.json`.
 

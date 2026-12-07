@@ -1,5 +1,5 @@
 #include "Interaction.hpp"
-#include "GraphEngine.hpp"
+#include "Engine.hpp"
 #include "PlatformInput.hpp"
 #include "ScaleBenchmark.hpp"
 #include "WeightedPilot.hpp"
@@ -33,7 +33,7 @@ namespace explorer {
 namespace {
 using Clock = std::chrono::steady_clock;
 using Json = nlohmann::json;
-constexpr std::string_view Title = "Cat Girl Graph Explorer";
+constexpr std::string_view Title = "Catgirls Calibrator";
 constexpr int Width = 1440, Height = 900;
 
 pixie::FramebufferSize InitialWindowSize() {
@@ -136,27 +136,27 @@ std::string FileSha256(const std::filesystem::path& path) {
     return result;
 }
 
-Json GraphEngineIdentity() {
+Json CatgirlEngineIdentity() {
     const auto abi = cge_v1_abi_version();
     const auto version = EngineText(cge_v1_version());
-    if (abi != CGE_ABI_VERSION || version != EXPLORER_GRAPH_ENGINE_VERSION)
-        throw std::runtime_error("The loaded CatgirlGraphEngine version differs from the compiled SDK");
+    if (abi != CGE_ABI_VERSION || version != EXPLORER_ENGINE_VERSION)
+        throw std::runtime_error("The loaded CatgirlEngine version differs from the compiled SDK");
     HMODULE library = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                            reinterpret_cast<LPCWSTR>(&cge_v1_abi_version), &library)) {
-        throw std::runtime_error("Cannot identify the loaded CatgirlGraphEngine library");
+        throw std::runtime_error("Cannot identify the loaded CatgirlEngine library");
     }
     const auto path = ModulePath(library);
-    const auto expectedPath = ModulePath(nullptr).parent_path() / "CatgirlGraphEngine.dll";
+    const auto expectedPath = ModulePath(nullptr).parent_path() / "CatgirlEngine.dll";
     if (!std::filesystem::equivalent(path, expectedPath))
-        throw std::runtime_error("The loaded CatgirlGraphEngine library is outside the Explorer runtime");
+        throw std::runtime_error("The loaded CatgirlEngine library is outside the Explorer runtime");
     const auto hash = FileSha256(path);
-    if (hash != EXPLORER_GRAPH_ENGINE_SHA256)
-        throw std::runtime_error("The loaded CatgirlGraphEngine checksum differs from the SDK manifest");
+    if (hash != EXPLORER_ENGINE_SHA256)
+        throw std::runtime_error("The loaded CatgirlEngine checksum differs from the SDK manifest");
     const auto utf8 = path.u8string();
     return {{"path", std::string(utf8.begin(), utf8.end())}, {"version", version}, {"abiVersion", abi},
-            {"sha256", hash}, {"sdkId", EXPLORER_GRAPH_ENGINE_SDK_ID},
+            {"sha256", hash}, {"sdkId", EXPLORER_ENGINE_SDK_ID},
             {"weightedSelection", WeightedSelectionAvailable}, {"calibratedConnections", ConnectionsAvailable},
             {"connectionWeightEditing", ConnectionWeightEditingAvailable}};
 }
@@ -3517,7 +3517,7 @@ void ValidateNodeSelection(const Graph& graph, const SemanticMap& map, pixie::Wi
 
 int Run(int argc, char** argv) {
     auto identity = RuntimeIdentity();
-    identity["graphEngine"] = GraphEngineIdentity();
+    identity["catgirlEngine"] = CatgirlEngineIdentity();
     if (argc == 2 && std::string_view(argv[1]) == "--identity") {
         std::cout << identity.dump(2) << '\n';
         return 0;
@@ -3529,13 +3529,13 @@ int Run(int argc, char** argv) {
         if (argc != 4 && (argc != 6 || std::string_view(argv[4]) != "--catalog"))
             throw std::invalid_argument("Usage: --weighted-replay pilot.json output.json [--catalog directory]");
         if (!WeightedSelectionAvailable)
-            throw std::runtime_error("The selected CatgirlGraphEngine SDK does not expose weighted selection");
+            throw std::runtime_error("The selected CatgirlEngine SDK does not expose weighted selection");
         const auto data = argc == 6 ? std::filesystem::path(argv[5]) : sceneData;
         if (std::filesystem::exists(argv[3])) throw std::invalid_argument("Choose a fresh replay output file");
         const auto cases = LoadWeightedPilot(argv[2]);
         const auto inputIdentity = WeightedInputIdentity(data, argv[2]);
         auto report = ReplayWeightedPilot(EngineCatalog::FromScene(data), cases);
-        report["graphEngine"] = identity.at("graphEngine");
+        report["catgirlEngine"] = identity.at("catgirlEngine");
         report["executableSha256"] = FileSha256(executable);
         report["inputs"] = inputIdentity;
         WriteJson(argv[3], report);
@@ -3653,7 +3653,7 @@ int Run(int argc, char** argv) {
         } else if (!preferencesPath.empty()) throw std::invalid_argument("Connection preferences require --connections-draft");
         else if (!weightedPilotPath.empty()) {
             if (!WeightedSelectionAvailable)
-                throw std::runtime_error("The selected CatgirlGraphEngine SDK does not expose weighted selection");
+                throw std::runtime_error("The selected CatgirlEngine SDK does not expose weighted selection");
             if (!sceneDraftPath.empty() || !sceneSmokePath.empty() || !qualificationOutput.empty() || !metricsOutput.empty())
                 throw std::invalid_argument("Weighted pilot uses its own scene draft and request");
             if (!customCatalog) data = sceneData;
@@ -3788,7 +3788,7 @@ int Run(int argc, char** argv) {
     const bool visible = !smoke && !overviewCapture && !clusterSmoke && !anchorSmoke && !relationSmoke &&
         !weightedSmoke && !connectionsSmoke && !nodeSelectionSmoke && !sidebarSmoke && !weightEditSmoke && sceneSmokePath.empty();
     if (!window.Create(windowSize.width, windowSize.height,
-                       sceneProjection ? "Cat Girl Graph Explorer / Experimental 2.5" : std::string(Title),
+                       sceneProjection ? "Catgirls Calibrator / Experimental 2.5" : std::string(Title),
                        visible && !windowPosition)) {
         throw std::runtime_error("Cannot open a Pixie OpenGL 4.5 window");
     }
@@ -4007,7 +4007,7 @@ int main(int argc, char** argv) {
     try {
         return explorer::Run(argc, argv);
     } catch (const std::exception& error) {
-        std::cerr << "Cat Girl Graph Explorer: " << error.what() << '\n';
+        std::cerr << "Catgirls Calibrator: " << error.what() << '\n';
         return 1;
     }
 }

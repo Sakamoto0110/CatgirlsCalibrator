@@ -1,4 +1,4 @@
-#include "GraphEngine.hpp"
+#include "Engine.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -62,7 +62,7 @@ Graph Graph::FromCatalog(const EngineCatalog& catalog, GraphLoadTimings* timings
             const auto count = (std::min)(batchSize, total - first);
             const auto rows = read(section, first, count);
             if (!rows.is_array() || rows.size() != count)
-                throw std::runtime_error("Incomplete CatgirlGraphEngine graph section");
+                throw std::runtime_error("Incomplete CatgirlEngine graph section");
             for (const auto& row : rows) add(row);
             first += count;
         }
@@ -82,7 +82,7 @@ Graph Graph::FromCatalog(const EngineCatalog& catalog, GraphLoadTimings* timings
     readRows(CGE_GRAPH_VERTICES, vertices, [&](const Json& row) {
         const auto& id = row.at("id").get_ref<const std::string&>();
         if (!graph.ids.emplace(id, graph.nodes.size()).second)
-            throw std::runtime_error("Duplicate CatgirlGraphEngine vertex ID: " + id);
+            throw std::runtime_error("Duplicate CatgirlEngine vertex ID: " + id);
         graph.nodes.push_back({id, row.at("kind"), row.at("label"), row.at("source"),
             row.at("pointer"), row.at("type"), row.at("group"), row.at("sourceId"),
             DisplayValue(row), row.at("depth"), {}, {}, {}});
@@ -94,7 +94,7 @@ Graph Graph::FromCatalog(const EngineCatalog& catalog, GraphLoadTimings* timings
         Edge edge{Resolve(graph, row.at("from")), Resolve(graph, row.at("to")),
             row.at("type"), row.at("qualifier"), row.at("weight"), {}};
         if (!graph.relationRoles_.contains(edge.type))
-            throw std::runtime_error("CatgirlGraphEngine omitted the relation role: " + edge.type);
+            throw std::runtime_error("CatgirlEngine omitted the relation role: " + edge.type);
         edge.directed = row.value("direction", std::string("directed")) == "directed";
         if (const auto proof = row.find("provenance"); proof != row.end()) {
             Derivation derivation{proof->at("rule"), {}, {}, {}};

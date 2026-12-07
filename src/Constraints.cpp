@@ -1,4 +1,4 @@
-#include "GraphEngine.hpp"
+#include "Engine.hpp"
 
 #include <algorithm>
 
@@ -49,7 +49,7 @@ struct ConstraintSession::Model {
         const auto status = cge_v1_constraints_open(catalog.Get(), &session, output.Error());
         handle.reset(session);
         output.Check(status);
-        if (!handle) throw std::runtime_error("CatgirlGraphEngine returned no constraint session");
+        if (!handle) throw std::runtime_error("CatgirlEngine returned no constraint session");
         Refresh();
     }
 

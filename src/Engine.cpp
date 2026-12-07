@@ -1,4 +1,4 @@
-#include "GraphEngine.hpp"
+#include "Engine.hpp"
 
 #include <fstream>
 #include <limits>
@@ -10,7 +10,7 @@ cge_utf8 EngineInput(std::string_view text) { return {text.data(), text.size()};
 std::string_view EngineText(cge_utf8 view) {
     if (!view.size) return {};
     if (!view.data || view.size > std::numeric_limits<std::size_t>::max())
-        throw std::runtime_error("Invalid CatgirlGraphEngine text buffer");
+        throw std::runtime_error("Invalid CatgirlEngine text buffer");
     return {view.data, static_cast<std::size_t>(view.size)};
 }
 
@@ -32,14 +32,14 @@ EngineOutput::~EngineOutput() {
 void EngineOutput::Check(cge_status status) const {
     if (status == CGE_OK) return;
     const auto detail = error_ ? EngineText(cge_v1_buffer_view(error_)) : std::string_view{};
-    auto message = detail.empty() ? "CatgirlGraphEngine error " + std::to_string(status) : std::string(detail);
+    auto message = detail.empty() ? "CatgirlEngine error " + std::to_string(status) : std::string(detail);
     if (status == CGE_INVALID_ARGUMENT || status == CGE_NOT_FOUND) throw std::invalid_argument(message);
     throw std::runtime_error(message);
 }
 
 EngineJson EngineOutput::Read(cge_status status) const {
     Check(status);
-    if (!result_) throw std::runtime_error("CatgirlGraphEngine returned no result");
+    if (!result_) throw std::runtime_error("CatgirlEngine returned no result");
     return EngineJson::parse(EngineText(cge_v1_buffer_view(result_)));
 }
 
@@ -50,7 +50,7 @@ EngineCatalog::EngineCatalog(std::string_view manifest, std::string_view graph, 
                                              &catalog, output.Error());
     catalog_.reset(catalog, cge_v1_catalog_release);
     output.Check(status);
-    if (!catalog_) throw std::runtime_error("CatgirlGraphEngine returned no catalog");
+    if (!catalog_) throw std::runtime_error("CatgirlEngine returned no catalog");
 }
 
 EngineCatalog EngineCatalog::FromGraph(const std::filesystem::path& path) {

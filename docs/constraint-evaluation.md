@@ -8,7 +8,7 @@ A scope consists of a canonical axis ID and, for an outfit property, a canonical
 
 ## Consumer rules
 
-The CatgirlGraphEngine DLL evaluates the catalog declarations through the canonical source tree. The Explorer keeps the session controls and maps returned domains and explanations to visual vertices. The comparison runs Catgirl Studio's local C# `OutfitEngine` and `PromptEngine` against the three Explorer source files. This includes the expanded catalog and prefabs and uses the same outfit definitions.
+The CatgirlEngine DLL evaluates the catalog declarations through the canonical source tree. The Explorer keeps the session controls and maps returned domains and explanations to visual vertices. The comparison runs Catgirl Studio's local C# `OutfitEngine` and `PromptEngine` against the three Explorer source files. This includes the expanded catalog and prefabs and uses the same outfit definitions.
 
 | Rule family | Draft behavior |
 | --- | --- |

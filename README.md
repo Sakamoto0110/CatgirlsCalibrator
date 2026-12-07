@@ -1,12 +1,12 @@
-# Cat Girl Graph Explorer
+# Catgirls Calibrator
 
-Cat Girl Graph Explorer is a Windows C++ application for inspecting the Catgirl Studio catalogs as a heterogeneous graph in 3D. It starts with the neutral catalog state. It has its own executable, window, render loop and Git repository.
+Catgirls Calibrator is a Windows C++ application for inspecting the Catgirl Studio catalogs as a heterogeneous graph in 3D. It starts with the neutral catalog state. It has its own executable, window, render loop and Git repository.
 
 ## Build and run
 
 Use PowerShell 7, Python 3 for regeneration and validation, and the Visual Studio 2026 C++ toolchain selected by the Windows x64 Pixie SDK. The workspace is pinned to the local VAW Pixie baseline generation 4 with the public PixieEngine SDK 0.6.0.0. The GPU must supply OpenGL 4.5. The app reads the Windows Segoe UI font installed on the host.
 
-The Explorer defaults to CatgirlGraphEngine 0.1.0.2, ABI 1, for the canonical graph, constraints, configuration search, scene evaluation, and authored overlay diagnostics. Set `CATGIRL_EXPLORER_ENGINE_SDK_VERSION` to select an exact version and `CATGIRL_GRAPH_ENGINE_SDK_ROOT` to use a package outside the workspace SDK directory. `CatGirlGraphExplorer.exe --identity` verifies the loaded app-local DLL against the selected SDK manifest and reports its version, ABI, SDK ID, path, and SHA-256.
+The Explorer defaults to CatgirlEngine 0.2.0.0, ABI 1, for the canonical graph, constraints, configuration search, scene evaluation, and authored overlay diagnostics. Set `CATGIRL_CALIBRATOR_ENGINE_SDK_VERSION` to select an exact version and `CATGIRL_ENGINE_SDK_ROOT` to use a package outside the workspace SDK directory. `CatgirlsCalibrator.exe --identity` verifies the loaded app-local DLL against the selected SDK manifest and reports its version, ABI, SDK ID, path, and SHA-256.
 
 Build the independent CatgirlCLI under `CatgirlCLI/build/weighted` before building all Explorer targets. The Explorer stages that executable at `Release/catgirl-scene25.exe` in its build directory. Set `CATGIRL_SCENE_CLI` in CMake to stage a build for the matching SDK from another location.
 
@@ -14,7 +14,7 @@ From the project root, run the following.
 
 ```powershell
 pwsh -File .\tools\Build.ps1
-.\build\build\explorer\CatGirlGraphExplorer.exe
+.\build\build\explorer\CatgirlsCalibrator.exe
 ```
 
 The build script resolves the active VAW baseline and configures the independently registered SDK consumer. Pass -VawLauncher if the canonical launcher is installed somewhere other than the sibling VAW workspace. The executable folder contains its staged runtime, normalized dataset, and semantic map. Keep that folder together when moving the app locally.
@@ -27,7 +27,7 @@ Use [connection review](docs/connection-review.md) with a connection-capable SDK
 
 The local RDP release uses Mesa 26.2.4 llvmpipe. When the pinned Mesa files are available in .local/mesa, the build also stages a software-rendered release at out/Release-software. To prepare this release on another checkout, pass -MesaDirectory with the folder containing the x64 DLLs from the pinned Mesa distribution. The build checks both hashes from config/mesa-rdp.json before staging. The SDK and its staged Pixie runtime retain their verified identities.
 
-Open out/Release-software/CatGirlGraphExplorer.exe on the current RDP machine. From Windows with a working OpenGL driver, use the executable from build/build/explorer. The staged RDP edition selects llvmpipe at startup.
+Open out/Release-software/CatgirlsCalibrator.exe on the current RDP machine. From Windows with a working OpenGL driver, use the executable from build/build/explorer. The staged RDP edition selects llvmpipe at startup.
 
 ## Controls
 

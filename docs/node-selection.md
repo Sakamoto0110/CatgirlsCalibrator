@@ -19,8 +19,7 @@ can extend slightly beyond a rendered prism or octahedron.
 The renderer exposes the current canonical roles through
 `Renderer::NodeContext()`. A vertex can have more than one contextual role.
 The marker pass refreshes its selection data when the selection or manual
-revision changes. The normal 0.1.0.2 build and the candidate 0.1.0.3 build
-use the same marker code.
+revision changes. Every SDK selection uses the same marker code.
 
 ## Reproduce the product views
 
@@ -32,27 +31,22 @@ results beside the frames. Choose a fresh output directory each time.
 
 ```powershell
 $build = 'build/cge-node-selection'
-$app = Join-Path $build 'explorer/CatGirlGraphExplorer.exe'
+$app = Join-Path $build 'explorer/CatgirlsCalibrator.exe'
 & $app --identity
 & $app --node-selection-smoke 'build/node-selection-replay' `
   --catalog (Join-Path $build 'explorer/data/scene25') `
   --views 'tests/fixtures/node-selection-views.json'
 ```
 
-## Build with the connection-review candidate
+## Build with connection review
 
-Configure a separate Release build with the exact 0.1.0.3 package and its
-app-local compatibility CLI. The weighted CLI for the default 0.1.0.2 build
-uses a different DLL. `--identity` reports the version, SDK ID, and hash of
-the loaded module.
+The default 0.2.0.0 build already includes connection review. `--identity`
+reports the version, SDK ID, and hash of the loaded module, for both the
+app and its staged CLI.
 
 ```powershell
-$sdk = (Resolve-Path '../../../CatgirlGraphEngine/build/cge-todo-0035/sdk-candidate').Path
-$cli = (Resolve-Path 'build/cge-todo-0035/compatibility-cli/bin/Release/catgirl-scene25.exe').Path
-cmake --preset workspace-package -B build/cge-node-selection-0035 `
-  '-DCATGIRL_EXPLORER_ENGINE_SDK_VERSION=0.1.0.3' `
-  "-DCATGIRL_GRAPH_ENGINE_SDK_ROOT=$sdk" "-DCATGIRL_SCENE_CLI=$cli"
-cmake --build build/cge-node-selection-0035 --config Release
-& ./build/cge-node-selection-0035/explorer/CatGirlGraphExplorer.exe --identity
-& ./build/cge-node-selection-0035/Release/catgirl-scene25.exe --identity
+cmake --preset workspace-package -B build/cge-node-selection
+cmake --build build/cge-node-selection --config Release
+& ./build/cge-node-selection/explorer/CatgirlsCalibrator.exe --identity
+& ./build/cge-node-selection/Release/catgirl-scene25.exe --identity
 ```

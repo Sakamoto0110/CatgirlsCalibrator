@@ -1,5 +1,5 @@
 #include "ConfigurationSearch.hpp"
-#include "GraphEngine.hpp"
+#include "Engine.hpp"
 
 #include <nlohmann/json.hpp>
 

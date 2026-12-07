@@ -1,13 +1,13 @@
 # Weighted selection pilot
 
 Use an Explorer checkout inside the workspace and the Windows x64 Release
-workspace preset. The default build uses CatgirlGraphEngine 0.1.0.2, ABI 1,
+workspace preset. The default build uses CatgirlEngine 0.2.0.0, ABI 1,
 and stages the matching weighted CLI. The executable validates the actual
 app-local DLL against the build's SDK manifest before opening a catalog.
-Use a fresh build directory for each SDK selection. For the earlier weighted
-candidate, set both `CATGIRL_EXPLORER_ENGINE_SDK_VERSION=0.1.0.1` and
-`CATGIRL_GRAPH_ENGINE_SDK_ROOT` to the candidate SDK directory. The installed
-0.1.0.1 SDK supports the ordinary Explorer and reports
+Use a fresh build directory for each SDK selection, with
+`CATGIRL_CALIBRATOR_ENGINE_SDK_VERSION` and `CATGIRL_ENGINE_SDK_ROOT`. SDKs up
+to 0.1.0.5 were published as CatgirlGraphEngine and need the Calibrator before
+the rename (commit `2c0c05a`); the installed 0.1.0.1 SDK reports
 `weightedSelection: false` in `--identity`.
 
 From the checkout root, using the Visual Studio CMake executable:
@@ -15,8 +15,8 @@ From the checkout root, using the Visual Studio CMake executable:
 ```powershell
 cmake --preset workspace-package -B build/cge-todo-003
 cmake --build build/cge-todo-003 --config Release
-$exe = ".\build\cge-todo-003\explorer\CatGirlGraphExplorer.exe"
-$pilot = "../../../Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json"
+$exe = ".\build\cge-todo-003\explorer\CatgirlsCalibrator.exe"
+$pilot = "../Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json"
 & $exe --identity
 & $exe --weighted-replay $pilot build/cge-todo-003/replay.json
 & $exe --weighted-pilot $pilot --window-position '-1800,200'

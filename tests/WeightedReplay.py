@@ -54,10 +54,10 @@ def check_case(result, expected):
 
 
 def verify_report(report, reference, args):
-    engine = report["graphEngine"]
+    engine = report["catgirlEngine"]
     manifest = read(args.sdk_manifest)
     dll = Path(engine["path"])
-    assert dll.resolve() == args.explorer.with_name("CatgirlGraphEngine.dll").resolve()
+    assert dll.resolve() == args.explorer.with_name("CatgirlEngine.dll").resolve()
     assert engine["sha256"] == digest(dll) == manifest["files"][manifest["runtime"]]
     assert engine["abiVersion"] == manifest["abiVersion"] == 1 and engine["weightedSelection"]
     assert engine["version"] == manifest["version"] and engine["sdkId"] == manifest["sdkId"]
@@ -128,7 +128,7 @@ def verify_cli(args, report, engine, folder):
     cli_identity = json.loads(run(args.cli, "--identity").stdout)
     assert cli_identity["abiVersion"] == 1 and cli_identity["version"] == engine["version"]
     dll = Path(cli_identity["modulePath"])
-    assert dll.resolve() == args.cli.with_name("CatgirlGraphEngine.dll").resolve()
+    assert dll.resolve() == args.cli.with_name("CatgirlEngine.dll").resolve()
     assert digest(dll) == engine["sha256"]
     cli_identity.update(sha256=digest(dll), executableSha256=digest(args.cli))
     comparisons = []

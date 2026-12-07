@@ -150,10 +150,10 @@ EngineJson Connections::Call(EngineJson request) const {
     if (!preferences_.is_null()) request["preferences"] = preferences_;
     auto response = catalog_.Scene(CGE_SCENE_CONNECTIONS, draft_, request.dump());
     if (response.at("schemaVersion") != "catgirl.scene-connections/1")
-        throw std::runtime_error("Unsupported connection result from CatgirlGraphEngine");
+        throw std::runtime_error("Unsupported connection result from CatgirlEngine");
     return response;
 #else
-    throw std::runtime_error("The selected CatgirlGraphEngine SDK has no connection authoring operation");
+    throw std::runtime_error("The selected CatgirlEngine SDK has no connection authoring operation");
 #endif
 }
 

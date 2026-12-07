@@ -1,5 +1,5 @@
 #include "ConfigurationSearch.hpp"
-#include "GraphEngine.hpp"
+#include "Engine.hpp"
 
 #include <algorithm>
 
@@ -121,7 +121,7 @@ struct ConfigurationSearch::State {
         const auto status = cge_v1_search_open(catalog.Get(), nullptr, EngineInput(request), &worker, output.Error());
         handle.reset(worker);
         output.Check(status);
-        if (!handle) throw std::runtime_error("CatgirlGraphEngine returned no configuration search");
+        if (!handle) throw std::runtime_error("CatgirlEngine returned no configuration search");
         Refresh();
     }
 
@@ -150,7 +150,7 @@ void ConfigurationSearch::Advance(std::chrono::milliseconds slice) {
     output.Check(cge_v1_search_advance(state_->handle.get(), static_cast<uint32_t>(duration.count()), &done, output.Error()));
     state_->Refresh();
     if ((done != 0) != (Report().stop != SearchStop::Running))
-        throw std::runtime_error("The CatgirlGraphEngine search completion flags disagree");
+        throw std::runtime_error("The CatgirlEngine search completion flags disagree");
 }
 
 void ConfigurationSearch::Cancel() {

@@ -12,7 +12,7 @@ $build = (Resolve-Path -LiteralPath $ExplorerBuild).Path
 if (!$ReferenceArchive) {
     # the nearest folder above the checkout that holds the shared SDKs, at any checkout depth
     $workspace = Split-Path $root -Parent
-    while ($workspace -and -not (Test-Path -LiteralPath (Join-Path $workspace 'SDKs/CatgirlGraphEngine'))) {
+    while ($workspace -and -not (Test-Path -LiteralPath (Join-Path $workspace 'SDKs/CatgirlEngine'))) {
         $workspace = Split-Path $workspace -Parent
     }
     if (!$workspace) { throw 'Run from an Explorer checkout inside the workspace or pass -ReferenceArchive.' }

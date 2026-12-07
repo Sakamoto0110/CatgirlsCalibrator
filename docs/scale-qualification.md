@@ -7,7 +7,7 @@ py -B tools/scale_catalog.py .local/scale/data/real
 py -B tools/scale_catalog.py .local/scale/data/50k --target 50000
 py -B tools/scale_catalog.py .local/scale/data/500k --target 500000
 .\tools\Build.ps1 -Validate -SoftwareOutputDirectory out/Scale-Release-software
-.\tools\Run-Scale.ps1 -Executable out/Scale-Release-software/CatGirlGraphExplorer.exe -Run qualification
+.\tools\Run-Scale.ps1 -Executable out/Scale-Release-software/CatgirlsCalibrator.exe -Run qualification
 ```
 
 ## Measurement

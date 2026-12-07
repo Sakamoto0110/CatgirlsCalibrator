@@ -6,7 +6,7 @@ Open **Rules**, choose a dimension scope, and add any fixed draft values. Open *
 
 ## Model and counting scope
 
-A query names canonical axis and optional slot IDs. The CatgirlGraphEngine DLL resolves those IDs and runs the search. The Explorer advances its search handle in short slices and shows the returned witnesses. Query scopes may restrict their canonical choice pools. A lock fixes a raw input. A containment predicate fixes the same raw input and requires the evaluated value to be effective. Empty selections in multi-choice domains are allowed. Each exclusion group contributes a choice of at most one option, and each ungrouped option is an independent inclusion decision.
+A query names canonical axis and optional slot IDs. The CatgirlEngine DLL resolves those IDs and runs the search. The Explorer advances its search handle in short slices and shows the returned witnesses. Query scopes may restrict their canonical choice pools. A lock fixes a raw input. A containment predicate fixes the same raw input and requires the evaluated value to be effective. Empty selections in multi-choice domains are allowed. Each exclusion group contributes a choice of at most one option, and each ungrouped option is an independent inclusion decision.
 
 Independent queries count the chosen scopes. A query involving wardrobe mode, a piece, or a scoped property closes over mode, theme and the pieces in the chosen mode. Covered pieces are part of the closure because they can themselves cover another slot. Other independent dimensions and unqueried properties are outside this subspace. Fields with custom entries are searched over their canonical finite choices. A prefab is an action that applies defaults, outside the solver's selectable scopes.
 

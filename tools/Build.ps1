@@ -101,7 +101,7 @@ try {
     if ($workspacePreset) {
         & $cmake --build --preset $workspacePreset.name --parallel 6
     } else {
-        & $cmake --build $build --config $baseline.configuration --target CatGirlGraphExplorer explorer-model-tests authored-overlay-tests constraint-tests configuration-search-tests --parallel 6
+        & $cmake --build $build --config $baseline.configuration --target CatgirlsCalibrator explorer-model-tests authored-overlay-tests constraint-tests configuration-search-tests --parallel 6
     }
     if ($LASTEXITCODE) { throw 'The standalone build failed.' }
     $runnable = Join-Path $build 'explorer'
@@ -137,7 +137,7 @@ try {
             & (Join-Path $build "$($baseline.configuration)/baseline-sdk-consumer.exe")
             if ($LASTEXITCODE) { throw 'Local SDK identity probe failed.' }
         }
-        $exe = Join-Path $runnable 'CatGirlGraphExplorer.exe'
+        $exe = Join-Path $runnable 'CatgirlsCalibrator.exe'
         $priorDriver = $env:GALLIUM_DRIVER
         $priorSoftware = $env:LIBGL_ALWAYS_SOFTWARE
         try {

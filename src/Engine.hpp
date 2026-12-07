@@ -2,7 +2,7 @@
 
 #include "Constraints.hpp"
 
-#include <CatgirlGraphEngine/CatgirlGraphEngine.h>
+#include <CatgirlEngine/CatgirlEngine.h>
 #include <nlohmann/json.hpp>
 
 #include <memory>
@@ -58,6 +58,6 @@ Value ReadEngineEnum(const EngineJson& row, std::initializer_list<std::pair<std:
     const auto& name = row.get_ref<const std::string&>();
     for (const auto& [key, value] : options)
         if (key == name) return value;
-    throw std::runtime_error("Unexpected CatgirlGraphEngine value: " + name);
+    throw std::runtime_error("Unexpected CatgirlEngine value: " + name);
 }
 }  // namespace explorer

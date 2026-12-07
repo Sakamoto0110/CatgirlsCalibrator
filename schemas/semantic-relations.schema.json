@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cat Girl Graph Explorer authored relation overlay",
+  "title": "Catgirls Calibrator authored relation overlay",
   "type": "object",
   "additionalProperties": false,
   "required": [
