@@ -54,7 +54,7 @@ def repository_state():
         tracked.append(row)
     relevant = (
         "tools/normalize.py", "data/", "evidence/dataset-validation.json",
-        "evidence/sources.json", "docs/data-contract.md", "src/Graph.cpp", "src/Graph.hpp",
+        "evidence/sources.json", "docs/data-contract.md", "src/Graph/Graph.cpp", "src/Graph/Graph.hpp",
     )
     return {
         "commit": git("rev-parse", "HEAD"),

@@ -92,10 +92,13 @@ add_executable(baseline-sdk-consumer tests/SdkIdentity.cpp)
 target_link_libraries(baseline-sdk-consumer PRIVATE Pixie::Runtime)
 pixie_stage_runtime(baseline-sdk-consumer)
 
-add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/ConnectedLayout.cpp src/ClusterLayout.cpp src/Navigation.cpp src/Semantic.cpp src/Revision.cpp
-    src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp src/Engine.cpp src/Constraints.cpp
-    src/ConfigurationSearch.cpp src/AnchorRouting.cpp src/WeightedPilot.cpp src/Connections.cpp)
-target_include_directories(explorer-model PUBLIC src third_party)
+add_library(explorer-model STATIC src/Graph/Graph.cpp src/Layout/Layout.cpp src/Layout/ConnectedLayout.cpp src/Layout/ClusterLayout.cpp src/App/Navigation.cpp src/Graph/Semantic.cpp src/Graph/Revision.cpp
+    src/Graph/RelationView.cpp src/Calibration/ManualLinks.cpp src/Calibration/ManualEditor.cpp src/Graph/Engine.cpp src/Graph/Constraints.cpp
+    src/Graph/ConfigurationSearch.cpp src/Layout/AnchorRouting.cpp src/Calibration/WeightedPilot.cpp
+    src/Calibration/Connections.cpp)
+target_include_directories(explorer-model PUBLIC
+    src src/App src/Graph src/Layout src/Calibration src/Rendering src/Diagnostics
+    third_party)
 target_link_libraries(explorer-model PUBLIC Pixie::Render CatgirlEngine::CatgirlEngine PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
 if(engine_sdk_version VERSION_GREATER_EQUAL "0.1.0.4")
@@ -103,8 +106,8 @@ if(engine_sdk_version VERSION_GREATER_EQUAL "0.1.0.4")
 endif()
 
 add_executable(CatgirlsCalibrator
-    src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp src/SceneGeometry.cpp src/ScaleBenchmark.cpp
-    src/VertexMarkers.cpp src/EdgePass.cpp src/SemanticRegions.cpp)
+    src/App/Main.cpp src/App/Interaction.cpp src/App/PlatformInput.cpp src/Rendering/Renderer.cpp src/Rendering/SceneGeometry.cpp src/Diagnostics/ScaleBenchmark.cpp
+    src/Rendering/VertexMarkers.cpp src/Rendering/EdgePass.cpp src/Rendering/SemanticRegions.cpp)
 target_link_libraries(CatgirlsCalibrator PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
 target_include_directories(CatgirlsCalibrator PRIVATE third_party)
 target_compile_options(CatgirlsCalibrator PRIVATE /utf-8)
@@ -152,7 +155,7 @@ add_dependencies(CatgirlsCalibrator explorer-data)
 include(CTest)
 if(BUILD_TESTING)
     # Run this probe explicitly on a machine with a native OpenGL window.
-    add_executable(edge-pass-tests EXCLUDE_FROM_ALL tests/EdgePassTests.cpp src/EdgePass.cpp src/VertexMarkers.cpp)
+    add_executable(edge-pass-tests EXCLUDE_FROM_ALL tests/EdgePassTests.cpp src/Rendering/EdgePass.cpp src/Rendering/VertexMarkers.cpp)
     target_link_libraries(edge-pass-tests PRIVATE explorer-model Pixie::Platform Pixie::Runtime)
     pixie_stage_runtime(edge-pass-tests)
     add_executable(explorer-model-tests tests/GraphTests.cpp)
