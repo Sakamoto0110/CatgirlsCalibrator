@@ -1,0 +1,78 @@
+[
+  {
+    "name": "overview"
+  },
+  {
+    "name": "prefabs-family",
+    "target": [-22.95107850367137, 2.9564152232255103, -8.675848780391],
+    "yaw": -1.0471975511965976,
+    "pitch": 0.86,
+    "distance": 6.5
+  },
+  {
+    "name": "prefabs-family-selected",
+    "target": [-22.95107850367137, 2.9564152232255103, -8.675848780391],
+    "yaw": -1.0471975511965976,
+    "pitch": 0.86,
+    "distance": 6.5,
+    "selected": "prefabs#/k:prefabs/id:mirror-selfie-full",
+    "measure": true
+  },
+  {
+    "name": "prefabs-dense",
+    "target": [-16.33742316041917, -0.9928158618288214, -0.2712766752410898],
+    "yaw": -2.0943951023931953,
+    "pitch": -0.52,
+    "distance": 10.5
+  },
+  {
+    "name": "prefabs-dense-selected",
+    "target": [-16.33742316041917, -0.9928158618288214, -0.2712766752410898],
+    "yaw": -2.0943951023931953,
+    "pitch": -0.52,
+    "distance": 10.5,
+    "selected": "prefabs#/k:prefabs",
+    "measure": true
+  },
+  {
+    "name": "prefabs-oblique-selected",
+    "target": [-16.33742316041917, -0.9928158618288214, -0.2712766752410898],
+    "yaw": -1.7043951023931951,
+    "pitch": -0.33,
+    "distance": 10.5,
+    "selected": "prefabs#/k:prefabs",
+    "allowInspectorSelection": true
+  },
+  {
+    "name": "catalog-families",
+    "target": [27.64212239247845, -2.651687620722856, -3.5396822486815678],
+    "yaw": -1.5707963267948966,
+    "pitch": 0.63,
+    "distance": 16.0
+  },
+  {
+    "name": "catalog-families-selected",
+    "target": [27.64212239247845, -2.651687620722856, -3.5396822486815678],
+    "yaw": -1.5707963267948966,
+    "pitch": 0.63,
+    "distance": 16.0,
+    "selected": "catalog#/k:vars/k:hairDyeColor/k:options",
+    "measure": true
+  },
+  {
+    "name": "outfits-modesty",
+    "targetVertex": "outfits#/k:modesty",
+    "yaw": 0.9,
+    "pitch": 0.36,
+    "distance": 9.5
+  },
+  {
+    "name": "outfits-modesty-selected",
+    "targetVertex": "outfits#/k:modesty",
+    "yaw": 0.9,
+    "pitch": 0.36,
+    "distance": 9.5,
+    "selected": "outfits#/k:modesty",
+    "measure": true
+  }
+]

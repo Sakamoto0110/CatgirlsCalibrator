@@ -1,4 +1,5 @@
 #include "Interaction.hpp"
+#include "Connections.hpp"
 
 #include <algorithm>
 #include <array>
@@ -75,6 +76,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
     using pixie::Key;
     using pixie::MouseButton;
     if (input.WasPressed(Key::F1)) renderer.ToggleVolumeOutlines();
+    if (input.WasPressed(Key::F2)) renderer.ToggleOverviewEdges();
     const auto width = size.width - PanelWidth(size.width);
     const auto previousViewport = navigation.Camera().Viewport();
     if (previousViewport.width != width || previousViewport.height != size.height)
@@ -83,13 +85,128 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
     const auto overViewport = [&](pxPoint point) {
         return point.x >= 0 && point.x < width && point.y >= 0 && point.y < size.height - GraphFooterHeight;
     };
-    const auto editing = [&] { return manual && manual->Field() != TextField::None; };
+    auto* connections = renderer.ConnectionInspector();
+    const auto reviewing = [&] {
+        return connections && browser.Tab() == SidebarTab::Calibrate && connections->Source() != NoItem;
+    };
+    const auto destinationSearch = [&] { return reviewing() && browser.DestinationSearch(); };
+    const auto editingConnections = [&] {
+        return reviewing() && connections->Field() != ConnectionField::None;
+    };
+    const auto editing = [&] {
+        return browser.KeywordEditing() || editingConnections() || (manual && manual->Field() != TextField::None);
+    };
+    const auto finishField = [&] {
+        if (browser.KeywordEditing()) browser.EditKeywords(graph, {}, false, false, true, false);
+        if (editingConnections()) connections->EditText({}, false, false, true, false);
+        if (manual) manual->Blur();
+    };
 
     const auto authoredInspection = [&] {
         const auto* link = manual ? manual->Inspected() : nullptr;
         return link ? link->id : std::string{};
     };
     const auto apply = [&](Action action) {
+        if (action.kind == ActionKind::SidebarTab) {
+            const auto tab = static_cast<SidebarTab>(action.index);
+            if (tab == browser.Tab()) return;
+            finishField();
+            browser.SwitchTab(tab);
+            if (tab == SidebarTab::Calibrate && connections && connections->Source() == NoItem)
+                connections->Apply({ActionKind::ConnectionsOpen}, browser.View().node);
+            return;
+        }
+        if (action.kind == ActionKind::SidebarTools) {
+            finishField();
+            browser.CloseKeywords();
+            browser.ShowTools(!browser.ToolsVisible());
+            return;
+        }
+        if (action.kind == ActionKind::SourceDetails) {
+            browser.ToggleSourceDetails();
+            return;
+        }
+        if (action.kind == ActionKind::KeywordScope) {
+            finishField();
+            browser.ToggleSearchScope();
+            return;
+        }
+        if (action.kind == ActionKind::KeywordSearch) {
+            if (browser.KeywordEditing() || (editingConnections() && connections->Field() == ConnectionField::Search))
+                return;
+            finishField();
+            if (destinationSearch()) {
+                browser.CloseKeywords();
+                connections->Apply({ActionKind::ConnectionsSearch}, connections->Source());
+            } else {
+                browser.BeginKeywords();
+            }
+            return;
+        }
+        if (action.kind == ActionKind::KeywordPage) {
+            browser.SetKeywordPage(action.index);
+            return;
+        }
+        if (action.kind == ActionKind::KeywordResult) {
+            browser.CloseKeywords();
+            action.kind = ActionKind::Select;
+        }
+        if (action.kind == ActionKind::Back) {
+            if (editing()) { finishField(); return; }
+            if (browser.KeywordsVisible()) { browser.CloseKeywords(); return; }
+            if (browser.ToolsVisible()) { browser.ShowTools(false); return; }
+            if (reviewing() && connections->Link()) {
+                if (connections->HasPendingReview()) connections->ExplainPendingReview();
+                else connections->Apply({ActionKind::ConnectionsCancel}, connections->Source());
+                return;
+            }
+            if (browser.Tab() == SidebarTab::Inspect && manual && (manual->Filters() || manual->Library() ||
+                manual->Diagnostics() || manual->Unclassified() || manual->RevisionView())) {
+                manual->LeaveDetails();
+                browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+                return;
+            }
+            if (browser.Tab() == SidebarTab::Inspect && browser.RulesVisible()) {
+                if (search && search->Visible()) search->Show(false);
+                else browser.ShowRules(false);
+                browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+                return;
+            }
+            if (browser.TabBack()) {
+                browser.Apply(map, graph, action);
+                return;
+            }
+        }
+        if (browser.KeywordsVisible()) browser.CloseKeywords();
+        if (action.kind >= ActionKind::ConnectionsOpen) {
+            if (!connections) return;
+            if (action.kind == ActionKind::ConnectionsImported || action.kind == ActionKind::ConnectionsEndpoint) {
+                finishField();
+                browser.ShowTools(false);
+                if (manual) manual->LeaveDetails();
+                if (action.kind == ActionKind::ConnectionsImported && connections->Source() != browser.View().node)
+                    browser.Apply(map, graph, {ActionKind::Select, connections->Source()}, &navigation);
+                const auto kind = action.kind == ActionKind::ConnectionsImported ? ActionKind::Relation : ActionKind::Select;
+                browser.Apply(map, graph, {kind, action.index}, &navigation);
+            } else {
+                if (action.kind == ActionKind::ConnectionsOpen) {
+                    finishField();
+                    browser.SwitchTab(SidebarTab::Calibrate);
+                }
+                connections->Apply(action, action.kind == ActionKind::ConnectionsOpen ? browser.View().node : connections->Source());
+                if (ConnectionWeightEditingAvailable && action.kind == ActionKind::ConnectionsView && !browser.DestinationSearch())
+                    browser.ToggleSearchScope();
+            }
+            if (action.kind != ActionKind::ConnectionsWeight && action.kind != ActionKind::ConnectionsSearch &&
+                action.kind != ActionKind::ConnectionsType && action.kind != ActionKind::ConnectionsDetails)
+                browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
+        if (action.kind == ActionKind::DismissRelation) {
+            if (manual && manual->Inspected()) manual->Apply(action, browser.View().node, graph, map);
+            browser.Apply(map, graph, action);
+            return;
+        }
         if (action.kind == ActionKind::ResetCluster) {
             renderer.ResetCluster(action.index);
             return;
@@ -98,7 +215,22 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
             renderer.ResetClusters();
             return;
         }
+        if (action.kind >= ActionKind::WeightedPanel) {
+            if (action.kind == ActionKind::WeightedPanel) {
+                browser.SwitchTab(SidebarTab::Calibrate);
+                browser.ShowScene(!browser.SceneVisible());
+                browser.ShowRules(false);
+            } else if (action.kind == ActionKind::WeightedVertex) {
+                browser.ShowScene(false);
+                if (manual) manual->LeaveDetails();
+                browser.Apply(map, graph, {ActionKind::Select, action.index}, &navigation);
+            } else renderer.ApplyWeightedAction(action);
+            if (action.kind != ActionKind::WeightedContribution)
+                browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
         if (action.kind == ActionKind::SceneProjection) {
+            browser.SwitchTab(SidebarTab::Inspect);
             browser.ShowScene(!browser.SceneVisible());
             browser.ShowRules(false);
             browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
@@ -123,6 +255,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
         if (action.kind >= ActionKind::RulePanel) {
             if (!constraints) return;
             if (action.kind == ActionKind::RulePanel) {
+                browser.SwitchTab(SidebarTab::Inspect);
                 if (manual) manual->LeaveDetails();
                 browser.ShowScene(false);
                 browser.ShowRules(!browser.RulesVisible());
@@ -157,7 +290,15 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
             return;
         }
         if (manual && action.kind >= ActionKind::ManualLibrary) {
+            browser.SwitchTab(SidebarTab::Inspect);
+            if (action.kind == ActionKind::ManualLibrary || action.kind == ActionKind::ManualDiagnostics ||
+                action.kind == ActionKind::ManualUnclassified || action.kind == ActionKind::ManualRevision)
+                browser.ShowTools(false);
             browser.ShowRules(false);
+            if (action.kind == ActionKind::ManualInspect && !manual->Inspected()) {
+                if (browser.View().relation != NoItem) browser.Apply(map, graph, {ActionKind::DismissRelation});
+                browser.BeginAuthoredInspection();
+            }
             const auto inspected = action.kind == ActionKind::ManualFrom || action.kind == ActionKind::ManualTo
                 ? authoredInspection() : std::string{};
             const auto target = manual->Apply(action, browser.View().node, graph, map);
@@ -210,29 +351,60 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
         const auto* focus = std::get_if<pixie::InputFocusEvent>(&event);
         return focus && !focus->focused;
     });
-    if (focusLost) renderer.EndClusterDrag(true);
+    if (focusLost) {
+        renderer.EndClusterDrag(true);
+        renderer.EndConnectionWeightDrag();
+    }
+    auto& sidebarPress = browser.SidebarBackPress();
+    if (focusLost) sidebarPress.reset();
     bool clusterGesture = renderer.DraggingCluster();
+    bool weightGesture = renderer.DraggingConnectionWeight();
     bool rightDrag = input.AtUpdateStart().IsDown(MouseButton::Right);
+    const auto inSidebar = [&](pxPoint point) { return point.x >= width && point.x < size.width; };
     double inspectorScroll = 0.0;
     for (const auto& event : input.Events()) {
         if (const auto* button = std::get_if<pixie::MouseButtonEvent>(&event)) {
-            if (button->button == MouseButton::Right) rightDrag = !button->Released();
+            if (button->button == MouseButton::Right) {
+                rightDrag = !button->Released();
+                const bool plain = !pixie::HasModifier(button->modifiers, pixie::InputModifiers::Alt) &&
+                    !pixie::HasModifier(button->modifiers, pixie::InputModifiers::Control) &&
+                    !pixie::HasModifier(button->modifiers, pixie::InputModifiers::Shift);
+                if (button->Pressed() && plain && inSidebar(button->position) && !focusLost &&
+                    !clusterGesture && !weightGesture && !editing() && !browser.ToolsVisible() &&
+                    !input.IsDown(MouseButton::Left) && !input.IsDown(MouseButton::Middle))
+                    sidebarPress = button->position;
+                if (button->Released()) {
+                    if (sidebarPress && plain && inSidebar(button->position) &&
+                        glm::length(button->position - *sidebarPress) <= 4.0) apply({ActionKind::Back});
+                    sidebarPress.reset();
+                }
+            } else {
+                sidebarPress.reset();
+            }
             if (button->button == MouseButton::Left && !focusLost) {
                 if (button->Pressed()) {
-                    if (!editing() && renderer.BeginClusterDrag(button->position)) clusterGesture = true;
+                    if (reviewing() && renderer.BeginConnectionWeightDrag(button->position)) weightGesture = true;
+                    else if (!editing() && renderer.BeginClusterDrag(button->position)) clusterGesture = true;
                     else click(button->position);
+                } else if (button->Released() && renderer.DraggingConnectionWeight()) {
+                    renderer.DragConnectionWeight(button->position);
+                    renderer.EndConnectionWeightDrag();
                 } else if (button->Released() && renderer.DraggingCluster()) {
                     renderer.DragCluster(button->position, pixie::HasModifier(button->modifiers, pixie::InputModifiers::Shift), navigation);
                     if (const auto source = renderer.EndClusterDrag()) apply({ActionKind::Select, *source});
                 }
             }
-        } else if (const auto* motion = std::get_if<pixie::MouseMoveEvent>(&event);
-                   motion && rightDrag && !focusLost && !clusterGesture && overViewport(motion->position)) {
-            if (pixie::HasModifier(motion->modifiers, pixie::InputModifiers::Alt))
-                navigation.Orbit(motion->delta.x, motion->delta.y);
-            else
-                navigation.Look(motion->delta.x, motion->delta.y);
+        } else if (const auto* motion = std::get_if<pixie::MouseMoveEvent>(&event)) {
+            if (sidebarPress && glm::length(motion->position - *sidebarPress) > 4.0) sidebarPress.reset();
+            if (renderer.DraggingConnectionWeight()) renderer.DragConnectionWeight(motion->position);
+            if (rightDrag && !focusLost && !clusterGesture && !weightGesture && overViewport(motion->position)) {
+                if (pixie::HasModifier(motion->modifiers, pixie::InputModifiers::Alt))
+                    navigation.Orbit(motion->delta.x, motion->delta.y);
+                else
+                    navigation.Look(motion->delta.x, motion->delta.y);
+            }
         } else if (const auto* wheel = std::get_if<pixie::MouseScrollEvent>(&event)) {
+            if (weightGesture) continue;
             if (overViewport(wheel->position)) {
                 if (renderer.DraggingCluster()) continue;
                 const auto handle = renderer.ClusterHandle(wheel->position);
@@ -256,7 +428,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
         if (input.IsDown(MouseButton::Left)) renderer.DragCluster(cursor, fly, navigation);
         else renderer.EndClusterDrag(true);
     }
-    if (!clusterGesture && overViewport(cursor)) {
+    if (!clusterGesture && !weightGesture && overViewport(cursor)) {
         const auto delta = input.CursorMoved();
         if (input.IsDown(MouseButton::Middle)) navigation.Pan(delta.x, delta.y);
     }
@@ -264,12 +436,30 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
         browser.ScrollBy(-static_cast<int>(std::round(inspectorScroll * 3)), renderer.ScrollLimit());
     if (input.WasPressed(Key::PageDown)) browser.ScrollBy(12, renderer.ScrollLimit());
     if (input.WasPressed(Key::PageUp)) browser.ScrollBy(-12, renderer.ScrollLimit());
+    const auto control = input.IsDown(Key::LeftControl) || input.IsDown(Key::RightControl);
+    const bool find = std::ranges::any_of(input.Events(), [](const auto& event) {
+        const auto* key = std::get_if<pixie::KeyEvent>(&event);
+        return key && key->Pressed() && key->key == Key::F &&
+            pixie::HasModifier(key->modifiers, pixie::InputModifiers::Control);
+    });
+    if (find) {
+        apply({ActionKind::KeywordSearch});
+        navigation.Update({width, size.height});
+        return;
+    }
     if (editing()) {
-        const auto control = input.IsDown(Key::LeftControl) || input.IsDown(Key::RightControl);
-        if (control && input.WasPressed(Key::A)) manual->ClearText();
-        if (input.WasPressed(Key::Backspace)) manual->Backspace();
-        if (!control) manual->Type(text);
-        if (input.WasPressed(Key::Enter) || input.WasPressed(Key::Escape)) manual->Blur();
+        if (browser.KeywordEditing()) {
+            browser.EditKeywords(graph, control ? std::u32string_view{} : text, input.WasPressed(Key::Backspace),
+                control && input.WasPressed(Key::A), input.WasPressed(Key::Enter), input.WasPressed(Key::Escape));
+        } else if (editingConnections()) {
+            connections->EditText(control ? std::u32string_view{} : text, input.WasPressed(Key::Backspace),
+                control && input.WasPressed(Key::A), input.WasPressed(Key::Enter), input.WasPressed(Key::Escape));
+        } else {
+            if (control && input.WasPressed(Key::A)) manual->ClearText();
+            if (input.WasPressed(Key::Backspace)) manual->Backspace();
+            if (!control) manual->Type(text);
+            if (input.WasPressed(Key::Enter) || input.WasPressed(Key::Escape)) manual->Blur();
+        }
         navigation.Update({width, size.height});
         return;
     }

@@ -12,7 +12,7 @@ py -B tools/scale_catalog.py .local/scale/data/500k --target 500000
 
 ## Measurement
 
-The normalizer records source reading, hierarchy and index construction, relations and dimensions, round-trip validation, and serialization. The model run opens no graphics context. It measures JSON parsing, graph indexing, classification and revision state, layout construction and validation, linear picking, hierarchy changes, and neighborhood traversal. Neighborhood timings include both the existing interactive emphasis budget and uncapped traversal.
+The normalizer records source reading, hierarchy and index construction, relations and dimensions, round-trip validation, and serialization. The model run opens no graphics context. It measures JSON parsing, graph indexing, classification and revision state, layout construction and validation, linear picking, hierarchy changes, and neighborhood traversal. The traversal benchmark compares a fixed 768-edge cap with uncapped traversal.
 
 The graphics run draws every marker and edge in the overview. After five warmup frames it measures 100 frames in the native window with VSync disabled. Wall time includes CPU work, driver submission, the completion wait, and buffer swap. Driver submission time can include synchronous drawing on llvmpipe. OpenGL elapsed time brackets the draw and can overlap the measured CPU interval. The two durations cannot be added. A second set of samples enables rasterizer discard with the same view and draw calls solely to estimate the raster-sensitive cost. The difference also captures related scheduling and driver behavior. It is not an isolated hardware raster timer.
 

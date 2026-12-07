@@ -12,7 +12,8 @@ pixie::MeshDraw3D DrawMesh(const pixie::MeshBuffer3D& mesh, pxVec3f color);
 
 class SceneGeometry {
 public:
-    SceneGeometry(const Graph& graph, const SemanticMap& map, std::span<const Placement> layout, ScaleRenderTrace* trace);
+    SceneGeometry(const Graph& graph, const SemanticMap& map, std::span<const Placement> layout,
+                  ScaleRenderTrace* trace, std::span<const pxVec3f> regionColors);
     ~SceneGeometry();
 
     void Update(const SceneHierarchy& hierarchy, const ManualEditor* manual, bool relationInputsChanged,
@@ -22,9 +23,10 @@ public:
     std::span<const EdgeBuffer* const> EdgeDraws() const;
     const EdgeBundles& Bundles() const;
     const AnchorRouting* Anchors() const;
+    void UpdateMarkerSelection(std::span<const std::uint32_t> roles);
     void DrawMarkers(const pixie::View& view, Vertex selected) const;
-    void BuildNeighborhood(std::span<const VisibleRelation> relations, const SceneHierarchy& hierarchy,
-                           EdgeBuffer& direct, EdgeBundles& routed) const;
+    std::vector<AnchorRef> BuildIncident(Vertex selected, std::span<const VisibleRelation> relations,
+                                         const SceneHierarchy& hierarchy, EdgeBuffer& direct, EdgeBundles& routed) const;
 
 private:
     struct Cache;

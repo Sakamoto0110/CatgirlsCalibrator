@@ -20,9 +20,11 @@ find_package(PixieEngine CONFIG REQUIRED
     PATHS "${PIXIE_SDK_ROOT}/lib/cmake/PixieEngine" NO_DEFAULT_PATH)
 
 get_filename_component(catgirls_workspace "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-set(engine_version "0.1.0.1")
-set(CATGIRL_GRAPH_ENGINE_SDK_ROOT "${catgirls_workspace}/SDKs/CatgirlGraphEngine/${engine_version}"
-    CACHE PATH "Installed CatgirlGraphEngine SDK")
+set(CATGIRL_EXPLORER_ENGINE_SDK_VERSION "0.1.0.2" CACHE STRING "Exact CatgirlGraphEngine SDK version")
+set(CATGIRL_GRAPH_ENGINE_SDK_ROOT "" CACHE PATH "Override the workspace CatgirlGraphEngine SDK directory")
+if(NOT CATGIRL_GRAPH_ENGINE_SDK_ROOT)
+    set(CATGIRL_GRAPH_ENGINE_SDK_ROOT "${catgirls_workspace}/SDKs/CatgirlGraphEngine/${CATGIRL_EXPLORER_ENGINE_SDK_VERSION}")
+endif()
 set(engine_manifest "${CATGIRL_GRAPH_ENGINE_SDK_ROOT}/manifest.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${engine_manifest}")
 file(READ "${engine_manifest}" engine_sdk)
@@ -34,9 +36,10 @@ string(JSON engine_platform GET "${engine_sdk}" platform)
 string(JSON engine_configuration GET "${engine_sdk}" configuration)
 string(JSON engine_sdk_id GET "${engine_sdk}" sdkId)
 if(NOT engine_contract STREQUAL "catgirl.graph-engine-sdk/1" OR
-   NOT engine_product STREQUAL "CatgirlGraphEngine" OR NOT engine_sdk_version STREQUAL engine_version OR
+   NOT engine_product STREQUAL "CatgirlGraphEngine" OR
+   NOT engine_sdk_version STREQUAL CATGIRL_EXPLORER_ENGINE_SDK_VERSION OR
    NOT engine_abi EQUAL 1 OR NOT engine_platform STREQUAL "win-x64" OR NOT engine_configuration STREQUAL "Release")
-    message(FATAL_ERROR "Select the installed CatgirlGraphEngine ${engine_version} Windows x64 Release SDK.")
+    message(FATAL_ERROR "Select the CatgirlGraphEngine ${CATGIRL_EXPLORER_ENGINE_SDK_VERSION} Windows x64 Release SDK.")
 endif()
 string(JSON engine_runtime GET "${engine_sdk}" runtime)
 string(JSON engine_import_library GET "${engine_sdk}" importLibrary)
@@ -55,7 +58,7 @@ foreach(engine_file IN ITEMS "${engine_runtime}" "${engine_import_library}"
     endif()
 endforeach()
 set(CatgirlGraphEngine_DIR "${CATGIRL_GRAPH_ENGINE_SDK_ROOT}/${engine_cmake_dir}")
-find_package(CatgirlGraphEngine ${engine_version} EXACT CONFIG REQUIRED
+find_package(CatgirlGraphEngine ${engine_sdk_version} EXACT CONFIG REQUIRED
     PATHS "${CatgirlGraphEngine_DIR}" NO_DEFAULT_PATH)
 
 function(stage_graph_engine target destination)
@@ -75,19 +78,22 @@ pixie_stage_runtime(baseline-sdk-consumer)
 
 add_library(explorer-model STATIC src/Graph.cpp src/Layout.cpp src/ConnectedLayout.cpp src/ClusterLayout.cpp src/Navigation.cpp src/Semantic.cpp src/Revision.cpp
     src/RelationView.cpp src/ManualLinks.cpp src/ManualEditor.cpp src/GraphEngine.cpp src/Constraints.cpp
-    src/ConfigurationSearch.cpp src/AnchorRouting.cpp)
+    src/ConfigurationSearch.cpp src/AnchorRouting.cpp src/WeightedPilot.cpp src/Connections.cpp)
 target_include_directories(explorer-model PUBLIC src third_party)
 target_link_libraries(explorer-model PUBLIC Pixie::Render CatgirlGraphEngine::CatgirlGraphEngine PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
+if(engine_sdk_version VERSION_GREATER_EQUAL "0.1.0.4")
+    target_compile_definitions(explorer-model PUBLIC EXPLORER_CONNECTION_WEIGHT_EDIT=1)
+endif()
 
 add_executable(CatGirlGraphExplorer
     src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp src/SceneGeometry.cpp src/ScaleBenchmark.cpp
-    src/VertexMarkers.cpp src/EdgePass.cpp)
+    src/VertexMarkers.cpp src/EdgePass.cpp src/SemanticRegions.cpp)
 target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
 target_include_directories(CatGirlGraphExplorer PRIVATE third_party)
 target_compile_options(CatGirlGraphExplorer PRIVATE /utf-8)
 target_compile_definitions(CatGirlGraphExplorer PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}"
-    EXPLORER_GRAPH_ENGINE_VERSION="${engine_version}" EXPLORER_GRAPH_ENGINE_SDK_ID="${engine_sdk_id}"
+    EXPLORER_GRAPH_ENGINE_VERSION="${engine_sdk_version}" EXPLORER_GRAPH_ENGINE_SDK_ID="${engine_sdk_id}"
     EXPLORER_GRAPH_ENGINE_SHA256="${engine_runtime_sha256}")
 set_target_properties(CatGirlGraphExplorer PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/explorer")
@@ -106,7 +112,7 @@ add_custom_command(OUTPUT "${explorer_scene_dir}/manifest.json"
         data/source/catalog.json data/source/outfits.json data/source/prefabs.json
         data/graph.json data/layout-continuity.json data/mapa_macros_grafo.json VERBATIM)
 add_custom_target(explorer-scene-data ALL DEPENDS "${explorer_scene_dir}/manifest.json")
-set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlCLI/build/consolidated/bin/catgirl-scene25.exe"
+set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlCLI/build/weighted/bin/catgirl-scene25.exe"
     CACHE FILEPATH "Built CatgirlCLI catgirl-scene25 executable")
 add_custom_target(catgirl-scene25 ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CATGIRL_SCENE_CLI}"
@@ -187,4 +193,12 @@ if(BUILD_TESTING)
     add_dependencies(scene25-tests explorer-scene-data explorer-tools-engine-runtime)
     add_test(NAME experimental-scene-model COMMAND scene25-tests "${explorer_scene_dir}" "${explorer_dataset}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene25")
+    set(weighted_pilot "${catgirls_workspace}/Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json")
+    file(STRINGS "${CATGIRL_GRAPH_ENGINE_SDK_ROOT}/include/CatgirlGraphEngine/CatgirlGraphEngine.h"
+        weighted_rank_operation REGEX "^#define CGE_SCENE_WEIGHTED_RANK ")
+    if(weighted_rank_operation AND EXISTS "${weighted_pilot}")
+        add_test(NAME weighted-pilot-replay COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/WeightedReplay.py" "$<TARGET_FILE:CatGirlGraphExplorer>"
+            "${weighted_pilot}" "${explorer_scene_dir}" "${engine_manifest}")
+    endif()
 endif()

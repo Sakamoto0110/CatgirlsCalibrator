@@ -59,17 +59,25 @@ private:
 };
 
 enum class ActionKind {
-    Overview, Back, Macro, Group, Select, Relation, Focus, Raw, ToggleBranch, FollowFrom, FollowTo, FollowScene,
+    Overview, Back, Macro, Group, Select, Relation, DismissRelation, Focus, Raw, ToggleBranch, FollowFrom, FollowTo, FollowScene,
+    SidebarTab, SidebarTools, SourceDetails, KeywordSearch, KeywordScope, KeywordPage, KeywordResult,
     ManualLibrary, ManualBoth, ManualImported, ManualAuthored, ManualInspect, ManualFrom, ManualTo,
     ManualNew, ManualEdit, ManualUseFrom, ManualUseTo, ManualDirected, ManualUndirected, ManualTitle,
     ManualNote, ManualSave, ManualCancel, ManualDelete, ManualConfirmDelete, ManualCancelDelete, ManualRetry, ManualDiscard,
     ManualKind, ManualIntensity, ManualFilters, ManualDiagnostics, ManualUnclassified, ManualTypeFilter,
-    ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualDepth, ManualRevision,
+    ManualDirectionFilter, ManualIntensityFilter, ManualDomainFilter, ManualClassFilter, ManualRevision,
     ManualOriginFilter,
     RulePanel, RuleScopes, RuleScope, RuleToggle, RuleSource,
     SearchPanel, SearchScope, SearchEffective, SearchSeed, SearchRun, SearchCancel, SearchWitness, SceneProjection,
     ResetCluster, ResetClusters,
+    WeightedPanel, WeightedCase, WeightedRanking, WeightedInput, WeightedCandidate, WeightedContribution, WeightedVertex,
+    ConnectionsOpen, ConnectionsView, ConnectionsAxis, ConnectionsDirection, ConnectionsScope, ConnectionsActor,
+    ConnectionsSearch, ConnectionsType, ConnectionsWeight, ConnectionsPage, ConnectionsCandidate,
+    ConnectionsPreview, ConnectionsCancel, ConnectionsSave, ConnectionsRemove, ConnectionsConfirmRemove,
+    ConnectionsReload, ConnectionsImported, ConnectionsEndpoint,
+    ConnectionsEditWeight, ConnectionsDetails, ConnectionsCategories,
 };
+enum class SidebarTab { Explore, Inspect, Calibrate };
 struct Action {
     ActionKind kind;
     std::size_t index = NoItem;
@@ -122,15 +130,38 @@ public:
     const SceneHierarchy& Hierarchy() const { return hierarchy_; }
     std::string Apply(const SemanticMap& map, const Graph& graph, Action action,
                       Navigation* navigation = nullptr, std::string_view authoredRelation = {});
+    void BeginAuthoredInspection();
     void ScrollBy(int delta, int maximum);
     int Scroll() const { return scroll_; }
     bool CanGoBack() const { return !history_.empty(); }
+    bool TabBack() const { return !history_.empty() && history_.back().tabOnly; }
+    SidebarTab Tab() const { return tab_; }
+    void SwitchTab(SidebarTab tab, bool remember = true);
+    std::size_t SidebarRevision() const { return sidebarRevision_; }
+    bool ToolsVisible() const { return toolsVisible_; }
+    void ShowTools(bool visible);
+    bool SourceDetailsVisible() const { return sourceDetailsVisible_; }
+    void ToggleSourceDetails();
+    bool DestinationSearch() const { return destinationSearch_; }
+    void ToggleSearchScope();
+    void BeginKeywords();
+    void EditKeywords(const Graph& graph, std::u32string_view text, bool erase, bool clear, bool finish, bool cancel);
+    void CloseKeywords();
+    void SetKeywordPage(std::size_t offset);
+    bool KeywordsVisible() const { return keywordsVisible_; }
+    bool KeywordEditing() const { return keywordEditing_; }
+    bool KeywordPending() const { return keywordEditing_ && keywordText_ != previousKeywordText_; }
+    std::string KeywordText() const;
+    std::span<const Vertex> KeywordMatches() const { return keywordMatches_; }
+    std::size_t KeywordOffset() const { return keywordOffset_; }
+    static constexpr std::size_t KeywordPageSize = 20;
     bool RulesVisible() const { return rulesVisible_; }
     bool SceneVisible() const { return sceneVisible_; }
     void ShowScene(bool visible) { sceneVisible_ = visible; }
     std::size_t RuleScope() const { return ruleScope_; }
     void ShowRules(bool visible) { rulesVisible_ = visible; }
     void SetRuleScope(std::size_t scope) { ruleScope_ = scope; }
+    std::optional<pxPoint>& SidebarBackPress() { return sidebarBackPress_; }
 
 private:
     struct HistoryEntry {
@@ -138,12 +169,23 @@ private:
         std::optional<CameraPose> camera;
         std::vector<SceneHierarchy::OpenedBranch> opened;
         std::string authoredRelation;
-        int scroll;
+        int scroll, authoredReturnScroll;
+        SidebarTab tab;
+        bool tabOnly = false;
     };
     BrowseView view_;
     SceneHierarchy hierarchy_;
     std::vector<HistoryEntry> history_;
     int scroll_ = 0;
+    int authoredReturnScroll_ = 0;
+    SidebarTab tab_ = SidebarTab::Explore;
+    bool toolsVisible_ = false, sourceDetailsVisible_ = false, destinationSearch_ = true;
+    bool keywordsVisible_ = false, keywordEditing_ = false, wasKeywordsVisible_ = false;
+    int keywordReturnScroll_ = 0;
+    std::u32string keywordText_, previousKeywordText_;
+    std::vector<Vertex> keywordMatches_;
+    std::size_t sidebarRevision_ = 0, keywordOffset_ = 0;
+    std::optional<pxPoint> sidebarBackPress_;
     bool rulesVisible_ = false, sceneVisible_ = false;
     std::size_t ruleScope_ = NoItem;
 };

@@ -4,8 +4,12 @@
 
 #include <algorithm>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include <unordered_set>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <Windows.h>
 
 namespace explorer {
 namespace {
@@ -42,6 +46,33 @@ Vertex DomainOf(const Graph& graph, const Dimension& axis) {
     if (axis.domain) return *axis.domain;
     if (axis.choices.empty()) return axis.axis;
     return graph.At(axis.choices.front()).parent.value_or(axis.axis);
+}
+
+std::wstring Wide(std::string_view value) {
+    if (value.empty()) return {};
+    const auto length = static_cast<int>(value.size());
+    std::wstring result(MultiByteToWideChar(CP_UTF8, 0, value.data(), length, nullptr, 0), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, value.data(), length, result.data(), static_cast<int>(result.size()));
+    return result;
+}
+
+std::wstring Wide(std::u32string_view value) {
+    std::wstring result;
+    for (auto point : value) {
+        if (point <= 0xffff) result.push_back(static_cast<wchar_t>(point));
+        else {
+            point -= 0x10000;
+            result.push_back(static_cast<wchar_t>(0xd800 + (point >> 10)));
+            result.push_back(static_cast<wchar_t>(0xdc00 + (point & 0x3ff)));
+        }
+    }
+    return result;
+}
+
+int FindKeyword(std::wstring_view text, std::wstring_view word) {
+    if (text.empty()) return -1;
+    return FindNLSStringEx(LOCALE_NAME_INVARIANT, FIND_FROMSTART | NORM_IGNORECASE | NORM_IGNORENONSPACE,
+        text.data(), static_cast<int>(text.size()), word.data(), static_cast<int>(word.size()), nullptr, nullptr, nullptr, 0);
 }
 }
 
@@ -299,13 +330,30 @@ void SceneHierarchy::Restore(const Graph& graph, std::span<const OpenedBranch> o
 
 std::string SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, Action action,
                                    Navigation* navigation, std::string_view authoredRelation) {
+    if (action.kind == ActionKind::DismissRelation) {
+        if (view_.relation == NoItem) {
+            scroll_ = authoredReturnScroll_;
+        } else {
+            view_.relation = NoItem;
+            if (!history_.empty() && !history_.back().tabOnly && history_.back().view == view_) {
+                scroll_ = history_.back().scroll;
+                history_.pop_back();
+            } else {
+                scroll_ = 0;
+            }
+        }
+        return {};
+    }
     if (action.kind == ActionKind::Back) {
         if (history_.empty()) return {};
         auto entry = std::move(history_.back());
         history_.pop_back();
         view_ = entry.view;
         scroll_ = entry.scroll;
-        hierarchy_.Restore(graph, entry.opened, view_.node);
+        authoredReturnScroll_ = entry.authoredReturnScroll;
+        tab_ = entry.tab;
+        if (!entry.tabOnly) hierarchy_.Restore(graph, entry.opened, view_.node);
+        ++sidebarRevision_;
         if (navigation && entry.camera) navigation->Restore(*entry.camera);
         return std::move(entry.authoredRelation);
     }
@@ -315,26 +363,31 @@ std::string SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, A
     }
 
     auto next = view_;
+    auto tab = tab_;
     switch (action.kind) {
-    case ActionKind::Overview: next = {}; break;
+    case ActionKind::Overview: next = {}; tab = SidebarTab::Explore; break;
     case ActionKind::Macro:
         (void)map.Macros().at(action.index);
         next = {};
         next.macro = action.index;
+        tab = SidebarTab::Explore;
         break;
     case ActionKind::Group:
         (void)map.Macros().at(next.macro).groups.at(action.index);
         next.group = action.index;
         next.node = next.axis = next.relation = NoItem;
+        tab = SidebarTab::Explore;
         break;
     case ActionKind::Raw:
         next = {};
         next.node = graph.root;
+        tab = SidebarTab::Explore;
         break;
     case ActionKind::Select:
         (void)graph.At(action.index);
         next.node = action.index;
         next.relation = NoItem;
+        tab = SidebarTab::Inspect;
         if (const auto* anchor = map.Anchor(next.node)) {
             next.axis = anchor->vertex;
             next.macro = anchor->macro;
@@ -344,20 +397,133 @@ std::string SemanticBrowser::Apply(const SemanticMap& map, const Graph& graph, A
     case ActionKind::Relation:
         (void)graph.edges.at(action.index);
         next.relation = action.index;
+        tab = SidebarTab::Inspect;
         break;
     default:
         return {};
     }
-    if (next == view_ && authoredRelation.empty()) return {};
+    if (next == view_ && tab == tab_ && authoredRelation.empty()) return {};
     auto opened = next.node == NoItem ? std::vector<SceneHierarchy::OpenedBranch>{} : hierarchy_.Reveal(graph, next.node);
     history_.push_back({view_, navigation ? std::optional(navigation->Pose()) : std::nullopt,
-                        std::move(opened), std::string(authoredRelation), scroll_});
+                        std::move(opened), std::string(authoredRelation), scroll_, authoredReturnScroll_, tab_});
     view_ = next;
+    SwitchTab(tab, false);
     scroll_ = 0;
     return {};
 }
 
+void SemanticBrowser::SwitchTab(SidebarTab tab, bool remember) {
+    if (tab == tab_) return;
+    CloseKeywords();
+    if (remember) history_.push_back({view_, {}, {}, {}, scroll_, authoredReturnScroll_, tab_, true});
+    tab_ = tab;
+    scroll_ = 0;
+    toolsVisible_ = false;
+    ++sidebarRevision_;
+}
+
+void SemanticBrowser::ShowTools(bool visible) {
+    if (toolsVisible_ == visible) return;
+    toolsVisible_ = visible;
+    scroll_ = 0;
+    ++sidebarRevision_;
+}
+
+void SemanticBrowser::ToggleSourceDetails() {
+    sourceDetailsVisible_ = !sourceDetailsVisible_;
+    if (!sourceDetailsVisible_) scroll_ = 0;
+    ++sidebarRevision_;
+}
+
+void SemanticBrowser::ToggleSearchScope() {
+    CloseKeywords();
+    destinationSearch_ = !destinationSearch_;
+    ++sidebarRevision_;
+}
+
+void SemanticBrowser::BeginKeywords() {
+    if (keywordEditing_) return;
+    wasKeywordsVisible_ = keywordsVisible_;
+    if (!keywordsVisible_) keywordReturnScroll_ = scroll_;
+    keywordsVisible_ = keywordEditing_ = true;
+    previousKeywordText_ = keywordText_;
+    toolsVisible_ = false;
+    scroll_ = 0;
+    ++sidebarRevision_;
+}
+
+void SemanticBrowser::CloseKeywords() {
+    if (!keywordsVisible_) return;
+    if (keywordEditing_) keywordText_ = std::move(previousKeywordText_);
+    keywordsVisible_ = keywordEditing_ = false;
+    scroll_ = keywordReturnScroll_;
+    ++sidebarRevision_;
+}
+
+std::string SemanticBrowser::KeywordText() const {
+    const auto value = Wide(keywordText_);
+    if (value.empty()) return {};
+    const auto length = static_cast<int>(value.size());
+    std::string result(WideCharToMultiByte(CP_UTF8, 0, value.data(), length, nullptr, 0, nullptr, nullptr), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, value.data(), length, result.data(), static_cast<int>(result.size()), nullptr, nullptr);
+    return result;
+}
+
+void SemanticBrowser::EditKeywords(const Graph& graph, std::u32string_view text, bool erase, bool clear, bool finish,
+                                   bool cancel) {
+    if (cancel) {
+        keywordText_ = std::move(previousKeywordText_);
+        keywordEditing_ = false;
+        if (!wasKeywordsVisible_) CloseKeywords();
+    } else {
+        if (clear) keywordText_.clear();
+        if (erase && !keywordText_.empty()) keywordText_.pop_back();
+        for (const auto point : text)
+            if (keywordText_.size() < 160 && point >= 32 && point != 127 && point <= 0x10ffff &&
+                (point < 0xd800 || point > 0xdfff)) keywordText_.push_back(point);
+        if (finish) {
+            keywordEditing_ = false;
+            keywordOffset_ = 0;
+            keywordMatches_.clear();
+            std::vector<std::wstring> words;
+            for (std::wistringstream stream{Wide(keywordText_)}; stream;) {
+                std::wstring word;
+                if (stream >> word) words.push_back(std::move(word));
+            }
+            std::vector<std::pair<int, Vertex>> ranked;
+            if (!words.empty()) for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
+                const auto& node = graph.At(vertex);
+                const auto label = Wide(node.label);
+                const auto id = Wide(node.id);
+                const auto key = label + L" " + id + L" " + Wide(node.sourceId);
+                if (!std::ranges::all_of(words, [&](const auto& word) { return FindKeyword(key, word) >= 0; })) continue;
+                int rank = 2;
+                if (words.size() == 1 && (label.size() == words.front().size() || id.size() == words.front().size()) &&
+                    ((label.size() == words.front().size() && FindKeyword(label, words.front()) == 0) ||
+                     (id.size() == words.front().size() && FindKeyword(id, words.front()) == 0))) rank = 0;
+                else if (FindKeyword(label, words.front()) == 0) rank = 1;
+                ranked.emplace_back(rank, vertex);
+            }
+            std::ranges::sort(ranked);
+            for (const auto& [rank, vertex] : ranked) keywordMatches_.push_back(vertex);
+        }
+    }
+    if (!text.empty() || erase || clear || finish || cancel) ++sidebarRevision_;
+}
+
+void SemanticBrowser::SetKeywordPage(std::size_t offset) {
+    if (offset >= keywordMatches_.size()) return;
+    keywordOffset_ = offset;
+    scroll_ = 0;
+    ++sidebarRevision_;
+}
+
 void SemanticBrowser::ScrollBy(int delta, int maximum) {
     scroll_ = std::clamp(scroll_ + delta, 0, maximum);
+}
+
+void SemanticBrowser::BeginAuthoredInspection() {
+    authoredReturnScroll_ = scroll_;
+    scroll_ = 0;
 }
 }  // namespace explorer

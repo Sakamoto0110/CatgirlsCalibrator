@@ -2,6 +2,8 @@
 #include "GraphEngine.hpp"
 #include "PlatformInput.hpp"
 #include "ScaleBenchmark.hpp"
+#include "WeightedPilot.hpp"
+#include "Connections.hpp"
 
 #include <pixie/render/gl/Gl.hpp>
 #include <pixie/render/gl/GlLoader.hpp>
@@ -154,7 +156,21 @@ Json GraphEngineIdentity() {
         throw std::runtime_error("The loaded CatgirlGraphEngine checksum differs from the SDK manifest");
     const auto utf8 = path.u8string();
     return {{"path", std::string(utf8.begin(), utf8.end())}, {"version", version}, {"abiVersion", abi},
-            {"sha256", hash}, {"sdkId", EXPLORER_GRAPH_ENGINE_SDK_ID}};
+            {"sha256", hash}, {"sdkId", EXPLORER_GRAPH_ENGINE_SDK_ID},
+            {"weightedSelection", WeightedSelectionAvailable}, {"calibratedConnections", ConnectionsAvailable},
+            {"connectionWeightEditing", ConnectionWeightEditingAvailable}};
+}
+
+Json WeightedInputIdentity(const std::filesystem::path& data, const std::filesystem::path& pilot) {
+    const auto manifestPath = data / "manifest.json";
+    const auto manifest = Json::parse(ReadEngineInput(manifestPath));
+    const auto graphHash = FileSha256(data / "graph.json");
+    const auto rulesHash = FileSha256(data / "scene25.json");
+    if (manifest.at("graphSha256") != graphHash || manifest.at("files").at("scene25.json") != rulesHash)
+        throw std::runtime_error("Weighted pilot catalog checksum mismatch");
+    return {{"catalogRef", manifest.at("catalogRef")}, {"graphSha256", graphHash},
+            {"sceneSha256", rulesHash}, {"manifestSha256", FileSha256(manifestPath)},
+            {"pilotSha256", FileSha256(pilot)}};
 }
 
 HWND NativeWindow(const pixie::Window& window) {
@@ -397,6 +413,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
     save("05_03_shared_colors", "Return to the axis and follow its shared colors domain");
     click({ActionKind::Overview});
     expose(hood);
+    click({ActionKind::SourceDetails});
     select(hoodOption);
     select(hoodText);
     const auto outfitEdge = relation(hoodText, species);
@@ -946,11 +963,12 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
         const auto stationaryPosition = renderer.Place(destination).position;
         click({ActionKind::ManualFilters});
         click({ActionKind::ManualOriginFilter, static_cast<std::size_t>(LinkFilter::Derived)});
-        click({ActionKind::ManualDepth, 1});
-        const auto one = Explore(graph, map, overlay, added->second, editor.Query(), 768);
-        click({ActionKind::ManualDepth, 1});
-        const auto two = Explore(graph, map, overlay, added->second, editor.Query(), 768);
-        if (one.edges.empty() || two.edges.size() <= one.edges.size() || editor.Query().depth != 2 ||
+        auto traversal = editor.Query();
+        traversal.depth = 1;
+        const auto one = Explore(graph, map, overlay, added->second, traversal, 768);
+        traversal.depth = 2;
+        const auto two = Explore(graph, map, overlay, added->second, traversal, 768);
+        if (one.edges.empty() || two.edges.size() <= one.edges.size() || renderer.IncidentRelationCount() != one.edges.size() ||
             !std::ranges::all_of(two.edges, [](const VisibleRelation& edge) { return edge.origin == RelationOrigin::Derived; }) ||
             camera.Pose() != stationaryCamera || renderer.Place(destination).position != stationaryPosition) {
             throw std::runtime_error("Derived neighborhoods did not expand while preserving spatial context");
@@ -1021,6 +1039,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
             click({ActionKind::RuleScope, partial.Find({axis}).value()});
             click({ActionKind::RuleToggle, option});
         };
+        click({ActionKind::SidebarTools});
         click({ActionKind::RulePanel});
         rulesSelect(modeAxis, ready);
         rulesSelect(full, idolPiece);
@@ -1066,6 +1085,7 @@ void ValidateNavigation(const Graph& graph, const SemanticMap& map, const Engine
         click({ActionKind::RuleSource, declaration});
         if (browser.View().node != declaration || camera.Pose() != initialDraftPose)
             throw std::runtime_error("Expansion profile declaration did not open at a stable camera pose");
+        if (!browser.ToolsVisible()) click({ActionKind::SidebarTools});
         click({ActionKind::RulePanel});
         rulesSelect(lighting, golden);
         const auto expansionRevision = partial.Revision();
@@ -1267,6 +1287,7 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
         const auto pair = overlay.Resolve(overlay.Links().front().fields);
         require(pair.from == beige && pair.to == species, "Saved endpoints did not reopen");
 
+        click({ActionKind::SidebarTools});
         click({ActionKind::ManualLibrary});
         click({ActionKind::ManualInspect, 0});
         capture("03_reopened", "Reopen the app in a new process and inspect the saved link");
@@ -1307,6 +1328,7 @@ void ValidateAuthorship(std::string_view stage, const std::filesystem::path& dir
         report["explicitFocusAndReset"] = "passed";
     } else if (stage == "reopen-empty") {
         require(overlay.Links().empty() && !overlay.Pending(), "Removed link reappeared after reopen");
+        click({ActionKind::SidebarTools});
         click({ActionKind::ManualLibrary});
         capture("04_removed_after_reopen", "Reopen again in a distinct process and observe no authored links");
     } else {
@@ -1413,16 +1435,14 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
         ApplyInput(graph, map, renderer, navigation, browser, input, size, 0.0, &editor);
         frame();
     };
-    selectControl({ActionKind::ManualFilters});
-    selectControl({ActionKind::ManualDepth, 1});
-    selectControl({ActionKind::ManualDepth, 1});
-    capture("03-two-hop-neighborhood");
-    const auto neighborhood = Explore(graph, map, overlay, selected, editor.Query(), 768);
-    if (editor.Query().depth != 2 || (!graph.At(selected).relations.empty() && neighborhood.edges.empty()) ||
+    capture("03-incident-relations");
+    const auto incident = IncidentRelations(graph, map, &overlay, selected, editor.Query());
+    if (renderer.IncidentRelationCount() != incident.size() ||
         glm::distance(initialCamera, navigation.Camera().Position()) > 1e-10 || renderer.Place(selected).position != selectedPosition) {
-        throw std::runtime_error("Neighborhood navigation affected positions or failed to activate");
+        throw std::runtime_error("Incident relation rendering affected positions or omitted a relation");
     }
-    const auto neighborhoodMemory = Memory();
+    const auto incidentMemory = Memory();
+    selectControl({ActionKind::SidebarTools});
     selectControl({ActionKind::ManualDiagnostics});
     capture("04-relation-diagnostics");
     if (conflicts) {
@@ -1435,6 +1455,7 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
 
     browser.Apply(map, graph, {ActionKind::Overview});
     editor.LeaveDetails();
+    selectControl({ActionKind::SidebarTools});
     selectControl({ActionKind::ManualRevision});
     capture("06-revision-changes");
 
@@ -1447,12 +1468,11 @@ void MeasureCatalog(const Graph& graph, const SemanticMap& map, const std::files
     metrics["revision"] = {{"previousDigest", revision.previousDigest}, {"added", revision.added.size()},
         {"removed", revision.removed.size()}, {"modified", revision.modified.size()}, {"reinserted", revision.reinserted.size()}};
     metrics["memory"]["selected"] = selectionMemory;
-    metrics["memory"]["neighborhood"] = neighborhoodMemory;
+    metrics["memory"]["incident"] = incidentMemory;
     metrics["frameTimeMs"] = Percentiles(std::move(frames));
     metrics["selectionToFrameMs"] = Percentiles(std::move(selection));
     metrics["selectedVertex"] = {{"id", graph.At(selected).id}, {"incidentImported", graph.At(selected).relations.size()}};
-    metrics["neighborhood"] = {{"hops", 2}, {"drawnEdges", neighborhood.edges.size()},
-        {"truncated", neighborhood.truncated}, {"stableCameraAndPositions", true}};
+    metrics["incident"] = {{"relations", incident.size()}, {"stableCameraAndPositions", true}};
     metrics["graphics"] = GraphicsIdentity();
     metrics["framebuffer"] = {size.width, size.height};
     metrics["dpi"] = GetDpiForWindow(hwnd);
@@ -1685,13 +1705,71 @@ void ValidateClusters(const Graph& graph, const SemanticMap& map, const EngineCa
     key(pixie::Key::Home);
     check(camera.Pose() == initialPose && glGetError() == GL_NO_ERROR, "Cluster smoke did not restore the opening pose");
     CaptureFrame(output / "05-reset.ppm", size);
+
+    // The same two marker centers must separate on screen at a fixed camera.
+    const auto spacing = [&](Vertex a, Vertex b) {
+        const auto first = camera.Camera().WorldToScreen(renderer.Place(a).position);
+        const auto second = camera.Camera().WorldToScreen(renderer.Place(b).position);
+        check(first && second, "Cannot project the spacing witness");
+        return glm::length(second->pixel - first->pixel);
+    };
+    const auto& outfitChildren = graph.At(outfits).children;
+    check(!outfitChildren.empty(), "The spacing fixture needs an Outfits child marker");
+    const auto witness = *std::ranges::max_element(outfitChildren, {}, [&](Vertex child) { return spacing(outfits, child); });
+    const auto originalSpacing = spacing(outfits, witness);
+    scroll(outfits, 1.0);
+    const auto expandedSpacing = spacing(outfits, witness);
+    check(expandedSpacing > originalSpacing && camera.Pose() == initialPose,
+          "The spacing gesture did not separate marker centers at the same camera");
+    CaptureFrame(output / "06-spacing-expanded.ppm", size);
+    scroll(outfits, 100.0);
+    const auto stopped = renderer.Place(outfits).cluster;
+    const auto stoppedSpacing = spacing(outfits, witness);
+    const auto gapTo = [&](Vertex obstacle) {
+        const auto& place = renderer.Place(obstacle);
+        const auto sphere = obstacle == graph.root ? ClusterSphere{place.position, place.radius} : place.cluster;
+        return glm::length(stopped.center - sphere.center) - stopped.radius - sphere.radius;
+    };
+    auto obstacle = graph.root;
+    for (const auto source : graph.At(graph.root).children)
+        if (source != outfits && gapTo(source) < gapTo(obstacle)) obstacle = source;
+    const auto gap = gapTo(obstacle);
+    check(obstacle != graph.root && stoppedSpacing > expandedSpacing && std::abs(gap - 0.01) < 1e-6,
+          "Expansion did not stop at the existing obstacle clearance");
+    const auto stoppedFile = FileSha256(clusterPath);
+    CaptureFrame(output / "07-spacing-at-contact.ppm", size);
+    scroll(outfits, 100.0);
+    check(renderer.Place(outfits).cluster.center == stopped.center && renderer.Place(outfits).cluster.radius == stopped.radius &&
+          spacing(outfits, witness) == stoppedSpacing && camera.Pose() == initialPose &&
+          camera.VerticalFov() == Navigation::DefaultVerticalFov && FileSha256(clusterPath) == stoppedFile,
+          "Further expansion changed the camera, geometry or saved placement");
+    for (Vertex vertex = 0; vertex < graph.nodes.size(); ++vertex) {
+        const auto& place = renderer.Place(vertex);
+        check(place.radius == automatic[vertex].radius, "Spacing changed a marker radius");
+        if (graph.At(vertex).source != graph.At(outfits).source)
+            check(place.position == automatic[vertex].position, "Expansion pushed a neighboring marker");
+    }
+    for (const auto source : graph.At(graph.root).children)
+        if (source != outfits)
+            check(center(source) == automatic[source].cluster.center &&
+                  renderer.Place(source).cluster.radius == automatic[source].cluster.radius,
+                  "Expansion changed a neighboring envelope");
+    CaptureFrame(output / "08-spacing-blocked.ppm", size);
+    renderer.ResetCluster(outfits);
+    draw();
+    check(glGetError() == GL_NO_ERROR, "OpenGL spacing validation failed");
+
     WriteJson(output / "clusters.json", {{"datasetSha256", datasetHash}, {"graphics", GraphicsIdentity()},
         {"framebuffer", {size.width, size.height}}, {"edited", saved.at("clusters")},
         {"markers", markers}, {"envelopes", envelopes}, {"markerPairs", radii.size() * (radii.size() - 1) / 2},
         {"minimumClearance", minDouble}, {"gpuMinimumClearance", minGpu}, {"planeDrag", vector(plane)},
         {"depthDrag", vector(depth)}, {"sweptEnvelopeClearance", contactGap},
         {"picked", graph.At(*picked).id}, {"distantNamesRecovered", true},
-        {"individualReset", true}, {"resetAll", true}, {"cameraStable", true}});
+        {"individualReset", true}, {"resetAll", true}, {"cameraStable", true},
+        {"fixedCameraSpacing", {{"markers", {graph.At(outfits).id, graph.At(witness).id}},
+            {"originalPx", originalSpacing}, {"expandedPx", expandedSpacing}, {"stoppedPx", stoppedSpacing},
+            {"obstacle", graph.At(obstacle).id}, {"clearance", gap}, {"neighborsUnchanged", true},
+            {"furtherExpansionBlocked", true}}}});
 }
 
 void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& window,
@@ -1799,7 +1877,7 @@ void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& 
         const auto exit = pxVec3(route.exit), entry = pxVec3(route.entry);
         bundleRecords[std::string(name)]["poleRaster"] = {{"exit", probePoint(exit)}, {"entry", probePoint(entry)},
             {"bridge", probePoint((exit + entry) * 0.5)}, {"verticalFov", camera.VerticalFov()},
-            {"layer", layer == EdgeLayer::Neighborhood ? "neighborhood" : "base"}};
+            {"layer", layer == EdgeLayer::Incident ? "incident" : "base"}};
         CaptureFrame(output / (std::string(name) + "-pole-proof.ppm"), size);
     };
     const auto owner = [&](Vertex vertex) {
@@ -1861,8 +1939,9 @@ void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& 
     apply({ActionKind::Select, witness->from});
     apply({ActionKind::Relation, witnessIndex});
     draw();
-    check(renderer.InspectedAnchors() == route && camera.Pose() == openingPose && renderer.HighlightStrokeCount() == 1,
-          "Inspection lost its direct stroke, its anchor pair or camera");
+    check(renderer.HasHighlightedPath() && renderer.InspectedAnchors() == route && camera.Pose() == openingPose &&
+          renderer.HighlightStrokeCount() == (witness->directed ? 2u : 0u),
+          "Inspection lost the anchored path, directed arrows or camera");
     snapshot("02-inspected");
 
     const auto beforeOrbit = anchors.UsageRevision();
@@ -1896,8 +1975,8 @@ void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& 
                     LinkDirection::Directed, RelationKind::Association, std::nullopt});
     edit({ActionKind::ManualInspect, 0});
     draw();
-    check(anchors.Usage().routes == 1 && renderer.InspectedAnchors() == route && renderer.HighlightStrokeCount() == 3,
-          "The isolated authored relation lost its two poles or its direct arrow");
+    check(anchors.Usage().routes == 1 && renderer.HasHighlightedPath() && renderer.InspectedAnchors() == route &&
+          renderer.HighlightStrokeCount() == 2, "The isolated authored relation lost its anchored path or target arrow");
     snapshot("05-authored");
     edit({ActionKind::ManualImported});
     draw();
@@ -1997,27 +2076,25 @@ void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& 
     draw();
 
     apply({ActionKind::Select, witness->to});
-    edit({ActionKind::ManualDepth, 1});
-    edit({ActionKind::ManualDepth, 1});
     draw();
-    const auto neighborhoodCorridors = renderer.BundleCorridors(EdgeLayer::Neighborhood);
-    const auto neighborhoodWitness = std::ranges::max_element(neighborhoodCorridors, {}, &BundleCorridor::count);
-    check(neighborhoodWitness != neighborhoodCorridors.end() && neighborhoodWitness->count > 1,
-          "The two-hop neighborhood did not build a shared cross-source corridor");
-    const auto neighborhoodIndex = static_cast<std::size_t>(neighborhoodWitness - neighborhoodCorridors.begin());
-    snapshot("15-neighborhood");
-    polePixels("15-neighborhood", neighborhoodIndex, EdgeLayer::Neighborhood);
-    bundleRecords["15-neighborhood"]["neighborhoodRelations"] = neighborhoodWitness->count;
+    const auto incidentCorridors = renderer.BundleCorridors(EdgeLayer::Incident);
+    const auto incidentWitness = std::ranges::max_element(incidentCorridors, {}, &BundleCorridor::count);
+    check(incidentWitness != incidentCorridors.end() && renderer.IncidentRelationCount() == graph.At(witness->to).relations.size(),
+          "Node selection omitted an incident cross-source relation");
+    const auto incidentIndex = static_cast<std::size_t>(incidentWitness - incidentCorridors.begin());
+    snapshot("15-incident");
+    polePixels("15-incident", incidentIndex, EdgeLayer::Incident);
+    bundleRecords["15-incident"]["relations"] = renderer.IncidentRelationCount();
     apply({ActionKind::Relation, witnessIndex});
     draw();
-    check(renderer.HighlightStrokeCount() == 1 && !renderer.BundleCorridors(EdgeLayer::Neighborhood).empty(),
-          "Inspection did not retain one direct stroke above the routed neighborhood");
-    snapshot("16-neighborhood-inspected");
-    edit({ActionKind::ManualDepth, 0});
-    edit({ActionKind::ManualDepth, 0});
+    check(renderer.HasHighlightedPath() && renderer.InspectedAnchors() == route &&
+          renderer.IncidentRelationCount() == graph.At(witness->to).relations.size(),
+          "Inspection did not retain the chosen route or its cached incident set");
+    snapshot("16-incident-inspected");
     apply({ActionKind::Overview});
     draw();
-    check(renderer.BundleCorridors(EdgeLayer::Neighborhood).empty(), "The hidden neighborhood kept its routed buffer");
+    check(renderer.BundleCorridors(EdgeLayer::Incident).empty() && !renderer.IncidentStrokeCount(),
+          "Clearing selection retained an incident draw buffer");
 
     const auto outfits = graph.ids.at("outfits#");
     const auto shellRadius = renderer.Place(outfits).cluster.radius;
@@ -2086,6 +2163,1358 @@ void ValidateAnchors(const Graph& graph, const SemanticMap& map, pixie::Window& 
     WriteJson(output / "anchors.json", identity);
 }
 
+void ValidateRelationInspection(const Graph& graph, const SemanticMap& map, pixie::Window& window,
+                                Renderer& renderer, const std::filesystem::path& output, Json report) {
+    if (!std::filesystem::create_directories(output))
+        throw std::runtime_error("Choose a fresh relation inspection output directory");
+    const auto check = [](bool ok, const char* message) {
+        if (!ok) throw std::runtime_error(message);
+    };
+    const auto size = window.GetFramebufferSize();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    auto camera = renderer.MakeNavigation();
+    camera.Update(viewport);
+    const auto overview = camera.Pose();
+    const auto fixture = output / "isolated-links.json";
+    const auto digest = report.at("datasetSha256").get<std::string>();
+    auto links = LinkOverlay::Open(fixture, digest, graph);
+    ManualEditor editor(links, graph);
+    SemanticBrowser browser;
+    const auto draw = [&] {
+        check(!IsWindowVisible(NativeWindow(window)), "The relation smoke window became visible");
+        renderer.Draw(camera, browser, size, &editor);
+    };
+    const auto capture = [&](std::string_view name) {
+        draw();
+        CaptureFrame(output / (std::string(name) + ".ppm"), size);
+    };
+    const auto control = [&](Action action) {
+        draw();
+        if (const auto point = renderer.ControlPoint(action)) return point;
+        browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        draw();
+        for (;;) {
+            if (const auto point = renderer.ControlPoint(action)) return point;
+            const auto before = browser.Scroll();
+            browser.ScrollBy(6, renderer.ScrollLimit());
+            if (browser.Scroll() == before) return std::optional<pxPoint>{};
+            draw();
+        }
+    };
+    const auto click = [&](Action action) {
+        const auto point = control(action);
+        check(point && renderer.Target(*point) == action, "A relation inspection control is missing");
+        pixie::Input input;
+        input.SyncCursor(*point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 0.0, &editor);
+        draw();
+    };
+    const auto select = [&](Vertex vertex) { browser.Apply(map, graph, {ActionKind::Select, vertex}, &camera); };
+    const auto mixed = graph.ids.at("catalog#/k:vars/k:background/k:options/id:hallway");
+    const auto pilot = graph.ids.at("prefabs#/k:prefabs/id:mirror-selfie-full");
+    const auto importedRows = [&](Vertex vertex) {
+        Json rows = Json::array();
+        for (const auto index : graph.At(vertex).relations) {
+            check(control({ActionKind::Relation, index}).has_value(), "A catalog relation row is missing");
+            const auto& edge = graph.edges[index];
+            rows.push_back({{"index", index}, {"from", graph.At(edge.from).id}, {"to", graph.At(edge.to).id},
+                {"type", edge.type}, {"qualifier", edge.qualifier}, {"directed", edge.directed},
+                {"origin", OriginName(Imported(edge).origin)}});
+        }
+        browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        return rows;
+    };
+    capture("overview-before");
+    select(pilot);
+    report["pilot"] = {{"id", graph.At(pilot).id}, {"rows", importedRows(pilot)}};
+    const auto& incident = graph.At(pilot).relations;
+    const auto background = graph.ids.at("catalog#/k:vars/k:background/k:options/id:exp2-dressing-mirror");
+    const auto found = std::ranges::find_if(incident, [&](auto index) { return graph.edges[index].to == background; });
+    check(found != incident.end(), "The pilot background relation is missing");
+    const auto witness = *found;
+    capture("pilot-list");
+    click({ActionKind::Relation, witness});
+    const auto route = renderer.InspectedAnchors();
+    check(route && renderer.HasHighlightedPath() && renderer.HighlightStrokeCount() == 2 &&
+          renderer.FollowTarget(browser) == background && camera.Pose() == overview, "The outgoing pilot path is incomplete");
+    capture("pilot-outgoing-far");
+    const auto* anchors = renderer.Anchors();
+    const auto exit = anchors->Point(route->exit).position, entry = anchors->Point(route->entry).position;
+    const auto gap = glm::length(entry - exit);
+    const auto from = renderer.Place(pilot).position, to = renderer.Place(background).position;
+    const auto center = (exit + entry) * 0.5;
+    const auto heading = glm::normalize(entry - exit);
+    const auto rootOffset = renderer.Place(graph.root).position - center;
+    const auto lateral = rootOffset - glm::dot(rootOffset, heading) * heading;
+    // Frame the bridge from the side opposite the root marker so the
+    // mid-corridor arrow is visible between the two pole markers.
+    const auto eye = glm::length(lateral) > 1e-6 ? -glm::normalize(lateral) : pxVec3(0.0, 0.0, 1.0);
+    camera.Restore({(from + to) * 0.5, std::atan2(eye.x, eye.z), std::asin(eye.y),
+                    std::max(gap * 2.1, glm::length(to - from) * 1.45), false});
+    camera.Update(viewport);
+    const auto close = camera.Pose();
+    click({ActionKind::DismissRelation});
+    check(browser.View().node == pilot && camera.Pose() == close && !renderer.HasHighlightedPath(),
+          "Clearing the pilot row changed the node or the current camera");
+    capture("pilot-near-unselected");
+    click({ActionKind::Relation, witness});
+    check(renderer.InspectedAnchors() == route, "Zoom changed the selected pole pair");
+    capture("pilot-outgoing-near");
+    click({ActionKind::DismissRelation});
+    capture("pilot-near-restored");
+
+    camera.Restore(overview);
+    camera.Update(viewport);
+    select(mixed);
+    report["mixed"] = {{"id", graph.At(mixed).id}, {"rows", importedRows(mixed)}};
+    capture("mixed-list");
+    const auto& mixedRows = graph.At(mixed).relations;
+    const auto undirected = std::ranges::find_if(mixedRows, [&](auto index) { return !graph.edges[index].directed; });
+    check(undirected != mixedRows.end(), "The mixed node lacks an undirected relation");
+    click({ActionKind::Relation, *undirected});
+    check(renderer.HasHighlightedPath() && renderer.HighlightStrokeCount() <= 1,
+          "An undirected relation drew a directional arrow");
+    capture("mixed-undirected");
+    click({ActionKind::DismissRelation});
+
+    const auto source = graph.ids.at("catalog#");
+    select(source);
+    click({ActionKind::ToggleBranch, source});
+    click({ActionKind::Relation, witness});
+    check(browser.Hierarchy().Representative(background) == source &&
+          renderer.InspectedAnchors() == renderer.Anchors()->Resolve(pilot, source) &&
+          renderer.FollowTarget(browser) == pilot, "A folded route lost its exact endpoints or used the wrong representative");
+    capture("pilot-folded-endpoint");
+    click({ActionKind::FollowTo, witness});
+    check(browser.View().node == background && browser.Hierarchy().Visible(background) && camera.Pose() == overview,
+          "Following the folded endpoint failed to reveal its canonical vertex");
+    click({ActionKind::Back});
+    check(browser.View().relation == witness && browser.Hierarchy().Collapsed(source), "Back did not restore the fold and row");
+    click({ActionKind::DismissRelation});
+    click({ActionKind::ToggleBranch, source});
+    click({ActionKind::Overview});
+    capture("overview-restored");
+
+    const auto hood = graph.ids.at("outfits#/k:props/k:hood");
+    const auto authored = [&](Vertex from, Vertex to, std::string title, LinkDirection direction) {
+        return links.Create({graph.At(from).id, graph.At(to).id, std::move(title), "Isolated relation fixture",
+                             direction, RelationKind::Association, std::nullopt});
+    };
+    const std::array ids{authored(hood, mixed, "Hood to hallway", LinkDirection::Directed),
+                         authored(mixed, hood, "Hallway to hood", LinkDirection::Directed),
+                         authored(mixed, hood, "Hallway and hood", LinkDirection::Undirected)};
+    check(links.Save(), "Could not save the isolated authored relations");
+    links = LinkOverlay::Open(fixture, digest, graph);
+    select(mixed);
+    click({ActionKind::ManualAuthored});
+    capture("authored-list");
+    std::optional<AnchorRoute> incomingRoute;
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        click({ActionKind::ManualInspect, i});
+        check(editor.Inspected() && editor.Inspected()->id == ids[i] && renderer.FollowTarget(browser) == hood,
+              "An authored row selected the wrong stable ID or endpoint");
+        const auto anchors = renderer.InspectedAnchors();
+        check(anchors && renderer.HasHighlightedPath() && renderer.HighlightStrokeCount() == (i == 2 ? 0u : 2u),
+              "An authored path has incorrect arrows or anchors");
+        if (i == 0) incomingRoute = anchors;
+        else check(incomingRoute->exit == anchors->entry && incomingRoute->entry == anchors->exit,
+                   "The reverse record did not reverse the anchor route");
+        capture(i == 0 ? "authored-incoming" : i == 1 ? "authored-outgoing" : "authored-undirected");
+        click({ActionKind::DismissRelation});
+        check(!editor.Inspected() && !renderer.HasHighlightedPath() && browser.View().node == mixed && camera.Pose() == overview,
+              "Clearing an authored row failed to return to the same node");
+    }
+    click({ActionKind::ManualFilters});
+    click({ActionKind::ManualDirectionFilter, static_cast<std::size_t>(DirectionFilter::Undirected)});
+    click({ActionKind::ManualFilters});
+    check(!control({ActionKind::ManualInspect, 0}) && !control({ActionKind::ManualInspect, 1}) &&
+          control({ActionKind::ManualInspect, 2}), "The undirected filter included reciprocal directed records");
+    click({ActionKind::ManualFilters});
+    click({ActionKind::ManualDirectionFilter, static_cast<std::size_t>(DirectionFilter::Any)});
+    click({ActionKind::ManualFilters});
+    click({ActionKind::ManualImported});
+    check(!control({ActionKind::ManualInspect, 2}), "The imported-only filter exposed an authored row");
+    click({ActionKind::ManualBoth});
+    click({ActionKind::Overview});
+    check(glGetError() == GL_NO_ERROR, "OpenGL relation smoke failed");
+    report["authoredIds"] = ids;
+    report["status"] = "passed";
+    report["windowVisible"] = false;
+    report["graphics"] = GraphicsIdentity();
+    report["framebuffer"] = {size.width, size.height};
+    WriteJson(output / "inspection.json", report);
+}
+
+void ValidateWeightedPilot(const Graph& graph, const SemanticMap& map, pixie::Window& window,
+                           Renderer& renderer, const WeightedInspection& pilot,
+                           const std::filesystem::path& output, Json report) {
+    if (!std::filesystem::create_directories(output))
+        throw std::invalid_argument("Choose a fresh weighted smoke directory");
+    const auto check = [](bool ok, const char* message) {
+        if (!ok) throw std::runtime_error(message);
+    };
+    const auto size = window.GetFramebufferSize();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    auto camera = renderer.MakeNavigation();
+    camera.Update(viewport);
+    const auto originalPose = camera.Pose();
+    auto links = LinkOverlay::Open(output / "isolated-links.json", report.at("inputs").at("graphSha256"), graph);
+    ManualEditor editor(links, graph);
+    SemanticBrowser browser;
+    const auto draw = [&] {
+        check(!IsWindowVisible(NativeWindow(window)), "The weighted smoke window became visible");
+        renderer.Draw(camera, browser, size, &editor);
+    };
+    const auto capture = [&](std::string_view name) {
+        draw();
+        CaptureFrame(output / (std::string(name) + ".ppm"), size);
+    };
+    const auto click = [&](Action action) {
+        draw();
+        auto point = renderer.ControlPoint(action);
+        if (!point) browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        while (!point) {
+            draw();
+            point = renderer.ControlPoint(action);
+            if (point) break;
+            const auto before = browser.Scroll();
+            browser.ScrollBy(4, renderer.ScrollLimit());
+            check(browser.Scroll() != before, "A weighted inspector control is missing");
+        }
+        pixie::Input input;
+        input.SyncCursor(*point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        check(renderer.Target(*point) == action, "A weighted inspector control is covered");
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 0, &editor);
+        draw();
+    };
+    const auto choose = [&](std::string_view name) {
+        const auto cases = pilot.Cases();
+        const auto found = std::ranges::find(cases, name, &WeightedCase::id);
+        check(found != cases.end(), "Missing weighted fixture case");
+        click({ActionKind::WeightedCase, static_cast<std::size_t>(found - cases.begin())});
+    };
+    const auto candidate = [&](std::string_view id) {
+        const auto& rows = pilot.Result().at("candidates");
+        const auto found = std::ranges::find_if(rows, [&](const Json& row) {
+            return row.at("id").get_ref<const std::string&>() == id;
+        });
+        check(found != rows.end(), "Missing weighted fixture candidate");
+        click({ActionKind::WeightedCandidate, static_cast<std::size_t>(found - rows.begin())});
+    };
+    click({ActionKind::SidebarTools});
+    click({ActionKind::WeightedPanel});
+    capture("01-ranking");
+    click({ActionKind::WeightedInput});
+    check(pilot.Evaluation() && !pilot.Evaluation()->at("fields").empty(), "Missing effective input selections");
+    capture("02-effective-input");
+    click({ActionKind::WeightedRanking});
+    candidate("portrait");
+    click({ActionKind::WeightedContribution, 0});
+    check(pilot.Contribution() && renderer.HasHighlightedPath(), "The portrait contribution lost its catalog relation");
+    const auto edgeIndex = WeightedGraphEdge(graph, *pilot.Contribution());
+    check(edgeIndex.has_value(), "The portrait contribution resolved to no imported edge");
+    const auto& edge = graph.edges[*edgeIndex];
+    check(edge.type == "prefab-default" && edge.directed, "The weighted highlight changed the relation type or direction");
+    const auto from = renderer.Place(edge.from).position, to = renderer.Place(edge.to).position;
+    const auto route = renderer.InspectedAnchors();
+    check(route.has_value() && camera.Pose() == originalPose, "A contribution lost its anchors or moved the camera");
+    const auto exit = renderer.Anchors()->Point(route->exit).position;
+    const auto entry = renderer.Anchors()->Point(route->entry).position;
+    const auto heading = glm::normalize(entry - exit);
+    const auto offset = renderer.Place(graph.root).position - (exit + entry) * 0.5;
+    const auto lateral = offset - glm::dot(offset, heading) * heading;
+    const auto eye = glm::length(lateral) > 1e-6 ? -glm::normalize(lateral) : pxVec3(0, 0, 1);
+    capture("03-portrait-contribution-far");
+    camera.Restore({(from + to) * 0.5, std::atan2(eye.x, eye.z), std::asin(eye.y),
+                    std::max(glm::length(entry - exit) * 2.1, glm::length(to - from) * 1.45), false});
+    camera.Update(viewport);
+    capture("04-portrait-contribution-near");
+    const auto closePose = camera.Pose();
+    const auto catalogRoot = graph.ids.at("catalog#");
+    browser.Apply(map, graph, {ActionKind::ToggleBranch, catalogRoot});
+    capture("05-portrait-folded");
+    check(browser.Hierarchy().Representative(edge.to) == catalogRoot &&
+          renderer.InspectedAnchors() == renderer.Anchors()->Resolve(edge.from, catalogRoot),
+          "Folding the catalog discarded the weighted path or its anchors");
+    click({ActionKind::WeightedVertex, edge.to});
+    check(browser.View().node == edge.to && browser.Hierarchy().Visible(edge.to) && camera.Pose() == closePose,
+          "Following the folded canonical endpoint changed the camera or failed to reveal it");
+    click({ActionKind::Relation, *edgeIndex});
+    capture("06-ordinary-relation");
+    check(renderer.HasHighlightedPath() && !browser.SceneVisible(), "The directional inspector did not open");
+    click({ActionKind::DismissRelation});
+    click({ActionKind::SidebarTools});
+    click({ActionKind::WeightedPanel});
+    click({ActionKind::WeightedRanking});
+    candidate("landscape");
+    click({ActionKind::WeightedContribution, 0});
+    check(pilot.Contribution() && !WeightedGraphEdge(graph, *pilot.Contribution()) &&
+          !renderer.HasHighlightedPath(), "A review without a catalog relation produced a graph edge");
+    capture("07-landscape-contribution");
+    click({ActionKind::WeightedRanking});
+    choose("camera-conflicts");
+    candidate("portrait.read.exp2-seated-editorial");
+    check(pilot.Candidate()->at("status") == "blocked" && !pilot.Evaluation(), "A blocked candidate was projected");
+    capture("08-camera-conflict");
+    click({ActionKind::WeightedRanking});
+    choose("locked-portrait");
+    candidate("landscape");
+    check(pilot.Candidate()->at("reasons").front().at("code") == "locked-choice", "Missing lock explanation");
+    capture("09-locked-format");
+    click({ActionKind::WeightedRanking});
+    choose("occupied-hands");
+    candidate("reading");
+    capture("10-occupied-hands");
+    pixie::Input input;
+    input.SetKey(static_cast<int>(pixie::Key::F1), true);
+    ApplyInput(graph, map, renderer, camera, browser, input, size, 0, &editor);
+    check(!renderer.VolumeOutlinesVisible() && camera.Pose() == closePose, "F1 or the pilot altered camera controls");
+    capture("11-volumes-off");
+    const auto base = RelationEdgeStyle(Imported(edge), EdgeLayer::Highlight);
+    const auto boosted = WeightedEdgeStyle(base, 1.0);
+    const auto negative = WeightedEdgeStyle(base, -1.0);
+    check(boosted.colorWidth == negative.colorWidth && boosted.treatment == negative.treatment &&
+          boosted.colorWidth.w > base.colorWidth.w && boosted.colorWidth.w <= 3.0f &&
+          boosted.treatment.z == base.treatment.z && boosted.treatment.y <= 0.24f,
+          "The weighted style changed relation encoding or exceeded its bounds");
+    check(glGetError() == GL_NO_ERROR, "OpenGL weighted smoke failed");
+    report["status"] = "passed";
+    report["windowVisible"] = false;
+    report["graphics"] = GraphicsIdentity();
+    report["catalogEdgeCount"] = graph.edges.size();
+    report["existingWeightedEdge"] = {{"from", graph.At(edge.from).id}, {"to", graph.At(edge.to).id},
+        {"type", edge.type}, {"directed", edge.directed}};
+    report["style"] = {{"originalWidthPx", base.colorWidth.w}, {"maximumWeightedWidthPx", boosted.colorWidth.w},
+        {"maximumWeightedHaloOpacity", boosted.treatment.y}};
+    report["verified"] = {"ranking", "effective input", "canonical directions", "distance", "folded endpoints",
+                          "missing graph relation", "camera conflict", "locks", "occupied hands", "F1", "camera pose"};
+    WriteJson(output / "inspection.json", report);
+}
+
+void ValidateConnections(const Graph& graph, const SemanticMap& map, pixie::Window& window, Renderer& renderer,
+                         Connections& connections, const EngineCatalog& catalog,
+                         const std::filesystem::path& draftPath, const std::filesystem::path& rulesPath,
+                         const std::filesystem::path& preferences, const std::filesystem::path& output, Json report) {
+    const auto check = [](bool condition, std::string_view message) {
+        if (!condition) throw std::runtime_error(std::string(message));
+    };
+    const auto size = window.GetFramebufferSize();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    auto camera = renderer.MakeNavigation();
+    camera.Update(viewport);
+    const auto original = camera.Pose();
+    const auto initialGraphSize = graph.edges.size();
+    const auto graphPath = rulesPath.parent_path() / "graph.json";
+    const auto catalogDigest = FileSha256(graphPath);
+    const auto rulesDigest = FileSha256(rulesPath);
+    const auto manifestPath = rulesPath.parent_path() / "manifest.json";
+    const auto manifestDigest = FileSha256(manifestPath);
+    const auto manualPath = output / "isolated-manual.json";
+    auto manualOverlay = LinkOverlay::Open(manualPath, catalogDigest, graph);
+    manualOverlay.Create({"outfits#/k:props/k:hood", "catalog#/k:vars/k:background/k:options/id:hallway",
+        "Isolated display link", {}, LinkDirection::Directed, RelationKind::Association, std::nullopt});
+    check(manualOverlay.Save(), "Could not prepare the isolated manual display link");
+    const auto manualDigest = FileSha256(manualPath);
+    ManualEditor editor(manualOverlay, graph);
+    SemanticBrowser browser;
+    const auto source = graph.ids.at("prefabs#/k:prefabs/id:mirror-selfie-full");
+    const auto target = graph.ids.at("catalog#/k:vars/k:format/k:options/id:landscape");
+    const auto& fromId = graph.At(source).id;
+    const auto& toId = graph.At(target).id;
+    auto concurrent = Connections(catalog, graph, draftPath, rulesPath, preferences);
+    const auto draw = [&] {
+        check(!IsWindowVisible(NativeWindow(window)), "Connection smoke window became visible");
+        renderer.Draw(camera, browser, size, &editor);
+    };
+    const auto capture = [&](std::string_view name) {
+        draw();
+        CaptureFrame(output / (std::string(name) + ".ppm"), size);
+    };
+    const auto dispatch = [&](Action action) {
+        draw();
+        auto point = renderer.ControlPoint(action);
+        if (!point) browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        while (!point) {
+            draw();
+            point = renderer.ControlPoint(action);
+            if (point) break;
+            const auto old = browser.Scroll();
+            browser.ScrollBy(5, renderer.ScrollLimit());
+            check(old != browser.Scroll(), "Missing connection inspector action " + std::to_string(static_cast<int>(action.kind)));
+        }
+        pixie::Input input;
+        input.SyncCursor(*point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        check(renderer.Target(*point) == action, "Obscured connection control");
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 0, &editor);
+        draw();
+    };
+    const auto click = [&](Action action) {
+        if ((action.kind == ActionKind::ConnectionsType || action.kind == ActionKind::ConnectionsDirection ||
+             action.kind == ActionKind::ConnectionsScope || action.kind == ActionKind::ConnectionsReload) &&
+            !browser.ToolsVisible()) dispatch({ActionKind::SidebarTools});
+        dispatch(action);
+    };
+    const auto text = [&](ActionKind field, std::u32string_view characters) {
+        click({field == ActionKind::ConnectionsSearch ? ActionKind::KeywordSearch : field});
+        pixie::Input clear;
+        clear.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+        clear.SetKey(static_cast<int>(pixie::Key::A), true);
+        ApplyInput(graph, map, renderer, camera, browser, clear, size, 0, &editor);
+        pixie::Input input;
+        input.SetKey(static_cast<int>(pixie::Key::Enter), true);
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 0, &editor, characters);
+        draw();
+    };
+    const auto indexOf = [&](std::string_view id) {
+        const auto& rows = connections.Page().at("rows");
+        const auto found = std::ranges::find_if(rows, [&](const Json& row) {
+            return row.at("destination").get_ref<const std::string&>() == id;
+        });
+        check(found != rows.end(), "Expected connection was not returned by the SDK");
+        return static_cast<std::size_t>(found - rows.begin());
+    };
+    const auto findLandscape = [&] {
+        text(ActionKind::ConnectionsSearch, U"landscape");
+        click({ActionKind::ConnectionsCandidate, indexOf(toId)});
+    };
+
+    browser.Apply(map, graph, {ActionKind::Select, source}, &camera);
+    click({ActionKind::SidebarTab, static_cast<std::size_t>(SidebarTab::Calibrate)});
+    if constexpr (ConnectionWeightEditingAvailable) {
+        click({ActionKind::ConnectionsView});
+        click({ActionKind::ConnectionsCategories});
+    }
+    check(!connections.ReadOnly() && connections.Groups() && connections.Page().at("rows").size() == 1,
+          "The initial view did not request just one row with category counts");
+    capture("01-categories");
+    const auto groups = connections.Page().at("groups");
+    const auto group = std::ranges::find_if(groups, [](const Json& row) { return row.at("count").get<std::size_t>() > 8; });
+    check(group != groups.end(), "No paginated category was available for the pilot");
+    click({ActionKind::ConnectionsAxis, static_cast<std::size_t>(group - groups.begin())});
+    const auto first = connections.Page().at("rows");
+    const auto next = connections.Page().at("nextOffset").get<std::size_t>();
+    click({ActionKind::ConnectionsPage, next});
+    check(connections.Page().at("offset") == next && connections.Page().at("rows") != first,
+          "Paged results did not advance");
+    click({ActionKind::ConnectionsPage, 0});
+    check(connections.Page().at("rows") == first, "Paging back changed stable results");
+    click({ActionKind::ConnectionsAxis});
+    click({ActionKind::ConnectionsView});
+    check(connections.Page().at("total") == 11 &&
+          (ConnectionWeightEditingAvailable || !connections.Page().at("nextOffset").is_null()),
+          "Expected four prefab defaults and seven separately browsable structural relations");
+    const auto structural = std::ranges::find_if(connections.Page().at("rows"), [](const Json& row) {
+        return row.at("type") == "contains";
+    });
+    check(structural != connections.Page().at("rows").end() && structural->at("eligibility") == "read-only" &&
+          structural->at("canAuthor") == false, "Structural containment became an authorable destination");
+    click({ActionKind::ConnectionsDirection});
+    check(connections.Page().at("total") == 10 && connections.Direction() == "outgoing",
+          "Outgoing filter did not exclude the structural parent");
+    text(ActionKind::ConnectionsType, U"prefab-default");
+    const auto defaults = connections.Page().at("rows");
+    check(defaults.size() == 4 && std::ranges::all_of(defaults, [](const Json& row) {
+        return row.at("origin") == "imported" && row.at("eligibility") == "read-only" &&
+               row.at("direction") == "outgoing" && row.at("weight").is_null();
+    }), "The source defaults did not remain four unweighted imported relations");
+    capture("02-imported-defaults");
+    click({ActionKind::ConnectionsView});
+    click({ActionKind::ConnectionsScope});
+    click({ActionKind::ConnectionsScope});
+    findLandscape();
+    check(connections.Link()->at("scope") == "actor-scene" && connections.Link()->at("origin") == "available",
+          "Expected an available actor-to-scene preference");
+    if constexpr (ConnectionWeightEditingAvailable) click({ActionKind::ConnectionsEditWeight});
+    check(connections.CanPreview() && camera.Pose() == original, "Eligible source selection changed the camera");
+    text(ActionKind::ConnectionsWeight, U"-0.25");
+    click({ActionKind::ConnectionsPreview});
+    check(connections.CanSave() && renderer.HasHighlightedPath() && renderer.InspectedAnchors() &&
+          !std::filesystem::exists(preferences), "Preview did not create an anchored detached highlight");
+    const auto preview = connections.Result();
+    const auto anchors = *renderer.InspectedAnchors();
+    const auto a = renderer.Anchors()->Point(anchors.exit).position;
+    const auto b = renderer.Anchors()->Point(anchors.entry).position;
+    const auto from = renderer.Place(source).position, to = renderer.Place(target).position;
+    const auto heading = glm::normalize(b - a);
+    const auto offset = renderer.Place(graph.root).position - (a + b) * 0.5;
+    const auto lateral = offset - glm::dot(offset, heading) * heading;
+    const auto eye = glm::length(lateral) > 1e-6 ? -glm::normalize(lateral) : pxVec3(0, 0, 1);
+    camera.Restore({(from + to) * 0.5, std::atan2(eye.x, eye.z), std::asin(eye.y),
+                    std::max(glm::length(b - a) * 2.1, glm::length(to - from) * 1.45), false});
+    camera.Update(viewport);
+    const auto nearPose = camera.Pose();
+    capture("03-preview");
+    click({ActionKind::ConnectionsCancel});
+    check(!renderer.HasHighlightedPath() && !std::filesystem::exists(preferences),
+          "Cancelling changed the saved preferences or left a preview");
+    capture("04-cancelled");
+
+    findLandscape();
+    if constexpr (ConnectionWeightEditingAvailable) click({ActionKind::ConnectionsEditWeight});
+    text(ActionKind::ConnectionsWeight, U"-0.25");
+    click({ActionKind::ConnectionsPreview});
+    concurrent.Apply({ActionKind::ConnectionsOpen}, source);
+    if constexpr (ConnectionWeightEditingAvailable) concurrent.Apply({ActionKind::ConnectionsView}, source);
+    concurrent.Apply({ActionKind::ConnectionsSearch}, source);
+    concurrent.EditText(U"landscape", false, false, true, false);
+    concurrent.Apply({ActionKind::ConnectionsCandidate, 0}, source);
+    if constexpr (ConnectionWeightEditingAvailable) concurrent.Apply({ActionKind::ConnectionsEditWeight}, source);
+    concurrent.Apply({ActionKind::ConnectionsWeight}, source);
+    concurrent.EditText(U"0.5", false, false, true, false);
+    concurrent.Apply({ActionKind::ConnectionsPreview}, source);
+    check(concurrent.CanSave(), "The competing session did not stage its own preview");
+    click({ActionKind::ConnectionsSave});
+    check(std::filesystem::exists(preferences), "Save did not persist the returned revision");
+    const auto saved = Json::parse(ReadEngineInput(preferences));
+    const auto savedHash = FileSha256(preferences);
+    check(saved.at("edges").size() == 1 && saved.at("edges").front().at("to") == toId,
+          "The saved preference set did not contain exactly the additional destination");
+    concurrent.Apply({ActionKind::ConnectionsSave}, source);
+    check(concurrent.Feedback().find("changed on disk") != std::string::npos &&
+          FileSha256(preferences) == savedHash, "A stale session changed the saved revision");
+    click({ActionKind::ConnectionsReload});
+    auto reopened = Connections(catalog, graph, draftPath, rulesPath, preferences);
+    check(!reopened.ReadOnly() && reopened.Preferences() == saved, "A new inspector did not reopen the saved revision");
+    findLandscape();
+    check(!connections.CanPreview() && connections.CanRemove() && connections.Link()->at("origin") == "override",
+          "The saved override did not disable duplicate authoring and enable removal");
+    capture("05-reloaded-override");
+
+#ifdef CGE_SCENE_CONNECTIONS
+    auto input = Json::parse(ReadEngineInput(draftPath));
+    if (input.contains("fixture")) {
+        auto draft = input.at("fixture").at("draft");
+        input = std::move(draft);
+    }
+    const auto native = [&](const Json& request) {
+        return catalog.Scene(CGE_SCENE_CONNECTIONS, input.dump(), request.dump());
+    };
+    const Json proposed = {{"from", fromId}, {"to", toId}, {"scope", "actor-scene"}, {"direction", "directed"},
+        {"type", "preference"}, {"weight", -0.25}};
+    const auto duplicate = native({{"operation", "preview"}, {"preferences", saved}, {"expectedRevision", saved.at("revision")},
+        {"owner", connections.Owner()}, {"link", proposed}});
+    const auto stale = native({{"operation", "preview"}, {"preferences", saved}, {"expectedRevision", nullptr},
+        {"owner", connections.Owner()}, {"link", proposed}});
+    check(duplicate.at("status") == "duplicate" && stale.at("status") == "stale",
+          "Native duplicate or revision control was not rejected");
+    auto missing = saved;
+    missing["edges"][0]["to"] = "catalog#/removed-test-destination";
+    const auto missingPath = output / "missing-endpoint.json";
+    WriteJson(missingPath, missing);
+    const auto missingHash = FileSha256(missingPath);
+    auto missingSession = Connections(catalog, graph, draftPath, rulesPath, missingPath);
+    check(missingSession.ReadOnly() && missingSession.Feedback().find("missing-preference-endpoint") != std::string::npos &&
+          FileSha256(missingPath) == missingHash, "A stale endpoint was not flagged or its file changed");
+    auto wrongCatalog = saved;
+    wrongCatalog["catalogRef"] = "sha256:" + std::string(64, '0');
+    const auto wrongCatalogPath = output / "catalog-mismatch.json";
+    WriteJson(wrongCatalogPath, wrongCatalog);
+    const auto wrongCatalogHash = FileSha256(wrongCatalogPath);
+    auto wrongCatalogSession = Connections(catalog, graph, draftPath, rulesPath, wrongCatalogPath);
+    check(wrongCatalogSession.ReadOnly() &&
+          wrongCatalogSession.Feedback().find("catalog-revision-mismatch") != std::string::npos &&
+          FileSha256(wrongCatalogPath) == wrongCatalogHash, "A catalog mismatch was not preserved for review");
+    const auto weighted = native({{"operation", "apply"}, {"preferences", saved}});
+    check(weighted.at("weightedOptions").at("preferences") == saved, "The saved preference could not be applied");
+    auto lockedInput = input;
+    lockedInput["scene"]["locks"] = Json::array({"attributes.format"});
+    const auto locked = catalog.Scene(CGE_SCENE_CONNECTIONS, lockedInput.dump(),
+        Json{{"operation", "preview"}, {"expectedRevision", nullptr}, {"owner", connections.Owner()}, {"link", proposed}}.dump());
+    check(locked.at("status") == "blocked" && std::ranges::any_of(locked.at("reasons"), [](const Json& row) {
+        return row.at("code") == "locked-choice";
+    }), "A format lock did not block the proposed destination");
+    auto occupiedLink = proposed;
+    occupiedLink["from"] = "prefabs#/k:prefabs/id:brucos";
+    occupiedLink["to"] = "scene25#/k:actions/id:read";
+    occupiedLink["scope"] = "actor";
+    const auto occupied = native({{"operation", "preview"}, {"expectedRevision", nullptr},
+        {"owner", connections.Owner()}, {"link", occupiedLink}});
+    check(occupied.at("status") == "blocked" && std::ranges::any_of(occupied.at("reasons"), [](const Json& row) {
+        return row.at("code") == "activity-hands-occupied-by-pose";
+    }), "The occupied-hands control did not report its specific native reason");
+    report["nativeControls"] = {{"duplicate", duplicate}, {"staleRevision", stale}, {"lock", locked},
+        {"occupiedHands", occupied}, {"applied", weighted.at("weightedOptions")}};
+#endif
+
+    click({ActionKind::ConnectionsRemove});
+    click({ActionKind::ConnectionsConfirmRemove});
+    const auto reset = Json::parse(ReadEngineInput(preferences));
+    check(reset.at("revision") != saved.at("revision") && reset.at("edges").empty(),
+          "Removing the preference did not return to an empty preference set");
+    findLandscape();
+    const auto canCreate = ConnectionWeightEditingAvailable ? connections.CanStartWeightEdit() : connections.CanPreview();
+    check(canCreate && !renderer.HasHighlightedPath(), "Removal did not restore the original absence");
+    click({ActionKind::ConnectionsCancel});
+    text(ActionKind::ConnectionsSearch, U"exp2-seated-editorial");
+    const auto cameraChoice = graph.ids.at("catalog#/k:vars/k:camera/k:options/id:exp2-seated-editorial");
+    click({ActionKind::ConnectionsCandidate, indexOf(graph.At(cameraChoice).id)});
+    check(connections.Link()->at("eligibility") == "blocked" && !connections.CanPreview(), "A conflict was authorable");
+    capture("06-blocked");
+    click({ActionKind::ConnectionsCancel});
+    click({ActionKind::ConnectionsView});
+    text(ActionKind::ConnectionsSearch, U"");
+    click({ActionKind::ConnectionsScope});
+    click({ActionKind::ConnectionsScope});
+    text(ActionKind::ConnectionsType, U"prefab-default");
+    check(connections.Page().at("rows") == defaults && camera.Pose() == nearPose &&
+          FileSha256(manualPath) == manualDigest && graph.edges.size() == initialGraphSize &&
+          FileSha256(graphPath) == catalogDigest && FileSha256(rulesPath) == rulesDigest &&
+          FileSha256(manifestPath) == manifestDigest && glGetError() == GL_NO_ERROR,
+          "Reset changed the four defaults, camera, graph, catalog or manual store");
+    capture("07-reset");
+    browser.Apply(map, graph, {ActionKind::Select, target}, &camera);
+    click({ActionKind::SidebarTab, static_cast<std::size_t>(SidebarTab::Calibrate)});
+    click({ActionKind::ConnectionsOpen});
+    if constexpr (ConnectionWeightEditingAvailable) click({ActionKind::ConnectionsView});
+    text(ActionKind::ConnectionsSearch, U"mirror-selfie-full");
+    const auto& incoming = connections.Page().at("rows").at(indexOf(fromId));
+    check(connections.Owner() == "$scene" && incoming.at("direction") == "incoming" &&
+          incoming.at("from") == fromId && incoming.at("to") == toId && incoming.at("scope") == "actor-scene",
+          "An incoming browse changed the canonical actor-to-scene direction");
+    report["status"] = "passed";
+    report["windowVisible"] = false;
+    report["graphics"] = GraphicsIdentity();
+    report["catalogEdges"] = initialGraphSize;
+    report["importedDefaults"] = defaults;
+    report["incomingReview"] = incoming;
+    report["preview"] = preview;
+    report["saved"] = saved;
+    report["reset"] = reset;
+    report["storage"] = {{"atomicCompareAndReplace", true}, {"staleSessionPreservedBytes", true},
+        {"manualLinksUnchanged", true}, {"catalogUnchanged", true}, {"previewAndCancelLeftNoFile", true}};
+    WriteJson(output / "inspection.json", report);
+}
+
+#if defined(EXPLORER_CONNECTION_WEIGHT_EDIT)
+void ValidateConnectionEditing(const Graph& graph, const SemanticMap& map, pixie::Window& window, Renderer& renderer,
+                               Connections& connections, const EngineCatalog& catalog,
+                               const std::filesystem::path& fixturePath, const std::filesystem::path& rulesPath,
+                               const std::filesystem::path& preferences, const std::filesystem::path& output, Json report) {
+    const auto check = [](bool condition, std::string_view message) {
+        if (!condition) throw std::runtime_error(std::string(message));
+    };
+    const auto fixture = Json::parse(ReadEngineInput(fixturePath));
+    check(fixture.at("schemaVersion") == "catgirl.connection-weight-edit-fixture/1", "Expected the weight-edit fixture");
+    const auto& steps = fixture.at("steps");
+    const auto step = [&](std::string_view id) -> const Json& {
+        const auto found = std::ranges::find_if(steps, [&](const Json& item) { return item.at("id").get_ref<const std::string&>() == id; });
+        check(found != steps.end(), "Missing fixture step");
+        return *found;
+    };
+    const auto& link = step("create").at("request").at("link");
+    const auto source = graph.ids.at(link.at("from").get<std::string>());
+    const std::string target = link.at("to").get<std::string>();
+    const auto draft = fixture.at("draft").dump();
+    WriteJson(output / "draft.json", fixture.at("draft"));
+    WriteJson(output / "rank-request.json", fixture.at("rankRequest"));
+    const auto graphPath = rulesPath.parent_path() / "graph.json";
+    const auto manifest = rulesPath.parent_path() / "manifest.json";
+    const auto graphHash = FileSha256(graphPath), rulesHash = FileSha256(rulesPath), manifestHash = FileSha256(manifest);
+    const auto manualPath = output / "isolated-manual.json";
+    auto overlay = LinkOverlay::Open(manualPath, graphHash, graph);
+    overlay.Create({graph.At(source).id, target, "Disposable display link", {}, LinkDirection::Directed,
+                    RelationKind::Association, 0.42});
+    check(overlay.Save(), "Could not save isolated manual data");
+    const auto manualHash = FileSha256(manualPath);
+    ManualEditor manual(overlay, graph);
+    const auto size = window.GetFramebufferSize();
+    auto camera = renderer.MakeNavigation();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    camera.Update(viewport);
+    camera.Restore({{-22.95107850367137, 2.9564152232255103, -8.675848780391}, -1.0471975511965976, 0.86, 6.5, false});
+    camera.Update(viewport);
+    const auto pose = camera.Pose();
+    SemanticBrowser browser;
+    const auto draw = [&] {
+        check(!IsWindowVisible(NativeWindow(window)), "Weight edit smoke window became visible");
+        renderer.Draw(camera, browser, size, &manual);
+    };
+    const auto send = [&](const pixie::Input& input, std::u32string_view text = {}) {
+        ApplyInput(graph, map, renderer, camera, browser, input, size, 0.0, &manual, text);
+        draw();
+    };
+    const auto click = [&](Action action) {
+        browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        draw();
+        auto point = renderer.ControlPoint(action);
+        while (!point && browser.Scroll() < renderer.ScrollLimit()) {
+            browser.ScrollBy(5, renderer.ScrollLimit());
+            draw();
+            point = renderer.ControlPoint(action);
+        }
+        if (!point || renderer.Target(*point) != action)
+            throw std::runtime_error("Missing or obscured weight edit control " + std::to_string(static_cast<int>(action.kind)));
+        pixie::Input input;
+        input.SyncCursor(*point);
+        input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        send(input);
+    };
+    const auto tab = [&](SidebarTab value) { click({ActionKind::SidebarTab, static_cast<std::size_t>(value)}); };
+    const auto type = [&](std::u32string_view text) {
+        pixie::Input clear;
+        clear.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+        clear.SetKey(static_cast<int>(pixie::Key::A), true);
+        send(clear);
+        pixie::Input enter;
+        enter.SetKey(static_cast<int>(pixie::Key::Enter), true);
+        send(enter, text);
+    };
+    const auto search = [&](std::u32string_view text) {
+        pixie::Input input;
+        input.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+        input.SetKey(static_cast<int>(pixie::Key::F), true);
+        send(input);
+        check(connections.Field() == ConnectionField::Search, "Ctrl+F did not focus contextual connection search");
+        type(text);
+    };
+    const auto choose = [&](std::string_view id) {
+        const auto& rows = connections.Page().at("rows");
+        const auto found = std::ranges::find_if(rows, [&](const Json& row) { return row.at("destination").get_ref<const std::string&>() == id; });
+        check(found != rows.end(), "The expected target was missing from connection search");
+        click({ActionKind::ConnectionsCandidate, static_cast<std::size_t>(found - rows.begin())});
+    };
+    const auto capture = [&](std::string name) {
+        browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        draw();
+        CaptureFrame(output / (name + ".ppm"), size);
+    };
+    const auto drag = [&](double fraction, double expected) {
+        const auto destination = renderer.ConnectionWeightPoint(fraction);
+        const auto start = renderer.ConnectionWeightPoint((connections.ProposedWeight().value_or(0) + 1) / 2);
+        check(start && destination, "Weight slider was absent");
+        pixie::Input input;
+        const auto left = static_cast<int>(pixie::MouseButton::Left);
+        input.SyncCursor(*start);
+        input.SetMouseButton(left, true);
+        send(input);
+        check(renderer.DraggingConnectionWeight(), "The slider did not capture the press");
+        input.EndUpdate();
+        input.SetCursor(*destination);
+        send(input);
+        check(connections.ProposedWeight() == expected, "Pointer movement did not synchronize the numeric weight");
+        input.EndUpdate();
+        input.SetMouseButton(left, false);
+        send(input);
+        check(!renderer.DraggingConnectionWeight() && camera.Pose() == pose, "The slider release moved the camera");
+    };
+    const auto checkPreview = [&](std::string_view id) {
+        click({ActionKind::ConnectionsPreview});
+        check(connections.CanSave() && renderer.HasHighlightedPath(), "Native preview was unavailable");
+        const auto expectedOperation = id == "previewCreate" ? "preview" : "preview-update";
+        const auto& result = connections.Result();
+        const auto& expected = step(id).at("expected");
+        check(result.at("operation") == expectedOperation && !result.contains("serialized"), "Preview returned a saved document");
+        const auto& preview = result.at("preview");
+        check(preview.at("before").at("score") == expected.at("beforeScore") &&
+              preview.at("after").at("score") == expected.at("afterScore") &&
+              preview.at("before").at("contributionCount") == expected.at("beforeContributionCount") &&
+              preview.at("after").at("contributionCount") == expected.at("afterContributionCount"),
+              "Native preview did not match the fixture");
+        report["previews"][std::string(id)] = result;
+    };
+    const auto saveControlBytes = [&](std::string_view control, std::string_view side) {
+        const auto directory = output / "controls" / control;
+        std::filesystem::create_directories(directory);
+        std::filesystem::copy_file(preferences, directory / (std::string(side) + ".json"));
+    };
+    const auto rankStage = [&](std::string_view id) {
+        const auto path = output / "reopened" / id;
+        std::filesystem::create_directories(path);
+        const auto copy = path / "preferences.json";
+        std::filesystem::copy_file(preferences, copy);
+        auto reopened = Connections(catalog, graph, fixturePath, rulesPath, copy);
+        const auto bytes = ReadEngineInput(copy);
+        const auto saved = Json::parse(bytes);
+        check(!reopened.ReadOnly() && saved == reopened.Preferences() && saved == connections.Preferences() &&
+              bytes == ReadEngineInput(preferences), "Reopening changed the saved preference bytes");
+        const auto applied = catalog.Scene(CGE_SCENE_CONNECTIONS, draft,
+            Json{{"operation", "apply"}, {"preferences", reopened.Preferences()}}.dump());
+        auto request = fixture.at("rankRequest");
+        request.update(applied.at("weightedOptions"));
+        const auto ranking = catalog.Scene(CGE_SCENE_WEIGHTED_RANK, draft, request.dump());
+        const auto& expected = step(id).at("expected");
+        const auto& candidates = ranking.at("candidates");
+        const auto landscape = std::ranges::find_if(candidates, [](const Json& row) { return row.at("id") == "landscape"; });
+        check(landscape != candidates.end(), "The native rank omitted landscape");
+        const auto& breakdown = landscape->at("breakdown");
+        const auto& edges = saved.at("edges");
+        if (expected.at("savedWeight").is_null()) check(edges.empty(), "Reset kept a reviewed weight");
+        else check(edges.size() == 1 && edges.front().at("weight") == expected.at("savedWeight"), "Saved weight differs from fixture");
+        check(applied.at("status") == "ok" && ranking.at("preferenceRevision") == saved.at("revision") &&
+              breakdown.at("score") == expected.at("landscapeScore") &&
+              breakdown.at("contributionCount") == expected.at("landscapeContributionCount"), "Reopened native rank differs from fixture");
+        WriteJson(path / "rank.json", ranking);
+        WriteJson(path / "apply.json", applied);
+        report["reopened"][std::string(id)] = {{"revision", saved.at("revision")}, {"weight", expected.at("savedWeight")},
+            {"sha256", FileSha256(copy)}, {"rankSha256", FileSha256(path / "rank.json")}};
+    };
+
+    browser.Apply(map, graph, {ActionKind::Select, source}, &camera);
+    tab(SidebarTab::Calibrate);
+    check(connections.Source() == source && connections.Relations(), "Calibrate did not open existing connections");
+    const auto opening = connections.Page().at("rows");
+    const auto defaults = std::ranges::count_if(opening, [](const Json& row) { return row.at("type") == "prefab-default"; });
+    check(defaults == 4, "The selfie did not retain its four catalog defaults");
+    capture("01-existing-connections");
+    const auto imported = std::ranges::find_if(opening, [](const Json& row) { return row.at("type") == "prefab-default"; });
+    click({ActionKind::ConnectionsCandidate, static_cast<std::size_t>(imported - opening.begin())});
+    check(!connections.CanStartWeightEdit() && !connections.CanRemove() && connections.Link()->at("weight").is_null(),
+          "A catalog relation became editable");
+    capture("02-read-only-catalog");
+    click({ActionKind::ConnectionsCancel});
+    click({ActionKind::ConnectionsView});
+    check(connections.Groups() && !connections.CategoriesVisible(), "Add connection expanded all categories");
+    capture("03-add-connection");
+    search(U"landscape");
+    choose(target);
+    click({ActionKind::ConnectionsEditWeight});
+    check(!std::filesystem::exists(preferences), "The weight test needs an empty preference store");
+    for (const auto invalid : {U"nan", U"-1.01", U"+1.01", U"+-0.2", U"0.5x"}) {
+        click({ActionKind::ConnectionsWeight});
+        type(invalid);
+        click({ActionKind::ConnectionsPreview});
+        check(!connections.ProposedWeight() && !connections.CanSave() && !std::filesystem::exists(preferences),
+              "An invalid value reached a saveable preview");
+    }
+    drag(0.0, -1.0);
+    drag(1.0, 1.0);
+    drag(0.5, 0.0);
+    click({ActionKind::ConnectionsWeight});
+    type(U"-0.25");
+    check(connections.ProposedWeight() == -0.25, "Typed weight did not synchronize the slider");
+    checkPreview("previewCreate");
+    capture("04-create-preview");
+    check(!std::filesystem::exists(preferences), "Creation preview wrote preferences");
+    click({ActionKind::ConnectionsSave});
+    rankStage("create");
+
+    click({ActionKind::ConnectionsView});
+    search(U"landscape");
+    choose(target);
+    click({ActionKind::ConnectionsEditWeight});
+    drag(0.75, 0.5);
+    checkPreview("previewUpdate");
+    capture("05-edit-preview");
+    const auto createdBytes = ReadEngineInput(preferences);
+    const auto cancelBefore = FileSha256(preferences);
+    saveControlBytes("cancel", "before");
+    const auto preview = connections.Result();
+    tab(SidebarTab::Inspect);
+    tab(SidebarTab::Explore);
+    tab(SidebarTab::Calibrate);
+    check(connections.Result() == preview && browser.View().node == source && camera.Pose() == pose,
+          "Changing sidebar tabs discarded the preview, camera or selection");
+    for (const auto key : {pixie::Key::F1, pixie::Key::F2}) {
+        const bool old = key == pixie::Key::F1 ? renderer.VolumeOutlinesVisible() : renderer.OverviewEdgesVisible();
+        for (int i = 0; i < 2; ++i) {
+            pixie::Input input;
+            input.SetKey(static_cast<int>(key), true);
+            send(input);
+            const bool state = key == pixie::Key::F1 ? renderer.VolumeOutlinesVisible() : renderer.OverviewEdgesVisible();
+            check(state == (i == 0 ? !old : old), "Calibration intercepted an F1/F2 toggle");
+        }
+    }
+    check(connections.Result() == preview && camera.Pose() == pose && browser.View().node == source,
+          "F1 or F2 changed the review or camera");
+    click({ActionKind::ConnectionsCancel});
+    check(ReadEngineInput(preferences) == createdBytes, "Cancel changed the saved bytes");
+    saveControlBytes("cancel", "after");
+    report["storeChecks"]["cancel"] = {{"beforeSha256", cancelBefore}, {"afterSha256", FileSha256(preferences)}};
+
+    choose(target);
+    click({ActionKind::ConnectionsEditWeight});
+    const auto invalidBefore = FileSha256(preferences);
+    saveControlBytes("invalid", "before");
+    click({ActionKind::ConnectionsWeight});
+    type(U"+1.01");
+    click({ActionKind::ConnectionsPreview});
+    check(!connections.ProposedWeight() && !connections.CanSave() && ReadEngineInput(preferences) == createdBytes,
+          "An invalid update changed the saved document");
+    saveControlBytes("invalid", "after");
+    report["storeChecks"]["invalid"] = {{"beforeSha256", invalidBefore}, {"afterSha256", FileSha256(preferences)}};
+    drag(0.75, 0.5);
+    checkPreview("previewUpdate");
+
+    auto writer = Connections(catalog, graph, fixturePath, rulesPath, preferences);
+    writer.Apply({ActionKind::ConnectionsOpen}, source);
+    const auto& otherRows = writer.Page().at("rows");
+    const auto other = std::ranges::find_if(otherRows, [&](const Json& row) {
+        return row.at("destination") == target && row.at("origin") == "override";
+    });
+    check(other != otherRows.end(), "Independent reader did not reopen the created preference");
+    writer.Apply({ActionKind::ConnectionsCandidate, static_cast<std::size_t>(other - otherRows.begin())}, source);
+    writer.Apply({ActionKind::ConnectionsEditWeight}, source);
+    writer.Apply({ActionKind::ConnectionsPreview}, source);
+    check(writer.CanSave(), "Concurrent writer did not preview the existing weight");
+    writer.Apply({ActionKind::ConnectionsSave}, source);
+    const auto concurrent = ReadEngineInput(preferences);
+    const auto concurrentBefore = FileSha256(preferences);
+    saveControlBytes("stale", "before");
+    check(concurrent != createdBytes, "Concurrent writer did not advance the revision");
+    click({ActionKind::ConnectionsSave});
+    check(connections.ReloadRequired() && !connections.CanSave() && ReadEngineInput(preferences) == concurrent,
+          "A stale editor overwrote the concurrent revision");
+    saveControlBytes("stale", "after");
+    const auto conflict = output / "reopened" / "concurrent";
+    std::filesystem::create_directories(conflict);
+    std::filesystem::copy_file(preferences, conflict / "preferences.json");
+    report["storeChecks"]["concurrent"] = {{"staleSha256", cancelBefore},
+        {"winnerBeforeSha256", concurrentBefore}, {"afterStaleAttemptSha256", FileSha256(preferences)},
+        {"winnerRevision", Json::parse(concurrent).at("revision")}};
+    capture("06-stale-revision");
+    click({ActionKind::ConnectionsReload});
+    check(!connections.ReloadRequired() && connections.Preferences() == Json::parse(concurrent),
+          "Reload did not pick up the winning revision");
+    choose(target);
+    click({ActionKind::ConnectionsEditWeight});
+    drag(0.75, 0.5);
+    checkPreview("previewUpdate");
+    click({ActionKind::ConnectionsSave});
+    rankStage("update");
+
+    const auto updated = connections.Preferences();
+    auto lockedDraft = fixture.at("draft");
+    lockedDraft["scene"]["locks"] = Json::array({"attributes.format"});
+    auto request = step("update").at("request");
+    request["preferences"] = updated;
+    request["expectedRevision"] = updated.at("revision");
+    const auto locked = catalog.Scene(CGE_SCENE_CONNECTIONS, lockedDraft.dump(), request.dump());
+    check(locked.at("status") == "blocked" && !locked.contains("serialized") &&
+          std::ranges::any_of(locked.at("reasons"), [](const Json& row) { return row.at("code") == "locked-choice"; }),
+          "A locked update did not preserve the native reason");
+    report["lockedUpdate"] = locked;
+    choose(target);
+    click({ActionKind::ConnectionsEditWeight});
+    drag(0.5, 0.0);
+    checkPreview("zero");
+    click({ActionKind::ConnectionsSave});
+    rankStage("zero");
+    choose(target);
+    capture("07-reviewed-zero");
+    click({ActionKind::ConnectionsRemove});
+    click({ActionKind::ConnectionsConfirmRemove});
+    rankStage("reset");
+
+    click({ActionKind::ConnectionsView});
+    search(U"landscape");
+    choose(target);
+    check(connections.Link()->at("weight").is_null() && connections.CanStartWeightEdit(),
+          "Reset did not restore unreviewed eligibility");
+    capture("08-unreviewed-after-reset");
+    click({ActionKind::ConnectionsCancel});
+    search(U"exp2-seated-editorial");
+    choose("catalog#/k:vars/k:camera/k:options/id:exp2-seated-editorial");
+    check(connections.Link()->at("eligibility") == "blocked" && !connections.CanStartWeightEdit(),
+          "The contextual conflict became editable");
+    capture("09-blocked-candidate");
+    report["blockedCandidate"] = *connections.Link();
+    check(FileSha256(manualPath) == manualHash && FileSha256(graphPath) == graphHash &&
+          FileSha256(rulesPath) == rulesHash && FileSha256(manifest) == manifestHash &&
+          browser.View().node == source && camera.Pose() == pose && glGetError() == GL_NO_ERROR,
+          "Editing altered the camera, selection, catalog, manual links, or OpenGL state");
+    report["checks"] = {{"invalidInput", true}, {"draggedExtremesAndZero", true}, {"cancelPreservedBytes", true},
+        {"staleWritePreservedWinningRevision", true}, {"manualAndCatalogPreserved", true},
+        {"cameraAndSelectionStable", true}, {"tabsAndF1F2", true}, {"readOnlyDefaults", defaults}};
+    report["graphics"] = GraphicsIdentity();
+    report["windowVisible"] = false;
+    report["status"] = "passed";
+    WriteJson(output / "weight-edit.json", report);
+}
+#endif
+
+void ValidateSidebar(const Graph& graph, const SemanticMap& map, pixie::Window& window, Renderer& renderer,
+                     Connections* connections, const std::filesystem::path& output, Json report) {
+    const auto check = [](bool ok, const char* message) {
+        if (!ok) throw std::runtime_error(message);
+    };
+    const auto size = window.GetFramebufferSize();
+    auto camera = renderer.MakeNavigation();
+    camera.Update({size.width - PanelWidth(size.width), size.height});
+    SemanticBrowser browser;
+    auto links = LinkOverlay::Open(output / "isolated-manual.json", report.at("datasetSha256").get<std::string>(), graph);
+    ManualEditor editor(links, graph);
+    const auto draw = [&] {
+        check(!IsWindowVisible(NativeWindow(window)), "The sidebar smoke window became visible");
+        renderer.Draw(camera, browser, size, &editor);
+    };
+    const auto input = [&](const pixie::Input& events, std::u32string_view text = {}) {
+        ApplyInput(graph, map, renderer, camera, browser, events, size, 0.0, &editor, text);
+        draw();
+    };
+    const auto save = [&](std::string_view name) {
+        CaptureFrame(output / (std::string(name) + ".ppm"), size);
+    };
+    const auto click = [&](Action action) {
+        draw();
+        auto point = renderer.ControlPoint(action);
+        if (!point) browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        while (!point) {
+            draw();
+            point = renderer.ControlPoint(action);
+            if (point) break;
+            const auto before = browser.Scroll();
+            browser.ScrollBy(5, renderer.ScrollLimit());
+            if (before == browser.Scroll())
+                throw std::runtime_error("Missing sidebar action " + std::to_string(static_cast<int>(action.kind)));
+        }
+        check(renderer.Target(*point) == action, "The sidebar action is covered");
+        pixie::Input events;
+        events.SyncCursor(*point);
+        events.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        input(events);
+    };
+    const auto tab = [&](SidebarTab value) { click({ActionKind::SidebarTab, static_cast<std::size_t>(value)}); };
+    const auto ctrlFind = [&] {
+        pixie::Input events;
+        events.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+        events.SetKey(static_cast<int>(pixie::Key::F), true);
+        input(events);
+    };
+    const auto submit = [&](std::u32string_view text) {
+        pixie::Input clear;
+        clear.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+        clear.SetKey(static_cast<int>(pixie::Key::A), true);
+        input(clear);
+        pixie::Input enter;
+        enter.SetKey(static_cast<int>(pixie::Key::Enter), true);
+        input(enter, text);
+    };
+    const auto right = [&](bool drag) {
+        pixie::Input events;
+        constexpr auto button = static_cast<int>(pixie::MouseButton::Right);
+        const pxPoint point{static_cast<double>(size.width - 28), 310};
+        events.SyncCursor(point);
+        events.SetMouseButton(button, true);
+        if (drag) events.SetCursor({point.x, point.y + 20});
+        events.SetMouseButton(button, false);
+        input(events);
+    };
+    const auto prefabs = graph.ids.at("prefabs#");
+    const auto hallway = graph.ids.at("catalog#/k:vars/k:background/k:options/id:hallway");
+    draw();
+    click({ActionKind::KeywordSearch});
+    submit(U"PREFABS#");
+    check(!browser.KeywordMatches().empty() && browser.KeywordMatches().front() == prefabs,
+          "Exact catalog ID did not rank first");
+    click({ActionKind::KeywordResult, prefabs});
+    const auto pose = camera.Pose();
+    const auto selected = browser.View();
+    tab(SidebarTab::Explore);
+    check(browser.View() == selected && camera.Pose() == pose && browser.KeywordText() == "PREFABS#",
+          "Explore changed selection, camera or the catalog keyword");
+    save("01-explore-prefabs");
+    right(true);
+    check(browser.Tab() == SidebarTab::Explore, "A sidebar drag triggered Back");
+    right(false);
+    check(browser.Tab() == SidebarTab::Inspect && browser.View() == selected && camera.Pose() == pose,
+          "Right-click Back failed to restore the previous tab");
+    click({ActionKind::KeywordSearch});
+    submit(U"corredor escola");
+    const std::vector<Vertex> byClick(browser.KeywordMatches().begin(), browser.KeywordMatches().end());
+    click({ActionKind::Back});
+    ctrlFind();
+    check(browser.KeywordEditing() && browser.KeywordText() == "corredor escola",
+          "Ctrl+F did not reopen the catalog field with its keyword");
+    submit(U"CORREDOR ESCOLA");
+    check(std::ranges::equal(byClick, browser.KeywordMatches()) &&
+          std::ranges::find(browser.KeywordMatches(), hallway) != browser.KeywordMatches().end() &&
+          camera.Pose() == pose, "The catalog field and shortcut disagreed on the Hallway query");
+    save("02-catalog-search");
+    click({ActionKind::KeywordResult, hallway});
+    check(browser.Tab() == SidebarTab::Inspect && browser.View().node == hallway && camera.Pose() == pose,
+          "A search result did not inspect the exact Hallway vertex");
+    const Action parent{ActionKind::Select, graph.At(hallway).parent.value()};
+    check(!browser.SourceDetailsVisible() && !renderer.ControlPoint(parent),
+          "Source details should start collapsed");
+    save("03-inspect-hallway");
+    click({ActionKind::SourceDetails});
+    check(browser.SourceDetailsVisible() && renderer.ControlPoint(parent) && browser.View().node == hallway &&
+          camera.Pose() == pose, "Showing source details lost the structural endpoint or moved the camera");
+    save("03-inspect-source-details");
+    click({ActionKind::SourceDetails});
+    check(!renderer.ControlPoint(parent), "Hiding source details retained the technical rows");
+    check(!graph.At(hallway).relations.empty(), "The Hallway witness has no relations");
+    const auto relation = graph.At(hallway).relations.front();
+    click({ActionKind::Relation, relation});
+    const auto inspectedRoute = renderer.InspectedAnchors();
+    tab(SidebarTab::Explore);
+    check(browser.View().relation == relation && renderer.HasHighlightedPath() &&
+          renderer.InspectedAnchors() == inspectedRoute && camera.Pose() == pose, "Explore lost the inspected path");
+    tab(SidebarTab::Inspect);
+    click({ActionKind::DismissRelation});
+
+    if (connections) {
+        const auto selfie = graph.ids.at("prefabs#/k:prefabs/id:mirror-selfie-full");
+        browser.Apply(map, graph, {ActionKind::Select, selfie}, &camera);
+        tab(SidebarTab::Calibrate);
+        check(connections->Source() == selfie, "Calibrate did not pin the selfie source");
+        if constexpr (ConnectionWeightEditingAvailable) click({ActionKind::ConnectionsView});
+        check(connections->Groups(), "Calibrate did not open the scoped destination search");
+        save("04-calibrate-selfie");
+        ctrlFind();
+        check(connections->Field() == ConnectionField::Search, "Ctrl+F did not focus destination search");
+        submit(U"landscape");
+        const auto& rows = connections->Page().at("rows");
+        const auto target = std::ranges::find_if(rows, [](const Json& row) {
+            return row.at("destination") == "catalog#/k:vars/k:format/k:options/id:landscape";
+        });
+        check(target != rows.end() && connections->Source() == selfie &&
+              browser.View().node == selfie && camera.Pose() == pose, "Destination search changed the canonical source");
+        save("05-destination-search");
+        click({ActionKind::ConnectionsCandidate, static_cast<std::size_t>(target - rows.begin())});
+        if constexpr (ConnectionWeightEditingAvailable) click({ActionKind::ConnectionsEditWeight});
+        click({ActionKind::ConnectionsWeight});
+        submit(U"-0.25");
+        click({ActionKind::ConnectionsPreview});
+        const auto preview = connections->Result();
+        check(connections->CanSave() && renderer.HasHighlightedPath(), "The existing preview was unavailable in Calibrate");
+        click({ActionKind::Back});
+        check(connections->Result() == preview && connections->HasPendingReview(), "Back discarded the pending preview");
+        tab(SidebarTab::Explore);
+        tab(SidebarTab::Calibrate);
+        check(connections->Result() == preview && renderer.HasHighlightedPath() &&
+              connections->Source() == selfie && camera.Pose() == pose, "Tabs discarded the preview or moved the camera");
+        click({ActionKind::ConnectionsCancel});
+        click({ActionKind::KeywordScope});
+        ctrlFind();
+        submit(U"hallway");
+        click({ActionKind::KeywordResult, hallway});
+        tab(SidebarTab::Calibrate);
+        check(browser.View().node == hallway && connections->Source() == selfie &&
+              !std::filesystem::exists(output / "isolated-preferences.json"),
+              "Catalog search replaced the pinned source or persisted a disposable preview");
+        report["calibrationSource"] = graph.At(selfie).id;
+        report["previewRetainedAcrossTabsAndBack"] = true;
+    }
+    check(glGetError() == GL_NO_ERROR, "OpenGL sidebar smoke failed");
+    report["status"] = "passed";
+    report["windowVisible"] = false;
+    report["cameraStable"] = camera.Pose() == pose;
+    report["hallway"] = graph.At(hallway).id;
+    report["sameSearchThroughClickAndShortcut"] = true;
+    report["sourceDetailsCollapsedByDefaultAndReversible"] = true;
+    report["rightClickBackAndDragSeparated"] = true;
+    report["graphics"] = GraphicsIdentity();
+    WriteJson(output / "sidebar.json", report);
+}
+
+void ValidateNodeSelection(const Graph& graph, const SemanticMap& map, pixie::Window& window,
+                           Renderer& renderer, const std::filesystem::path& output,
+                           const std::filesystem::path& views, Json report) {
+    const auto check = [](bool passed, const std::string& message) {
+        if (!passed) throw std::runtime_error(message);
+    };
+    check(!IsWindowVisible(NativeWindow(window)), "The node selection smoke window became visible");
+    const auto size = window.GetFramebufferSize();
+    const pixie::FramebufferSize viewport{size.width - PanelWidth(size.width), size.height};
+    const auto specs = Json::parse(ReadEngineInput(views));
+    check(specs.is_array() && !specs.empty(), "Node selection views must be a nonempty array");
+    constexpr int samples = 24;
+    const auto timeDraw = [&](const auto& draw) {
+        for (int i = 0; i < 6; ++i) draw();
+        glFinish();
+        GLuint timer = 0;
+        glCreateQueries(GL_TIME_ELAPSED, 1, &timer);
+        std::vector<double> times;
+        for (int i = 0; i < samples; ++i) {
+            glBeginQuery(GL_TIME_ELAPSED, timer);
+            draw();
+            glEndQuery(GL_TIME_ELAPSED);
+            GLuint64 elapsed = 0;
+            glGetQueryObjectui64v(timer, GL_QUERY_RESULT, &elapsed);
+            times.push_back(static_cast<double>(elapsed) / 1e6);
+        }
+        glDeleteQueries(1, &timer);
+        return Percentiles(std::move(times));
+    };
+    const auto pixelCount = static_cast<std::size_t>(viewport.width) * viewport.height;
+    bool checkedOverviewToggle = false;
+    for (const auto& spec : specs) {
+        const auto name = spec.at("name").get<std::string>();
+        check(!name.empty() && std::ranges::all_of(name, [](char c) {
+            return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+        }), "Invalid node selection view name");
+        const auto selected = spec.contains("selected") ? graph.ids.at(spec.at("selected").get<std::string>()) : NoItem;
+        auto navigation = renderer.MakeNavigation();
+        navigation.Update(viewport);
+        if (spec.contains("target") || spec.contains("targetVertex")) {
+            pxVec3 target;
+            if (spec.contains("targetVertex")) {
+                target = renderer.Place(graph.ids.at(spec.at("targetVertex").get<std::string>())).position;
+            } else {
+                const auto point = spec.at("target").get<std::array<double, 3>>();
+                target = {point[0], point[1], point[2]};
+            }
+            navigation.Restore({target, spec.at("yaw").get<double>(), spec.at("pitch").get<double>(),
+                spec.at("distance").get<double>(), false});
+            navigation.Update(viewport);
+        }
+        const auto pose = navigation.Pose();
+        const auto camera = navigation.Camera().MakeView();
+        SemanticBrowser browser;
+        const auto draw = [&] { renderer.Draw(navigation, browser, size); };
+        const auto markers = [&] {
+            glViewport(0, 0, viewport.width, viewport.height);
+            glDepthMask(GL_TRUE);
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            renderer.DrawNodeMarkers(camera);
+        };
+        const auto read = [&] {
+            std::vector<std::array<std::uint8_t, 4>> rgba(pixelCount);
+            std::vector<float> depth(pixelCount);
+            glReadPixels(0, 0, viewport.width, viewport.height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+            glReadPixels(0, 0, viewport.width, viewport.height, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+            return std::pair{std::move(rgba), std::move(depth)};
+        };
+        const auto press = [&](pixie::Key key) {
+            pixie::Input input;
+            input.SetKey(static_cast<int>(key), true);
+            ApplyInput(graph, map, renderer, navigation, browser, input, size, 0.0);
+            draw();
+        };
+
+        draw();
+        auto& result = report["views"][name];
+        result["camera"] = {{"target", {pose.target.x, pose.target.y, pose.target.z}},
+            {"yaw", pose.yaw}, {"pitch", pose.pitch}, {"distance", pose.distance}, {"overview", pose.overview}};
+        if (selected == NoItem) {
+            CaptureFrame(output / (name + ".ppm"), size);
+            continue;
+        }
+        std::optional<decltype(read())> hiddenOverview;
+        if (!checkedOverviewToggle) {
+            const auto visibleOverview = read();
+            press(pixie::Key::F2);
+            hiddenOverview = read();
+            check(!renderer.OverviewEdgesVisible() && renderer.VolumeOutlinesVisible() &&
+                  visibleOverview.first != hiddenOverview->first && visibleOverview.second == hiddenOverview->second,
+                  "F2 did not hide overview edges while retaining the depth and volume outlines");
+            CaptureFrame(output / (name + "-overview-edges-off.ppm"), size);
+            press(pixie::Key::F1);
+            check(!renderer.OverviewEdgesVisible() && !renderer.VolumeOutlinesVisible(), "F1 changed the saved F2 state");
+            press(pixie::Key::F1);
+        }
+        const auto center = navigation.Camera().WorldToScreen(renderer.Place(selected).position);
+        check(center.has_value(), "The selection witness is outside the camera: " + name);
+        std::optional<pxPoint> hit;
+        const auto centerRay = navigation.Camera().ScreenRay(center->pixel);
+        const auto centerPick = centerRay ? renderer.PickVertex(*centerRay, browser.Hierarchy()) : std::nullopt;
+        // The same camera can hide the center of a marker behind a nearer node.
+        for (int reach : {0, 3, 6, 10, 15}) {
+            for (int dy : {0, -reach, reach}) {
+                for (int dx : {0, -reach, reach}) {
+                    pxPoint point{center->pixel.x + dx, center->pixel.y + dy};
+                    const auto ray = navigation.Camera().ScreenRay(point);
+                    if (!hit && ray && !renderer.Target(point) &&
+                        renderer.PickVertex(*ray, browser.Hierarchy()) == selected) hit = point;
+                }
+            }
+            if (hit) break;
+        }
+        markers();
+        const auto resting = read();
+        if (spec.value("measure", false))
+            result["gpuRestMs"] = {{"markerPassWithClear", timeDraw(markers)}, {"productFrame", timeDraw(draw)}};
+        if (hit) {
+            pixie::Input input;
+            input.SyncCursor(*hit);
+            input.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+            ApplyInput(graph, map, renderer, navigation, browser, input, size, 0.0);
+            check(browser.View().node == selected, "The viewport click did not select the canonical vertex: " + name);
+        } else {
+            check(spec.value("allowInspectorSelection", false), "The vertex has no stock picking witness: " + name);
+            browser.Apply(map, graph, {ActionKind::Select, selected}, &navigation);
+        }
+        check(navigation.Pose() == pose, "Selection changed the camera: " + name);
+        draw();
+        CaptureFrame(output / (name + ".ppm"), size);
+        const auto& node = graph.At(selected);
+        check(renderer.IncidentRelationCount() == node.relations.size(), "Selection omitted a canonical relation: " + name);
+        result["incidentRelations"] = renderer.IncidentRelationCount();
+        result["incidentStrokes"] = renderer.IncidentStrokeCount();
+        std::size_t anchored = 0;
+        for (const auto& corridor : renderer.BundleCorridors(EdgeLayer::Incident)) anchored += corridor.count;
+        result["anchoredRelations"] = anchored;
+        if (hiddenOverview) {
+            const auto selectedFrame = read();
+            press(pixie::Key::F2);
+            check(renderer.OverviewEdgesVisible() && read() == selectedFrame && navigation.Pose() == pose,
+                  "F2 changed the selected graph instead of the overview state");
+            press(pixie::Key::F2);
+        }
+        markers();
+        const auto active = read();
+        check(resting.second == active.second, "The selected marker changed scene depth: " + name);
+        result["depthIdentical"] = true;
+        result["id"] = graph.At(selected).id;
+        result["selection"] = hit ? "viewport click" : "canonical selection action";
+        result["center"] = {center->pixel.x, center->pixel.y};
+        result["pickedAtCenter"] = centerPick ? Json(graph.At(*centerPick).id) : Json();
+        result["terminal"] = graph.At(selected).children.empty();
+        const auto& context = renderer.NodeContext();
+        check(context.Current() == selected && context.RolesFor(selected) == NodeSelection::Selected,
+              "The canonical selection context is incorrect: " + name);
+        for (const auto child : graph.At(selected).children)
+            check(context.RolesFor(child) & NodeSelection::Neighbor, "A direct child was dimmed: " + name);
+        for (auto parent = graph.At(selected).parent; parent; parent = graph.At(*parent).parent)
+            check(context.RolesFor(*parent) & NodeSelection::Ancestor, "An ancestor was dimmed: " + name);
+        for (const auto index : graph.At(selected).relations) {
+            const auto& edge = graph.edges.at(index);
+            const auto other = edge.from == selected ? edge.to : edge.from;
+            if (other != selected)
+                check(context.RolesFor(other) & NodeSelection::Neighbor, "An incident vertex was dimmed: " + name);
+        }
+        result["protectedVertices"] = std::ranges::count_if(context.Roles(), [](auto role) { return role != 0; });
+        std::size_t amberPixels = 0, dimmedPixels = 0;
+        for (std::size_t i = 0; i < pixelCount; ++i) {
+            if (active.second[i] >= 1.0f) continue;
+            const auto& a = active.first[i];
+            const auto& r = resting.first[i];
+            if (a[0] > 178 && a[0] - a[1] > 30 && a[1] - a[2] > 45 && a[0] > r[0] + 22) ++amberPixels;
+            if (r[0] + r[1] + r[2] > 100 &&
+                std::abs(a[0] - 0.45 * r[0]) <= 1 && std::abs(a[1] - 0.45 * r[1]) <= 1 &&
+                std::abs(a[2] - 0.45 * r[2]) <= 1) ++dimmedPixels;
+        }
+        check(amberPixels > 0 && dimmedPixels > 0, "The render lacks exposed gold or dimmed markers: " + name);
+        result["amberWitnessPixels"] = amberPixels;
+        result["pixelsAt45Percent"] = dimmedPixels;
+        if (spec.value("measure", false))
+            result["gpuSelectedMs"] = {{"markerPassWithClear", timeDraw(markers)}, {"productFrame", timeDraw(draw)}};
+        if (!result.at("terminal").get<bool>()) {
+            browser.Apply(map, graph, {ActionKind::ToggleBranch, selected}, &navigation);
+            draw();
+            check(browser.Hierarchy().Collapsed(selected) && browser.Hierarchy().Visible(selected) &&
+                  renderer.NodeContext().Current() == selected, "The folded marker lost its selection: " + name);
+            browser.Apply(map, graph, {ActionKind::ToggleBranch, selected}, &navigation);
+            result["selectionSurvivesFold"] = true;
+        }
+        browser.Apply(map, graph, {ActionKind::Overview}, &navigation);
+        draw();
+        if (hiddenOverview) {
+            check(read() == *hiddenOverview && !renderer.OverviewEdgesVisible() && !renderer.IncidentStrokeCount(),
+                  "Deselecting the node did not reproduce the saved F2 overview");
+            press(pixie::Key::F2);
+            checkedOverviewToggle = true;
+            result["f2OverviewRestored"] = true;
+        }
+        markers();
+        check(resting == read() && renderer.NodeContext().Current() == NoItem, "Clear left a marker visual change: " + name);
+        result["clearRestoresMarkersExactly"] = true;
+    }
+    check(glGetError() == GL_NO_ERROR, "Node selection smoke encountered an OpenGL error");
+    report["status"] = "passed";
+    report["windowVisible"] = false;
+    report["graphics"] = GraphicsIdentity();
+    report["framebuffer"] = {size.width, size.height};
+    report["graphViewport"] = {viewport.width, viewport.height};
+    report["graph"] = {{"vertices", graph.nodes.size()}, {"edges", graph.edges.size()}};
+    WriteJson(output / "node-selection.json", report);
+}
+
 int Run(int argc, char** argv) {
     auto identity = RuntimeIdentity();
     identity["graphEngine"] = GraphEngineIdentity();
@@ -2094,29 +3523,75 @@ int Run(int argc, char** argv) {
         return 0;
     }
     const auto mode = argc >= 2 ? std::string_view(argv[1]) : std::string_view{};
+    const auto executable = ModulePath(nullptr);
+    const auto sceneData = executable.parent_path() / "data" / "scene25";
+    if (mode == "--weighted-replay") {
+        if (argc != 4 && (argc != 6 || std::string_view(argv[4]) != "--catalog"))
+            throw std::invalid_argument("Usage: --weighted-replay pilot.json output.json [--catalog directory]");
+        if (!WeightedSelectionAvailable)
+            throw std::runtime_error("The selected CatgirlGraphEngine SDK does not expose weighted selection");
+        const auto data = argc == 6 ? std::filesystem::path(argv[5]) : sceneData;
+        if (std::filesystem::exists(argv[3])) throw std::invalid_argument("Choose a fresh replay output file");
+        const auto cases = LoadWeightedPilot(argv[2]);
+        const auto inputIdentity = WeightedInputIdentity(data, argv[2]);
+        auto report = ReplayWeightedPilot(EngineCatalog::FromScene(data), cases);
+        report["graphEngine"] = identity.at("graphEngine");
+        report["executableSha256"] = FileSha256(executable);
+        report["inputs"] = inputIdentity;
+        WriteJson(argv[3], report);
+        return 0;
+    }
     const bool smoke = mode == "--smoke" && argc >= 3;
     const bool capture = mode == "--capture-semantic" && argc >= 3;
     const bool spatialCapture = mode == "--capture-spatial" && argc == 3;
     const bool overviewCapture = mode == "--capture-overview" && argc >= 3;
     const bool clusterSmoke = mode == "--cluster-smoke" && argc >= 3;
     const bool anchorSmoke = mode == "--anchor-smoke" && argc >= 3;
+    const bool relationSmoke = mode == "--relation-smoke" && argc >= 3;
+    const bool weightedSmoke = mode == "--weighted-smoke" && argc >= 3;
+    const bool connectionsSmoke = mode == "--connections-smoke" && argc >= 3;
+    const bool nodeSelectionSmoke = mode == "--node-selection-smoke" && argc >= 3;
+    const bool sidebarSmoke = mode == "--sidebar-smoke" && argc >= 3;
+    const bool weightEditSmoke = mode == "--connection-edit-smoke" && argc >= 3;
     const bool authored = mode == "--authored-evidence" && argc == 4;
-    const auto executable = ModulePath(nullptr);
     auto data = executable.parent_path() / "data";
     std::filesystem::path overlayPath, revisionPath, metricsOutput, qualificationOutput, sceneDraftPath, sceneSmokePath, clusterPath;
+    std::filesystem::path weightedPilotPath, nodeViews;
+    std::filesystem::path connectionsDraft, preferencesPath;
+    std::optional<POINT> windowPosition;
+    bool customCatalog = false;
     std::optional<std::string_view> captureFocus;
     bool captureVolumes = true;
     bool headless = false;
     bool referenceLayout = spatialCapture;
     const bool legacyEvidence = spatialCapture || authored;
     if (!legacyEvidence) {
-        const bool evidence = smoke || capture || overviewCapture || clusterSmoke || anchorSmoke;
+        const bool evidence = smoke || capture || overviewCapture || clusterSmoke || anchorSmoke || relationSmoke ||
+            weightedSmoke || connectionsSmoke || nodeSelectionSmoke || sidebarSmoke || weightEditSmoke;
         for (int index = evidence ? 3 : 1; index < argc; index += 2) {
             if (index + 1 >= argc) throw std::invalid_argument("Each catalog option needs a value");
             const auto flag = std::string_view(argv[index]);
             const std::filesystem::path path(argv[index + 1]);
-            if (flag == "--catalog") data = path;
-            else if (flag == "--cluster-layout") clusterPath = path;
+            if (flag == "--catalog") {
+                data = path;
+                customCatalog = true;
+            }
+            else if (nodeSelectionSmoke && flag == "--views") nodeViews = path;
+            else if (flag == "--cluster-layout" && !nodeSelectionSmoke) clusterPath = path;
+            else if ((weightedSmoke || !evidence) && flag == "--weighted-pilot") weightedPilotPath = path;
+            else if ((connectionsSmoke || sidebarSmoke || weightEditSmoke || !evidence) && flag == "--connections-draft") connectionsDraft = path;
+            else if (!evidence && flag == "--connection-preferences") preferencesPath = path;
+            else if (!evidence && flag == "--window-position") {
+                const std::string location(argv[index + 1]);
+                const auto separator = location.find(',');
+                if (separator == std::string::npos) throw std::invalid_argument("Choose a window position as X,Y");
+                std::size_t xLength = 0, yLength = 0;
+                const long x = std::stol(location.substr(0, separator), &xLength);
+                const long y = std::stol(location.substr(separator + 1), &yLength);
+                if (xLength != separator || yLength != location.size() - separator - 1)
+                    throw std::invalid_argument("Choose a window position as X,Y");
+                windowPosition = POINT{x, y};
+            }
             else if (flag == "--layout") {
                 const auto value = std::string_view(argv[index + 1]);
                 if (value != "reference" && value != "connected")
@@ -2142,10 +3617,50 @@ int Run(int argc, char** argv) {
             }
             else throw std::invalid_argument("Unknown catalog option");
         }
-        if (!sceneDraftPath.empty()) {
+        if (nodeSelectionSmoke) {
+            if (nodeViews.empty()) throw std::invalid_argument("Node selection smoke requires --views");
+            if (!std::filesystem::create_directories(argv[2]))
+                throw std::invalid_argument("Choose a fresh node selection smoke directory");
+        }
+        if (weightedSmoke && weightedPilotPath.empty())
+            throw std::invalid_argument("Weighted smoke requires --weighted-pilot");
+        if (connectionsSmoke) {
+            if (connectionsDraft.empty()) throw std::invalid_argument("Connection smoke requires --connections-draft");
+            if (!ConnectionsAvailable) throw std::runtime_error("Connection authoring requires a compatible SDK");
+            if (!std::filesystem::create_directories(argv[2]))
+                throw std::invalid_argument("Choose a fresh connection smoke directory");
+            preferencesPath = std::filesystem::path(argv[2]) / "isolated-preferences.json";
+        }
+        if (weightEditSmoke) {
+            if (!ConnectionWeightEditingAvailable) throw std::runtime_error("Weight edit smoke requires SDK 0.1.0.4 or newer");
+            if (connectionsDraft.empty()) throw std::invalid_argument("Weight edit smoke requires --connections-draft with the fixture");
+            if (!std::filesystem::create_directories(argv[2]))
+                throw std::invalid_argument("Choose a fresh weight edit smoke directory");
+            preferencesPath = std::filesystem::path(argv[2]) / "isolated-preferences.json";
+        }
+        if (sidebarSmoke) {
+            if (!std::filesystem::create_directories(argv[2]))
+                throw std::invalid_argument("Choose a fresh sidebar smoke directory");
+            if (!connectionsDraft.empty()) preferencesPath = std::filesystem::path(argv[2]) / "isolated-preferences.json";
+        }
+        if (!connectionsDraft.empty()) {
+            if (!ConnectionsAvailable) throw std::runtime_error("Connection authoring requires a compatible SDK");
+            if (preferencesPath.empty()) throw std::invalid_argument("Specify --connection-preferences for connection review");
+            if (!weightedPilotPath.empty() || !sceneDraftPath.empty() || !sceneSmokePath.empty() ||
+                !qualificationOutput.empty() || !metricsOutput.empty())
+                throw std::invalid_argument("Connection review uses its own scene draft");
+            if (!customCatalog) data = sceneData;
+        } else if (!preferencesPath.empty()) throw std::invalid_argument("Connection preferences require --connections-draft");
+        else if (!weightedPilotPath.empty()) {
+            if (!WeightedSelectionAvailable)
+                throw std::runtime_error("The selected CatgirlGraphEngine SDK does not expose weighted selection");
+            if (!sceneDraftPath.empty() || !sceneSmokePath.empty() || !qualificationOutput.empty() || !metricsOutput.empty())
+                throw std::invalid_argument("Weighted pilot uses its own scene draft and request");
+            if (!customCatalog) data = sceneData;
+        } else if (!sceneDraftPath.empty()) {
             if (!overlayPath.empty() || !revisionPath.empty() || !qualificationOutput.empty() || !metricsOutput.empty())
                 throw std::invalid_argument("The experimental scene uses an isolated runtime directory");
-            data = executable.parent_path() / "data" / "scene25";
+            data = sceneData;
         } else if (!sceneSmokePath.empty()) throw std::invalid_argument("Scene smoke requires --scene-draft");
         if (!qualificationOutput.empty()) {
             if (!metricsOutput.empty() || !overlayPath.empty() || !revisionPath.empty())
@@ -2175,13 +3690,17 @@ int Run(int argc, char** argv) {
     }
     const auto dataset = data / "graph.json";
     const auto newMap = data / "classification.json";
-    const auto overlay = std::filesystem::exists(newMap) ? newMap : data / "mapa_macros_grafo.json";
+    const auto stagedMap = data / "mapa_macros_grafo.json";
+    const auto overlay = std::filesystem::exists(newMap) ? newMap :
+        (!weightedPilotPath.empty() || !connectionsDraft.empty()) && !std::filesystem::exists(stagedMap) ?
+        data / "explorer" / "mapa_macros_grafo.json" : stagedMap;
     const bool qualify = !qualificationOutput.empty();
     if (!headless) ConfigureLocalOpenGl(executable.parent_path());
     const auto start = Clock::now();
     const auto beforeLoad = !qualify && metricsOutput.empty() ? Json{} : Memory();
     const auto catalogStart = Clock::now();
-    const auto catalog = sceneDraftPath.empty() ? EngineCatalog::FromGraph(dataset) : EngineCatalog::FromScene(data);
+    const auto catalog = sceneDraftPath.empty() && weightedPilotPath.empty() && connectionsDraft.empty() ?
+        EngineCatalog::FromGraph(dataset) : EngineCatalog::FromScene(data);
     const auto catalogMs = Milliseconds(catalogStart);
     GraphLoadTimings graphTimings;
     const auto graph = Graph::FromCatalog(catalog, qualify ? &graphTimings : nullptr);
@@ -2190,6 +3709,27 @@ int Run(int argc, char** argv) {
     const auto afterLoad = qualify ? Memory() : Json{};
     const auto beforeHash = Clock::now();
     const auto datasetHash = FileSha256(dataset);
+    std::optional<Connections> connections;
+    if (!connectionsDraft.empty()) {
+        const auto storeName = std::filesystem::weakly_canonical(std::filesystem::absolute(preferencesPath)).wstring();
+        for (const auto& input : {overlayPath, revisionPath, clusterPath, connectionsDraft, data / "manifest.json",
+                                  dataset, data / "scene25.json", overlay}) {
+            if (input.empty()) continue;
+            const auto inputName = std::filesystem::weakly_canonical(std::filesystem::absolute(input)).wstring();
+            if (CompareStringOrdinal(inputName.c_str(), -1, storeName.c_str(), -1, TRUE) == CSTR_EQUAL ||
+                (std::filesystem::exists(input) && std::filesystem::exists(preferencesPath) &&
+                 std::filesystem::equivalent(input, preferencesPath)))
+                throw std::invalid_argument("Use a separate file for connection preferences");
+        }
+        identity["inputs"] = WeightedInputIdentity(data, connectionsDraft);
+        connections.emplace(catalog, graph, connectionsDraft, data / "scene25.json", preferencesPath);
+    }
+    std::optional<WeightedInspection> weighted;
+    if (!weightedPilotPath.empty()) {
+        auto cases = LoadWeightedPilot(weightedPilotPath);
+        identity["inputs"] = WeightedInputIdentity(data, weightedPilotPath);
+        weighted.emplace(catalog, graph, std::move(cases));
+    }
     std::optional<Json> sceneProjection;
     if (!sceneDraftPath.empty()) {
         const auto manifest = Json::parse(ReadEngineInput(data / "manifest.json"));
@@ -2238,27 +3778,58 @@ int Run(int argc, char** argv) {
         return 0;
     }
     pixie::Window window;
-    auto windowSize = InitialWindowSize();
+    auto windowSize = nodeSelectionSmoke || sidebarSmoke || weightEditSmoke ? pixie::FramebufferSize{Width, Height} : InitialWindowSize();
     if (spatialCapture) {
         // Match the aspect of the historical graph viewport in the current window.
         constexpr double referenceAspect = 1042.0 / 785.0;
         windowSize.height = std::clamp(static_cast<int>(
             (windowSize.width - PanelWidth(windowSize.width)) / referenceAspect), 320, windowSize.height);
     }
+    const bool visible = !smoke && !overviewCapture && !clusterSmoke && !anchorSmoke && !relationSmoke &&
+        !weightedSmoke && !connectionsSmoke && !nodeSelectionSmoke && !sidebarSmoke && !weightEditSmoke && sceneSmokePath.empty();
     if (!window.Create(windowSize.width, windowSize.height,
                        sceneProjection ? "Cat Girl Graph Explorer / Experimental 2.5" : std::string(Title),
-                       !smoke && !overviewCapture && !clusterSmoke && !anchorSmoke && sceneSmokePath.empty())) {
+                       visible && !windowPosition)) {
         throw std::runtime_error("Cannot open a Pixie OpenGL 4.5 window");
+    }
+    if (visible && windowPosition) {
+        const auto native = NativeWindow(window);
+        if (!SetWindowPos(native, nullptr, windowPosition->x, windowPosition->y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE))
+            throw std::runtime_error("Cannot position the Explorer window");
+        ShowWindow(native, SW_SHOWNOACTIVATE);
     }
     window.MakeCurrent();
     if (!pixie::LoadGl()) throw std::runtime_error("Cannot initialize Pixie OpenGL");
-    window.SetVsync(!smoke && !qualify && metricsOutput.empty());
+    window.SetVsync(!smoke && !nodeSelectionSmoke && !qualify && metricsOutput.empty());
     const auto beforeRenderer = Clock::now();
     ScaleRenderTrace trace;
     const auto initialFrame = window.GetFramebufferSize();
     const pixie::FramebufferSize initialViewport{initialFrame.width - PanelWidth(initialFrame.width), initialFrame.height};
     Renderer renderer(graph, map, initialViewport, qualify ? &trace : nullptr, referenceLayout, clusterPath);
     if (sceneProjection) renderer.SetSceneProjection(*sceneProjection);
+    if (weighted) renderer.SetWeightedInspection(*weighted);
+    if (connections) renderer.SetConnections(*connections);
+#if defined(EXPLORER_CONNECTION_WEIGHT_EDIT)
+    if (weightEditSmoke) {
+        identity["datasetSha256"] = datasetHash;
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateConnectionEditing(graph, map, window, renderer, *connections, catalog, connectionsDraft,
+            data / "scene25.json", preferencesPath, argv[2], std::move(identity));
+        return 0;
+    }
+#endif
+    if (sidebarSmoke) {
+        identity["datasetSha256"] = datasetHash;
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateSidebar(graph, map, window, renderer, connections ? &*connections : nullptr, argv[2], std::move(identity));
+        return 0;
+    }
+    if (nodeSelectionSmoke) {
+        identity["datasetSha256"] = datasetHash;
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateNodeSelection(graph, map, window, renderer, argv[2], nodeViews, std::move(identity));
+        return 0;
+    }
     if (clusterSmoke) {
         ValidateClusters(graph, map, catalog, window, renderer, argv[2], clusterPath, datasetHash);
         return 0;
@@ -2269,15 +3840,34 @@ int Run(int argc, char** argv) {
         ValidateAnchors(graph, map, window, renderer, argv[2], std::move(identity));
         return 0;
     }
+    if (relationSmoke) {
+        identity["datasetSha256"] = datasetHash;
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateRelationInspection(graph, map, window, renderer, argv[2], std::move(identity));
+        return 0;
+    }
+    if (weightedSmoke) {
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateWeightedPilot(graph, map, window, renderer, *weighted, argv[2], std::move(identity));
+        return 0;
+    }
+    if (connectionsSmoke) {
+        identity["executableSha256"] = FileSha256(executable);
+        ValidateConnections(graph, map, window, renderer, *connections, catalog, connectionsDraft, data / "scene25.json",
+                            preferencesPath, argv[2], std::move(identity));
+        return 0;
+    }
     if (!sceneSmokePath.empty()) {
         auto navigation = renderer.MakeNavigation();
         SemanticBrowser browser;
         const auto size = window.GetFramebufferSize();
         navigation.Update({size.width - PanelWidth(size.width), size.height});
         const auto pose = navigation.Pose();
+        browser.SwitchTab(SidebarTab::Inspect, false);
         browser.ShowScene(true);
         renderer.Draw(navigation, browser, size);
-        if (!renderer.ControlPoint({ActionKind::SceneProjection})) throw std::runtime_error("Missing scene inspector control");
+        if (!renderer.ControlPoint({ActionKind::SidebarTab, static_cast<std::size_t>(SidebarTab::Inspect)}))
+            throw std::runtime_error("Missing scene inspector tab");
         const auto projected = std::ranges::find_if(sceneProjection->at("fields"), [](const Json& row) {
             return row.at("state") == "effective" && !row.at("canonicalValues").empty();
         });
@@ -2380,7 +3970,10 @@ int Run(int argc, char** argv) {
     PlatformInput platformInput(window);
     auto navigation = renderer.MakeNavigation();
     SemanticBrowser browser;
-    if (sceneProjection) browser.ShowScene(true);
+    if (sceneProjection || weighted) {
+        browser.SwitchTab(weighted ? SidebarTab::Calibrate : SidebarTab::Inspect, false);
+        browser.ShowScene(true);
+    }
     auto previous = Clock::now();
     for (;;) {
         window.PollEvents();

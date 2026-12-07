@@ -4,7 +4,7 @@
 #include "Semantic.hpp"
 
 namespace explorer {
-enum class RelationOrigin { Explicit, Derived, Authored };
+enum class RelationOrigin { Explicit, Derived, Authored, PreferencePreview, PreferenceOverride };
 enum class LinkFilter { Both, Imported, Authored, Explicit, Derived, Count };
 enum class DirectionFilter { Any, Directed, Undirected };
 enum class IntensityFilter { Any, Unscored, Low, High };
@@ -36,6 +36,8 @@ bool Includes(const SemanticMap& map, const RelationQuery& query, const VisibleR
 bool AllowsOrigin(LinkFilter filter, RelationOrigin origin);
 std::string_view OriginName(RelationOrigin origin);
 VisibleRelation Imported(const Edge& edge);
+std::vector<VisibleRelation> IncidentRelations(const Graph& graph, const SemanticMap& map, const LinkOverlay* overlay,
+                                               Vertex origin, const RelationQuery& query);
 Neighborhood Explore(const Graph& graph, const SemanticMap& map, const LinkOverlay& overlay,
                      Vertex origin, const RelationQuery& query, std::size_t budget);
 }  // namespace explorer

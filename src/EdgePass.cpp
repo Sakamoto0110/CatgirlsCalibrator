@@ -24,6 +24,7 @@ layout(location = 3) in vec4 treatment;
 layout(location = 0) uniform mat4 view;
 layout(location = 1) uniform mat4 projection;
 layout(location = 2) uniform vec2 pixelSize;
+layout(location = 11) uniform float localWidth;
 
 #ifdef DRAW_BUNDLE
 layout(location = 4) in vec3 lane;
@@ -32,6 +33,7 @@ layout(location = 5) uniform vec3 entryPole;
 layout(location = 6) uniform vec2 bundleDetail;
 layout(location = 8) uniform int stepsPerLeg;
 layout(location = 9) uniform mat4 viewProjection;
+layout(location = 10) uniform bool bridgeArrows;
 
 vec3 poleTangent(vec3 terminal, vec3 corridor, float gap) {
     float span = length(terminal);
@@ -146,23 +148,35 @@ void main() {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     bool atEnd = (gl_VertexID & 2) != 0;
     float opacity = 1.0;
+    float arrowArm = treatment.w;
 #ifdef DRAW_BUNDLE
     int pieces = 3 * stepsPerLeg;
     int part = gl_InstanceID % pieces;
-    float rank = float(gl_InstanceID / pieces);
+    int endPart = part + 1;
+    bool bridgeArrow = bridgeArrows && gl_InstanceID >= pieces;
+    if (bridgeArrow) {
+        // The two chevrons share the sampled curve with the stroke. Place
+        // one on either side of the bridge center so nearby nodes can occlude
+        // the middle of a corridor without removing its only arrow.
+        int arm = gl_InstanceID - pieces;
+        part = stepsPerLeg + (arm < 2 ? stepsPerLeg / 4 : 3 * stepsPerLeg / 4);
+        endPart = part - stepsPerLeg / 4;
+        arrowArm = (arm & 1) == 0 ? -1.0 : 1.0;
+    }
+    float rank = bridgeArrow ? 0.0 : float(gl_InstanceID / pieces);
     corridorDistance = bundleDetail.x;
     opacity = clamp((bundleDetail.y - rank) / REVEAL_STRANDS, 0.0, 1.0) * mix(1.0, 0.82, bundleDetail.x);
     vec3 a = (view * vec4(bundlePoint(part), 1.0)).xyz;
-    vec3 b = (view * vec4(bundlePoint(part + 1), 1.0)).xyz;
+    vec3 b = (view * vec4(bundlePoint(endPart), 1.0)).xyz;
 #else
     vec3 a = (view * vec4(fromPosition, 1.0)).xyz;
     vec3 b = (view * vec4(toPosition, 1.0)).xyz;
 #endif
     vec4 p = projection * vec4(a, 1.0);
     vec4 q = projection * vec4(b, 1.0);
-    bool arrow = treatment.w != 0.0;
+    bool arrow = arrowArm != 0.0;
     float halfWidth = colorWidth.w * 0.5;
-    float extent = halfWidth + (treatment.y > 0.0 ? 2.5 : 0.5);
+    float extent = halfWidth + localWidth + (!arrow && treatment.y > 0.0 ? 2.5 : 0.5);
     // Clip before dividing by w. Leave room for stroke coverage and arrow arms.
     vec2 margin = vec2(1.0) + pixelSize * (extent + (arrow ? 9.0 : 0.0));
     float first = 0.0, last = 1.0;
@@ -186,7 +200,7 @@ void main() {
     if (arrow) {
         vec2 back = delta / span;
         float arrowLength = min(span, 8.0);
-        delta = (back + treatment.w * 0.46 * vec2(-back.y, back.x)) * arrowLength;
+        delta = (back + arrowArm * 0.46 * vec2(-back.y, back.x)) * arrowLength;
         span = length(delta);
         end = vec4((startPx + delta) * pixelSize * start.w, start.zw);
     }
@@ -194,12 +208,12 @@ void main() {
     vec2 direction = delta / span;
     // Use the screen axis for dash phase so clipping cannot restart the pattern.
     float phase = dot(startPx, direction);
-    float dash = treatment.z * smoothstep(3.0, 11.0, span);
+    float dash = arrow ? 0.0 : treatment.z * smoothstep(3.0, 11.0, span);
     float side = (gl_VertexID & 1) != 0 ? extent : -extent;
     vec4 position = atEnd ? end : start;
     vec2 join = direction;
 #ifdef DRAW_BUNDLE
-    if (treatment.z > 0.0) {
+    if (!arrow && treatment.z > 0.0) {
         vec4 origin = viewProjection * vec4(fromPosition, 1.0);
         vec4 successor = viewProjection * vec4(bundlePoint(1), 1.0);
         vec2 initial = projectPixel(successor) - projectPixel(origin);
@@ -208,7 +222,7 @@ void main() {
         dash = treatment.z;
     }
     int step = atEnd ? part + 1 : part;
-    if (step > 0 && step < pieces && (atEnd ? last == 1.0 : first == 0.0)) {
+    if (!arrow && step > 0 && step < pieces && (atEnd ? last == 1.0 : first == 0.0)) {
         vec4 before = atEnd ? p : viewProjection * vec4(bundlePoint(step - 1), 1.0);
         vec4 after = atEnd ? viewProjection * vec4(bundlePoint(step + 1), 1.0) : q;
         join = screenJoin(before, atEnd ? q : p, after, direction);
@@ -218,7 +232,7 @@ void main() {
     gl_Position = position;
     viewPosition = mix(a, b, atEnd && !arrow ? last : first);
     stroke = vec4(colorWidth.rgb, halfWidth);
-    finish = vec3(treatment.xy * opacity, dash);
+    finish = vec3(treatment.x * opacity, arrow ? 0.0 : treatment.y * opacity, dash);
     offsetPx = vec2(phase + (atEnd ? span : 0.0), side);
 }
 )glsl";
@@ -226,6 +240,7 @@ void main() {
 constexpr std::string_view FragmentShader = R"glsl(#version 450 core
 layout(location = 3) uniform vec4 fadeRange;
 layout(location = 7) uniform vec2 corridorGain;
+layout(location = 11) uniform float localWidth;
 
 flat in vec4 stroke;
 flat in vec3 finish;
@@ -238,14 +253,15 @@ out vec4 fragColor;
 
 void main() {
     float across = abs(offsetPx.y);
-    float core = clamp(stroke.w + 0.5 - across, 0.0, 1.0) * finish.x;
-    float halo = finish.y * (1.0 - smoothstep(stroke.w, stroke.w + 2.5, across));
+    float distance = length(viewPosition);
+    float halfWidth = stroke.w + localWidth * (1.0 - smoothstep(8.0, 24.0, distance));
+    float core = clamp(halfWidth + 0.5 - across, 0.0, 1.0) * finish.x;
+    float halo = finish.y * (1.0 - smoothstep(halfWidth, halfWidth + 2.5, across));
     float dash = 1.0;
     if (finish.z > 0.0) {
         float phase = abs(mod(offsetPx.x + 5.0, 10.0) - 5.0);
         dash = mix(1.0, clamp(3.25 - phase, 0.0, 1.0), finish.z);
     }
-    float distance = length(viewPosition);
     float fade = smoothstep(fadeRange.x, fadeRange.y, distance);
     float distant = fadeRange.z > 0.0 ? smoothstep(fadeRange.z, fadeRange.w, distance) : 0.0;
     // Distant background wires overlap heavily. Reduce their contribution
@@ -285,7 +301,7 @@ void ConfigureStrokeAttributes(GLuint array, std::size_t start) {
 }
 }  // namespace
 
-BundleDetail BundleDetailAt(const BundleCorridor& corridor, const pixie::View& view) {
+BundleDetail BundleDetailAt(const BundleCorridor& corridor, const pixie::View& view, EdgeLayer layer) {
     const auto from = pxVec3(view.ViewMatrix() * glm::dvec4(pxVec3(corridor.exit), 1.0));
     const auto to = pxVec3(view.ViewMatrix() * glm::dvec4(pxVec3(corridor.entry), 1.0));
     const auto segment = to - from;
@@ -296,8 +312,9 @@ BundleDetail BundleDetailAt(const BundleCorridor& corridor, const pixie::View& v
     const auto near = static_cast<double>(corridor.fullDetailDistance);
     const float distantFraction = static_cast<float>(glm::smoothstep(near, near * 2.5, distance));
     const auto count = static_cast<float>(corridor.count);
-    const auto limit = std::lerp(count, std::min(count, FarStrands),
-        distantFraction * (2.0f - distantFraction)) + RevealBand;
+    const auto visible = layer == EdgeLayer::Incident ? count :
+        std::lerp(count, std::min(count, FarStrands), distantFraction * (2.0f - distantFraction));
+    const auto limit = visible + RevealBand;
     const auto submitted = std::min(corridor.count, static_cast<std::size_t>(std::ceil(limit)));
     // The revealed strands still share their poles. Bound both the
     // per-strand contribution and the color ceiling as the bundle fills.
@@ -315,6 +332,7 @@ pxColorRgba RelationColor(std::string_view type) {
     if (type == "incompatible") return {248, 103, 117};
     if (type == "requires" || type == "requires-theme" || type == "requires-scoped-value") return {250, 204, 94};
     if (type == "prefers") return {186, 147, 255};
+    if (type == "preference") return {191, 163, 255};
     if (type == "similar") return {119, 222, 238};
     if (type == "template-condition") return {252, 186, 93};
     if (type == "default" || type == "prefab-default" || type == "fixed") return {111, 223, 179};
@@ -330,14 +348,21 @@ EdgeStyle StructuralEdgeStyle() {
     return {{Tint(RelationColor("contains")), 0.85f}, {0.40f, 0.0f, 0.0f, 0.0f}};
 }
 
+EdgeStyle IncidentStructuralEdgeStyle(std::size_t degree) {
+    const float crowding = glm::smoothstep(12.0f, 64.0f, static_cast<float>(degree));
+    const auto base = Tint(RelationColor("contains"));
+    const auto color = glm::mix(base, pxVec3f{0.82f, 0.87f, 0.96f}, 0.48f * (1.0f - crowding));
+    return {{color, std::lerp(1.85f, 1.10f, crowding)}, {std::lerp(0.80f, 0.53f, crowding), 0.0f, 0.0f, 0.0f}};
+}
+
 EdgeStyle RelationEdgeStyle(const VisibleRelation& relation, EdgeLayer layer) {
     const bool authored = relation.origin == RelationOrigin::Authored;
     float width = authored ? 1.15f : 0.9f;
     float opacity = authored ? 0.57f : 0.32f;
     float light = authored ? 0.83f : 0.67f;
-    if (layer == EdgeLayer::Neighborhood) {
-        width = 1.35f;
-        opacity = 0.60f;
+    if (layer == EdgeLayer::Incident) {
+        width = 1.55f;
+        opacity = 0.68f;
         light = 0.86f;
     } else if (layer == EdgeLayer::Highlight) {
         width = 2.1f;
@@ -353,6 +378,15 @@ EdgeStyle RelationEdgeStyle(const VisibleRelation& relation, EdgeLayer layer) {
     }
     return {{Tint(RelationColor(relation.type)) * light, width},
             {opacity, halo, IsRestriction(relation.type) ? 1.0f : 0.0f, 0.0f}};
+}
+
+EdgeStyle WeightedEdgeStyle(EdgeStyle style, double weight) {
+    const auto strength = static_cast<float>(std::clamp(std::abs(weight), 0.0, 1.0));
+    const auto peak = std::max({style.colorWidth.r, style.colorWidth.g, style.colorWidth.b, 0.01f});
+    const auto rgb = glm::vec3(style.colorWidth) * std::min(1.0f / peak, 1.0f + 0.12f * strength);
+    style.colorWidth = {rgb, std::min(3.0f, style.colorWidth.w + 0.9f * strength)};
+    style.treatment.y = std::max(style.treatment.y, 0.24f * strength);
+    return style;
 }
 
 void AddEdgeArrow(std::vector<EdgeSegment>& segments, pxVec3 approach, pxVec3 target, double radius, EdgeStyle style) {
@@ -450,9 +484,10 @@ void EdgeBundles::Upload(std::span<const BundleStrand> strands, std::vector<Bund
 }
 
 void EdgePass::Draw(const pixie::View& view, std::span<const EdgeBuffer* const> base,
-                    const EdgeBuffer& neighborhood, const EdgeBuffer& highlight,
+                    const EdgeBuffer& incident, const EdgeBuffer& highlight,
                     std::span<const EdgeBuffer* const> outlines, const EdgeBuffer* selectedOutline,
-                    EdgeBundles::DrawBuffer bundles, EdgeBundles::DrawBuffer neighborhoodBundles) const {
+                    EdgeBundles::DrawBuffer bundles, EdgeBundles::DrawBuffer incidentBundles,
+                    EdgeBundles::DrawBuffer highlightBundle, bool directedHighlight) const {
     const auto size = view.Viewport();
     if (size.width <= 0 || size.height <= 0) return;
     const glm::mat4 camera(view.ViewMatrix()), projection(view.ProjectionMatrix());
@@ -464,6 +499,7 @@ void EdgePass::Draw(const pixie::View& view, std::span<const EdgeBuffer* const> 
     };
     setView(id);
     glProgramUniform2f(id, 7, 1.0f, 1.0f);
+    glProgramUniform1f(id, 11, 0.0f);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glDepthMask(GL_FALSE);
@@ -482,20 +518,23 @@ void EdgePass::Draw(const pixie::View& view, std::span<const EdgeBuffer* const> 
         for (const auto* buffer : outlines) draw(*buffer);
         if (selectedOutline && !selectedOutline->Empty()) draw(*selectedOutline);
     }
-    glProgramUniform4f(id, 3, 3.0f, 24.0f, 64.0f, 158.0f);
-    for (const auto* buffer : base) draw(*buffer);
-    const auto drawBundles = [&](EdgeBundles::DrawBuffer group, const glm::vec4& fade) {
+    const bool inspecting = !highlight.Empty() || !highlightBundle.corridors.empty();
+    const auto drawBundles = [&](EdgeBundles::DrawBuffer group, const glm::vec4& fade, EdgeLayer layer) {
         if (group.corridors.empty()) return;
         const auto curved = bundleProgram_.Id();
         setView(curved);
         const glm::mat4 viewProjection(view.ViewProjection());
         glProgramUniformMatrix4fv(curved, 9, 1, GL_FALSE, &viewProjection[0][0]);
         glProgramUniform4fv(curved, 3, 1, &fade.x);
+        const bool selected = layer == EdgeLayer::Highlight;
+        const bool arrows = selected && directedHighlight;
+        glProgramUniform1i(curved, 10, arrows);
         glUseProgram(curved);
         glBindVertexArray(bundleArray_);
         for (const auto& corridor : group.corridors) {
-            const auto detail = BundleDetailAt(corridor, view);
-            const int segments = 3 * detail.stepsPerLeg;
+            const auto detail = selected ? BundleDetail{0.0f, RevealBand, 1.0f, 1.0f,
+                corridor.count, CloseStepsPerLeg} : BundleDetailAt(corridor, view, layer);
+            const int segments = 3 * detail.stepsPerLeg + (arrows ? 4 : 0);
             glVertexArrayVertexBuffer(bundleArray_, 0, group.buffer,
                 static_cast<GLintptr>(corridor.first * sizeof(BundleStrand)), sizeof(BundleStrand));
             glVertexArrayBindingDivisor(bundleArray_, 0, segments);
@@ -509,13 +548,23 @@ void EdgePass::Draw(const pixie::View& view, std::span<const EdgeBuffer* const> 
         glBindVertexArray(array_);
         glUseProgram(id);
     };
-    drawBundles(bundles, {3.0f, 24.0f, 64.0f, 158.0f});
-    if (!neighborhood.Empty()) {
-        glProgramUniform4f(id, 3, 1.5f, 15.0f, 0.0f, 0.0f);
-        draw(neighborhood);
+    if (!inspecting) {
+        if (!base.empty()) {
+            glProgramUniform1f(id, 11, 0.225f);
+            glProgramUniform4f(id, 3, 1.1f, 12.0f, 64.0f, 158.0f);
+            for (const auto* buffer : base) draw(*buffer);
+            glProgramUniform1f(id, 11, 0.0f);
+        }
+        drawBundles(bundles, {3.0f, 24.0f, 64.0f, 158.0f}, EdgeLayer::Base);
+        if (!incident.Empty()) {
+            glProgramUniform4f(id, 3, 0.8f, 6.0f, 0.0f, 0.0f);
+            draw(incident);
+        }
+        drawBundles(incidentBundles, {1.5f, 15.0f, 0.0f, 0.0f}, EdgeLayer::Incident);
     }
-    drawBundles(neighborhoodBundles, {1.5f, 15.0f, 0.0f, 0.0f});
+    drawBundles(highlightBundle, {0.55f, 7.0f, 0.0f, 0.0f}, EdgeLayer::Highlight);
     if (!highlight.Empty()) {
+        glProgramUniform2f(id, 7, 1.0f, 1.0f);
         glProgramUniform4f(id, 3, 0.55f, 7.0f, 0.0f, 0.0f);
         draw(highlight);
     }

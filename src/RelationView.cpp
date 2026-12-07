@@ -4,6 +4,7 @@
 
 namespace explorer {
 bool AllowsOrigin(LinkFilter filter, RelationOrigin origin) {
+    if (origin == RelationOrigin::PreferencePreview || origin == RelationOrigin::PreferenceOverride) return false;
     switch (filter) {
     case LinkFilter::Both: return true;
     case LinkFilter::Imported: return origin != RelationOrigin::Authored;
@@ -19,6 +20,8 @@ std::string_view OriginName(RelationOrigin origin) {
     case RelationOrigin::Explicit: return "Explicit";
     case RelationOrigin::Derived: return "Derived";
     case RelationOrigin::Authored: return "Authored";
+    case RelationOrigin::PreferencePreview: return "Preview";
+    case RelationOrigin::PreferenceOverride: return "Override";
     }
     return {};
 }
@@ -47,6 +50,25 @@ bool Includes(const SemanticMap& map, const RelationQuery& query, const VisibleR
 VisibleRelation Imported(const Edge& edge) {
     return {edge.from, edge.to, edge.type, edge.derivation ? RelationOrigin::Derived : RelationOrigin::Explicit,
         edge.directed, std::nullopt};
+}
+
+std::vector<VisibleRelation> IncidentRelations(const Graph& graph, const SemanticMap& map, const LinkOverlay* overlay,
+                                               Vertex origin, const RelationQuery& query) {
+    std::vector<VisibleRelation> result;
+    if (origin == NoItem) return result;
+    const auto append = [&](const VisibleRelation& edge) {
+        if (Includes(map, query, edge)) result.push_back(edge);
+    };
+    for (const auto index : graph.At(origin).relations) append(Imported(graph.edges[index]));
+    if (overlay && AllowsOrigin(query.origin, RelationOrigin::Authored)) {
+        for (const auto index : overlay->Incident(origin)) {
+            const auto& fields = overlay->Links()[index].fields;
+            const auto ends = overlay->Resolve(fields);
+            if (ends.from && ends.to) append({*ends.from, *ends.to, RelationName(fields.kind), RelationOrigin::Authored,
+                fields.direction == LinkDirection::Directed, fields.intensity});
+        }
+    }
+    return result;
 }
 
 Neighborhood Explore(const Graph& graph, const SemanticMap& map, const LinkOverlay& overlay,

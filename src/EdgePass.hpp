@@ -10,7 +10,7 @@
 #include <span>
 
 namespace explorer {
-enum class EdgeLayer { Base, Neighborhood, Highlight };
+enum class EdgeLayer { Base, Incident, Highlight };
 
 struct EdgeStyle {
     glm::vec4 colorWidth;  // RGB and core width in framebuffer pixels
@@ -39,10 +39,12 @@ struct BundleDetail {
     int stepsPerLeg;
 };
 
-BundleDetail BundleDetailAt(const BundleCorridor& corridor, const pixie::View& view);
+BundleDetail BundleDetailAt(const BundleCorridor& corridor, const pixie::View& view, EdgeLayer layer = EdgeLayer::Base);
 pxColorRgba RelationColor(std::string_view type);
 EdgeStyle StructuralEdgeStyle();
+EdgeStyle IncidentStructuralEdgeStyle(std::size_t degree);
 EdgeStyle RelationEdgeStyle(const VisibleRelation& relation, EdgeLayer layer);
+EdgeStyle WeightedEdgeStyle(EdgeStyle style, double weight);
 void AddEdgeArrow(std::vector<EdgeSegment>& segments, pxVec3 approach, pxVec3 target, double radius, EdgeStyle style);
 pxVec3 AddEdgeLoop(std::vector<EdgeSegment>& segments, pxVec3 center, double radius, EdgeStyle style);
 
@@ -95,9 +97,10 @@ public:
     ~EdgePass();
 
     void Draw(const pixie::View& view, std::span<const EdgeBuffer* const> base,
-              const EdgeBuffer& neighborhood, const EdgeBuffer& highlight,
+              const EdgeBuffer& incident, const EdgeBuffer& highlight,
               std::span<const EdgeBuffer* const> outlines = {}, const EdgeBuffer* selectedOutline = nullptr,
-              EdgeBundles::DrawBuffer bundles = {}, EdgeBundles::DrawBuffer neighborhoodBundles = {}) const;
+              EdgeBundles::DrawBuffer bundles = {}, EdgeBundles::DrawBuffer incidentBundles = {},
+              EdgeBundles::DrawBuffer highlightBundle = {}, bool directedHighlight = false) const;
 
 private:
     pixie::ShaderProgram program_, bundleProgram_;

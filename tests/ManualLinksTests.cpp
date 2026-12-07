@@ -140,6 +140,17 @@ int main(int argc, char** argv) {
         Require(neighbors.edges.size() == 1 && neighbors.vertices == std::vector<Vertex>{to} &&
                 !neighbors.truncated && neighbors.edges.front().intensity == 0.2,
                 "Typed neighborhood ignored a filter or repeated the undirected edge");
+        Require(IncidentRelations(graph, map, &assertions, beige, query) == neighbors.edges,
+                "Incident selection lost the filtered manual relation");
+        auto denseGraph = graph;
+        constexpr std::size_t degree = 800;
+        for (Vertex other = 0; other < degree; ++other)
+            denseGraph.AddRelation({beige, other, "test-incident", {}, 1.0, {}});
+        denseGraph.AddRelation({to, hair, "test-incident", {}, 1.0, {}});
+        RelationQuery localQuery;
+        localQuery.type = "test-incident";
+        Require(IncidentRelations(denseGraph, map, nullptr, beige, localQuery).size() == degree,
+                "Incident selection applied an overview budget or followed an unrelated endpoint");
 
         assertions.Create({fromId, species, "Required pair", "", LinkDirection::Directed, RelationKind::Requires, {}});
         Require(assertions.ContradictedCount() == 3 && assertions.Contradicted(3),

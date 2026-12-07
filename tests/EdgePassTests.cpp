@@ -219,8 +219,8 @@ int main(int argc, char** argv) try {
         EdgeSegment{frame.Point(42, 38, -1.0), frame.Point(758, 38, 42.0), StructuralEdgeStyle()},
         EdgeSegment{pxVec3f(-1, 0, 2), pxVec3f(1, 0, 2), strong}};
     base.Upload(context);
-    const std::array neighborhood{line(340, 30, style("requires", EdgeLayer::Neighborhood, 0.6))};
-    neighbors.Upload(neighborhood);
+    const std::array incident{line(340, 30, style("compatible", EdgeLayer::Incident))};
+    neighbors.Upload(incident);
 
     std::vector strokes{line(305, 12, compatible), line(273, 800, compatible), line(240, 38, incompatible),
                         line(210, 38, weak), line(180, 38, strong)};
@@ -247,21 +247,50 @@ int main(int argc, char** argv) try {
     Require(gaps >= 10 && gaps <= 25 && dashPeak > 140, "Restriction did not show a repeated dash pattern");
     Require(Strength(400, 180) > Strength(400, 210) && Strength(400, 183) > 0 &&
             Strength(400, 185) == 0 && Strength(400, 212) == 0, "Explicit intensity did not control the SDR core and local halo");
-    const auto near = Strength(57, 95), middle = Strength(500, 95), far = Strength(738, 95);
-    Require(near < middle && middle < far, "Near-camera fade was not local and gradual");
-    const auto distant = Strength(400, 355), contextual = Strength(400, 365);
-    Require(distant > 0 && distant * 4 < contextual, "Distant background strokes did not yield to context");
-    Require(Strength(400, 225) == 0, "Behind-camera geometry leaked into the view");
-    Require(Strength(790, 38) > 5 && Strength(700, 38) == 0, "A near-plane crossing leaked or lost its visible segment");
+    Require(Strength(400, 365) == 0 && Strength(400, 340) == 0,
+            "Inspecting a row did not isolate the chosen stroke");
     Require(Strength(608, 133) > 30 && Strength(608, 127) > 30, "Selected direction arrow was absent");
     float clearDepth = 0;
     glReadPixels(400, 305, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &clearDepth);
     Require(clearDepth == 1.0f, "Translucent edges wrote depth");
 
+    selected.Reset();
+    frame.Clear();
+    draw();
+    const auto near = Strength(57, 95), middle = Strength(500, 95), far = Strength(738, 95);
+    Require(near < middle && middle < far, "Near-camera fade was not local and gradual");
+    const auto distant = Strength(400, 355), contextual = Strength(400, 365);
+    Require(distant > 0 && distant * 4 < contextual, "Distant background strokes did not yield to context");
+    Require(Strength(400, 225) == 0, "Behind-camera geometry leaked into the view");
+    Require(Strength(790, 38) > 5 && Strength(700, 38) < Strength(790, 38),
+            "A near-plane crossing lost its gradual fade or its visible segment");
+    Require(Strength(400, 340) > 60, "A direct incident stroke was lost");
+
+    const auto localStyle = style("uses-property", EdgeLayer::Base, {}, RelationOrigin::Explicit);
+    const std::array local{line(200, 1.0, localStyle), line(215, 6.5, localStyle), line(230, 10.5, localStyle),
+                           line(245, 30.0, localStyle)};
+    base.Upload(local);
+    frame.Clear();
+    draw();
+    Require(Strength(400, 200) == 0 && Strength(400, 215) > 15 && Strength(400, 216) >= 2 &&
+            Strength(400, 230) > Strength(400, 215) && Strength(400, 246) == 0,
+            "Nearby straight edges lost their readable core, pixel width or near-camera fade");
+
+    const std::array structure{line(200, 12, IncidentStructuralEdgeStyle(7)),
+                               line(215, 12, IncidentStructuralEdgeStyle(106))};
+    neighbors.Upload(structure);
+    frame.Clear();
+    pass.Draw(frame.View(), {}, neighbors, selected);
+    Require(Strength(400, 200) > Strength(400, 215) * 1.4 &&
+            Strength(400, 201) > 30 && Strength(400, 202) == 0 &&
+            Strength(400, 216) < Strength(400, 201),
+            "The structural selection lost its near contrast or brightened a dense fan");
+
     VertexMarkers markers(1);
     const auto center = frame.Point(400, 180, 12);
-    markers.Set(0, {pxVec3(center), {}, 0.8, 0}, {0.17f, 0.5f, 0.69f});
+    markers.Set(0, {pxVec3(center), {}, 0.8, 0}, {0.17f, 0.5f, 0.69f}, Node{});
     markers.Create();
+    selected.Upload(strokes);
     frame.Clear();
     markers.Draw(frame.View(), NoItem);
     const auto sphere = Read(400, 180);
@@ -291,6 +320,12 @@ int main(int argc, char** argv) try {
             closeBundle.distantFraction == 0 && closeBundle.submitted == corridor.count &&
             farBundle.stepsPerLeg == 6 && midBundle.stepsPerLeg == 12 && closeBundle.stepsPerLeg == 12,
             "Bundle distance did not progressively reveal the routed strands");
+    auto incidentCorridor = corridor;
+    incidentCorridor.count = 800;
+    const auto incidentFar = BundleDetailAt(incidentCorridor, farView, EdgeLayer::Incident);
+    Require(incidentFar.submitted == incidentCorridor.count && incidentFar.strandLimit > incidentCorridor.count &&
+            incidentFar.colorScale < 1.0f && incidentFar.opacityScale < 1.0f,
+            "Incident corridors applied a distant strand budget or lost density attenuation");
     std::vector<BundleStrand> dense(corridor.count, strand);
     bundles.Upload(dense, {corridor});
     const auto drawBundle = [&](const pixie::View& view, EdgeLayer layer = EdgeLayer::Base) {
@@ -338,8 +373,38 @@ int main(int argc, char** argv) try {
         glm::perspective(glm::radians(67.0), double(size.width) / size.height, 0.15, 1600.0), size);
     verifyPoles(extremeView, compactPins, compact);
     verifyPoles(wide, compactPins, compact);
-    verifyPoles(wide, compactPins, compact, EdgeLayer::Neighborhood);
+    verifyPoles(wide, compactPins, compact, EdgeLayer::Incident);
     if (argc >= 4) Save(frame, argv[3]);
+
+    const auto bridgeArrows = [&](bool directed, bool reverse) {
+        constexpr int y = 224;
+        BundleStrand path{{frame.Point(100, y, 30), frame.Point(700, y, 30), compatible}, {0, 0, 0}};
+        BundleCorridor poles{frame.Point(220, y, 30), frame.Point(580, y, 30), 0, 0, 1};
+        if (reverse) {
+            std::swap(path.edge.from, path.edge.to);
+            std::swap(poles.exit, poles.entry);
+        }
+        bundles.Upload(std::span(&path, 1), {poles});
+        frame.Clear();
+        pass.Draw(frame.View(), {}, empty, empty, {}, nullptr, {}, {}, bundles.Draws(), directed);
+        std::array<int, 2> coverage{};
+        double weighted = 0;
+        for (int x = 221; x < 580; ++x) {
+            const auto strength = Strength(x, y + 3);
+            coverage[x >= 400] += strength;
+            weighted += x * strength;
+        }
+        if (!directed) {
+            Require(coverage[0] + coverage[1] == 0, "An undirected corridor rendered arrow arms");
+            return 0.0;
+        }
+        Require(coverage[0] > 30 && coverage[1] > 30, "A directed corridor lost one of its two arrows");
+        return weighted / (coverage[0] + coverage[1]);
+    };
+    bridgeArrows(false, false);
+    const auto forwardArrowArms = bridgeArrows(true, false);
+    const auto reverseArrowArms = bridgeArrows(true, true);
+    Require(reverseArrowArms - forwardArrowArms > 5.0, "Reversing a relation did not reverse its arrowheads");
 
     std::vector<EdgeSegment> loop;
     const auto loopCenter = pxVec3(frame.Point(400, 210, 30));
@@ -361,7 +426,9 @@ int main(int argc, char** argv) try {
               << "/" << closeBundle.submitted << ". Curved dash gaps: " << bundleDashGaps
               << ". Dense near RGB peak: " << closeBundleCenter << ".\n"
               << "Rasterized both poles with no shortcut at far, middle, near and extreme distances, "
-                 "with a wider lens and in the neighborhood pass.\n";
+                 "with a wider lens and in the incident pass.\n"
+              << "Small selected hierarchies used wider and brighter strokes than dense fans.\n"
+              << "Selected corridors rendered two reversible arrows for directed links and none for undirected links.\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

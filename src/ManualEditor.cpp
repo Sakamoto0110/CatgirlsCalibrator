@@ -66,18 +66,30 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
                 action.kind == ActionKind::ManualImported ? LinkFilter::Imported : LinkFilter::Authored;
             if (!AllowsOrigin(query_.origin, RelationOrigin::Authored)) {
                 inspected_.clear();
+                inspectionOrigin_.reset();
                 confirmDelete_ = false;
                 library_ = false;
             }
             break;
-        case ActionKind::ManualInspect:
+        case ActionKind::ManualInspect: {
+            const auto origin = library_ ? std::optional(ActionKind::ManualLibrary) :
+                diagnostics_ ? std::optional(ActionKind::ManualDiagnostics) : inspectionOrigin_;
             LeaveDetails();
             inspected_ = overlay_.Links().at(action.index).id;
+            inspectionOrigin_ = origin;
             confirmDelete_ = false;
             library_ = false;
             if (!AllowsOrigin(query_.origin, RelationOrigin::Authored)) query_.origin = LinkFilter::Both;
             Blur();
             break;
+        }
+        case ActionKind::DismissRelation: {
+            const auto origin = inspectionOrigin_;
+            LeaveDetails();
+            library_ = origin == ActionKind::ManualLibrary;
+            diagnostics_ = origin == ActionKind::ManualDiagnostics;
+            break;
+        }
         case ActionKind::ManualFrom:
         case ActionKind::ManualTo:
             if (link) {
@@ -147,10 +159,6 @@ std::optional<Vertex> ManualEditor::Apply(Action action, Vertex selected, const 
         case ActionKind::ManualClassFilter:
             query_.contentClass = action.index == NoItem ? "" : map.ContentClasses().at(action.index);
             break;
-        case ActionKind::ManualDepth:
-            if (action.index == 0 && query_.depth > 0) --query_.depth;
-            if (action.index == 1 && query_.depth < graph.nodes.size()) ++query_.depth;
-            break;
         case ActionKind::ManualSave:
             if (draft_) Submit();
             break;
@@ -218,6 +226,7 @@ void ManualEditor::Submit() {
 void ManualEditor::LeaveDetails() {
     if (library_ || filters_ || diagnostics_ || unclassified_ || revisionView_ || !inspected_.empty() || confirmDelete_ || field_ != TextField::None) ++revision_;
     inspected_.clear();
+    inspectionOrigin_.reset();
     library_ = filters_ = diagnostics_ = unclassified_ = revisionView_ = false;
     confirmDelete_ = false;
     field_ = TextField::None;

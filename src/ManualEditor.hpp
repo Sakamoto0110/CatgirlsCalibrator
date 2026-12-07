@@ -41,6 +41,7 @@ private:
     LinkOverlay& overlay_;
     std::optional<LinkFields> draft_;
     std::string inspected_, editing_, feedback_;
+    std::optional<ActionKind> inspectionOrigin_;
     RelationQuery query_;
     std::vector<std::string> types_;
     std::string intensityText_;

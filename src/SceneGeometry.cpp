@@ -127,8 +127,8 @@ struct FoldBox {
 };
 
 void Connection(std::vector<EdgeSegment>& segments, const VisibleRelation& link, const Placement& a,
-                const Placement& b, bool connected) {
-    const auto style = RelationEdgeStyle(link, EdgeLayer::Base);
+                const Placement& b, bool connected, EdgeLayer layer = EdgeLayer::Base) {
+    const auto style = RelationEdgeStyle(link, layer);
     const auto from = pxVec3f(a.position), to = pxVec3f(b.position);
     if (link.from == link.to) {
         if (connected) {
@@ -218,13 +218,14 @@ private:
 }  // namespace
 
 struct SceneGeometry::Cache {
-    Cache(const Graph& graph, const SemanticMap& map, std::span<const Placement> layout, ScaleRenderTrace* trace)
+    Cache(const Graph& graph, const SemanticMap& map, std::span<const Placement> layout, ScaleRenderTrace* trace,
+          std::span<const pxVec3f> regionColors)
         : graph(graph), map(map), layout(layout), trace(trace), markers(graph.nodes.size()),
           volumeBatch(graph.nodes.size(), NoBatch),
           structuralBatch(graph.nodes.size(), NoBatch), importedBatch(graph.edges.size(), NoBatch),
           included(graph.edges.size(), true) {
         if (layout[graph.root].cluster.radius > 0.0) anchors.emplace(graph, layout);
-        BuildBatches();
+        BuildBatches(regionColors);
         CollectDraws(SceneHierarchy{});
     }
 
@@ -288,14 +289,6 @@ struct SceneGeometry::Cache {
     void BuildGeometry(Kind kind, std::span<const Route> routes, BatchBuffer& buffer, pxVec3f color) {
         const auto start = Clock::now();
         if (kind == Kind::Volume) {
-            if (layout[graph.root].cluster.radius > 0.0) {
-                std::vector<EdgeSegment> segments;
-                for (const auto& route : routes)
-                    Outline(segments, layout[route.from].cluster, color, graph.At(route.from).depth == 1 ? 0.9f : 0.7f);
-                if (trace) trace->markersBuildMs += Elapsed(start);
-                UploadOutline(segments, buffer.edges, buffer.triangles, buffer.bytes);
-                return;
-            }
             pixie::Mesh3D mesh;
             mesh.triangles.reserve(routes.size() * 96);
             mesh.vertices.reserve(routes.size() * 96 * 3);
@@ -351,7 +344,7 @@ struct SceneGeometry::Cache {
         }
     }
 
-    void BuildBatches() {
+    void BuildBatches(std::span<const pxVec3f> regionColors) {
         // Contiguous DFS ranges keep whole subtrees in the same batches.
         std::vector<Vertex> depthOrder;
         depthOrder.reserve(graph.nodes.size());
@@ -363,14 +356,14 @@ struct SceneGeometry::Cache {
                 const auto vertex = pending.back();
                 pending.pop_back();
                 const auto& node = graph.At(vertex);
-                markers.Set(vertex, layout[vertex], color);
+                markers.Set(vertex, layout[vertex], regionColors.empty() ? color : regionColors[vertex], node);
                 depthOrder.push_back(vertex);
-                if (node.depth <= 2 && !node.children.empty()) volumes.push_back(vertex);
+                if (regionColors.empty() && node.depth <= 2 && !node.children.empty()) volumes.push_back(vertex);
                 pending.insert(pending.end(), node.children.rbegin(), node.children.rend());
             }
             AddBatches(Kind::Volume, color * 0.39f, volumes, volumeBatch);
         }
-        markers.Set(graph.root, layout[graph.root], {0.65f, 0.76f, 0.87f});
+        markers.Set(graph.root, layout[graph.root], {0.65f, 0.76f, 0.87f}, graph.At(graph.root));
         markers.Create();
         AddBatches(Kind::Structural, {}, depthOrder, structuralBatch);
 
@@ -547,8 +540,7 @@ struct SceneGeometry::Cache {
             if (!batch.visible) return;
             const auto& buffer = batch.mixed ? batch.replacement : batch.original;
             const auto items = batch.mixed ? batch.replacementRoutes.size() : batch.items.size();
-            if (!buffer.edges.Empty())
-                (batch.kind == Kind::Volume ? outlineDraws : edgeDraws).push_back(&buffer.edges);
+            if (!buffer.edges.Empty()) edgeDraws.push_back(&buffer.edges);
             if (batch.kind == Kind::Imported || batch.kind == Kind::Authored) {
                 links += items;
                 linkTriangles += buffer.triangles;
@@ -666,7 +658,8 @@ struct SceneGeometry::Cache {
 };
 
 SceneGeometry::SceneGeometry(const Graph& graph, const SemanticMap& map, std::span<const Placement> layout,
-                             ScaleRenderTrace* trace) : cache_(std::make_unique<Cache>(graph, map, layout, trace)) {}
+                             ScaleRenderTrace* trace, std::span<const pxVec3f> regionColors)
+    : cache_(std::make_unique<Cache>(graph, map, layout, trace, regionColors)) {}
 
 SceneGeometry::~SceneGeometry() = default;
 
@@ -680,33 +673,62 @@ std::span<const EdgeBuffer* const> SceneGeometry::OutlineDraws() const { return 
 std::span<const EdgeBuffer* const> SceneGeometry::EdgeDraws() const { return cache_->edgeDraws; }
 const EdgeBundles& SceneGeometry::Bundles() const { return cache_->bundles; }
 const AnchorRouting* SceneGeometry::Anchors() const { return cache_->anchors ? &*cache_->anchors : nullptr; }
+void SceneGeometry::UpdateMarkerSelection(std::span<const std::uint32_t> roles) {
+    cache_->markers.UpdateSelection(roles, cache_->trace);
+}
+
 void SceneGeometry::DrawMarkers(const pixie::View& view, Vertex selected) const { cache_->markers.Draw(view, selected); }
 
-void SceneGeometry::BuildNeighborhood(std::span<const VisibleRelation> relations, const SceneHierarchy& hierarchy,
-                                      EdgeBuffer& direct, EdgeBundles& routed) const {
-    const auto& anchors = *Anchors();
+std::vector<AnchorRef> SceneGeometry::BuildIncident(Vertex selected, std::span<const VisibleRelation> relations,
+                                                    const SceneHierarchy& hierarchy, EdgeBuffer& direct,
+                                                    EdgeBundles& routed) const {
+    const auto* anchors = Anchors();
     const auto layout = cache_->layout;
     BundleBuilder corridors;
     std::vector<EdgeSegment> segments;
+    std::vector<AnchorRef> poles;
+    if (selected == NoItem) {
+        direct.Reset();
+        routed.Upload({}, {});
+        return poles;
+    }
     segments.reserve(relations.size());
+    const auto& node = cache_->graph.At(selected);
+    const bool hasVisibleParent = node.parent && hierarchy.Visible(*node.parent);
+    const auto visibleChildren = std::ranges::count_if(node.children, [&](Vertex child) { return hierarchy.Visible(child); });
+    const auto treeStyle = IncidentStructuralEdgeStyle(static_cast<std::size_t>(visibleChildren) + hasVisibleParent);
+    const auto treeEdge = [&](Vertex parent, Vertex child) {
+        if (hierarchy.Visible(parent) && hierarchy.Visible(child))
+            segments.push_back({pxVec3f(layout[parent].position), pxVec3f(layout[child].position), treeStyle});
+    };
+    if (node.parent) treeEdge(*node.parent, selected);
+    for (auto child : node.children) treeEdge(selected, child);
+
     for (std::size_t i = 0; i < relations.size(); ++i) {
         const auto& relation = relations[i];
         const auto from = hierarchy.Representative(relation.from), to = hierarchy.Representative(relation.to);
         if (from == to && (relation.from != relation.to || relation.from != from)) continue;
         const auto& a = layout[from];
         const auto& b = layout[to];
-        const auto style = RelationEdgeStyle(relation, EdgeLayer::Neighborhood);
-        if (anchors.BetweenSources(from, to)) {
-            if (const auto route = anchors.Resolve(from, to))
-                corridors.Add(*route, StrandOrder(i, relation.origin), {pxVec3f(a.position), pxVec3f(b.position), style});
-        } else if (from == to) {
-            AddEdgeLoop(segments, a.position, a.radius, style);
+        if (anchors && anchors->BetweenSources(from, to)) {
+            if (const auto route = anchors->Resolve(from, to)) {
+                corridors.Add(*route, StrandOrder(i, relation.origin), {pxVec3f(a.position), pxVec3f(b.position),
+                    RelationEdgeStyle(relation, EdgeLayer::Incident)});
+                poles.push_back(route->exit);
+                poles.push_back(route->entry);
+            }
         } else {
-            segments.push_back({pxVec3f(a.position), pxVec3f(b.position), style});
+            Connection(segments, relation, a, b, anchors != nullptr, EdgeLayer::Incident);
         }
     }
-    auto prepared = corridors.Prepare(anchors, layout);
+    if (anchors) {
+        auto prepared = corridors.Prepare(*anchors, layout);
+        routed.Upload(prepared.strands, std::move(prepared.ranges));
+    }
     direct.Upload(segments);
-    routed.Upload(prepared.strands, std::move(prepared.ranges));
+    std::ranges::sort(poles, {}, [](AnchorRef pole) { return std::pair{pole.source, pole.pole}; });
+    const auto duplicates = std::ranges::unique(poles);
+    poles.erase(duplicates.begin(), duplicates.end());
+    return poles;
 }
 }  // namespace explorer
