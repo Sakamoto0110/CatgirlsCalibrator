@@ -6,7 +6,7 @@ calibrated-connections operation. The normal 0.1.0.2 SDK build continues to
 support the ordinary Explorer and the read-only weighted pilot. Check
 `calibratedConnections` and the loaded module identity with `--identity`.
 
-Use the registered `expansion25a` worktree. For the isolated SDK 0.1.0.3,
+Use an Explorer checkout inside the workspace. For the isolated SDK 0.1.0.3,
 select that exact version, the candidate package directory, and a
 compatibility CLI built against the same package.
 
@@ -87,8 +87,8 @@ replaces the saved revision. If a different editor wins, choose **Reload
 saved preferences** before retrying. A confirmed **Remove preference**
 returns the pair to unreviewed. A saved zero stays reviewed.
 
-To build and replay the 0.1.0.4 product in isolation, run from the registered
-Explorer worktree. The smoke opens a hidden Release window and exercises the
+To build and replay the 0.1.0.4 product in isolation, run from an Explorer
+checkout inside the workspace. The smoke opens a hidden Release window and exercises the
 actual controls with a disposable store.
 
 ```powershell

@@ -1,6 +1,6 @@
 # Experimental scene contract
 
-The experimental worktree consumes the Studio 2.5.2 catalog. The four
+The Explorer consumes the Studio 2.5.2 catalog. The four
 authoritative JSON files are staged byte for byte. The [2.5.1 Studio contract](studio-2.5.1-contract.md)
 records the prior revision and its morphology options. The compiler builds
 an isolated graph and manifest from the three core files and
@@ -96,7 +96,7 @@ The Explorer stages the CLI at its existing Release path.
 Pass `-MesaDirectory` to stage the pinned RDP renderer. The experimental
 Explorer uses its own `runtime25` directory beside the executable.
 
-From the worktree root, the following commands use the same data and schema.
+From the checkout root, the following commands use the same data and schema.
 
 ```powershell
 ./build/experimental/Release/catgirl-scene25.exe build/experimental/scene25 evaluate tests/fixtures/scene25/scene.json

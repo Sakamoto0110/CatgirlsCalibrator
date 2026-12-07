@@ -10,7 +10,13 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $build = (Resolve-Path -LiteralPath $ExplorerBuild).Path
 if (!$ReferenceArchive) {
-    $ReferenceArchive = Join-Path $root '../../../Evidence/GraphEngine/Consolidation/Baseline/sources/studio.zip'
+    # the nearest folder above the checkout that holds the shared SDKs, at any checkout depth
+    $workspace = Split-Path $root -Parent
+    while ($workspace -and -not (Test-Path -LiteralPath (Join-Path $workspace 'SDKs/CatgirlGraphEngine'))) {
+        $workspace = Split-Path $workspace -Parent
+    }
+    if (!$workspace) { throw 'Run from an Explorer checkout inside the workspace or pass -ReferenceArchive.' }
+    $ReferenceArchive = Join-Path $workspace 'Evidence/GraphEngine/Consolidation/Baseline/sources/studio.zip'
 }
 $archive = (Resolve-Path -LiteralPath $ReferenceArchive).Path
 $expectedSnapshot = 'd0fbc8efd112bf73519539acac318256f3a9388e4a97f186342deffdbbdfcc3b'

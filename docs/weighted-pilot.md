@@ -1,6 +1,6 @@
 # Weighted selection pilot
 
-Use the registered `expansion25a` worktree and the Windows x64 Release
+Use an Explorer checkout inside the workspace and the Windows x64 Release
 workspace preset. The default build uses CatgirlGraphEngine 0.1.0.2, ABI 1,
 and stages the matching weighted CLI. The executable validates the actual
 app-local DLL against the build's SDK manifest before opening a catalog.
@@ -10,7 +10,7 @@ candidate, set both `CATGIRL_EXPLORER_ENGINE_SDK_VERSION=0.1.0.1` and
 0.1.0.1 SDK supports the ordinary Explorer and reports
 `weightedSelection: false` in `--identity`.
 
-From the worktree root, using the Visual Studio CMake executable:
+From the checkout root, using the Visual Studio CMake executable:
 
 ```powershell
 cmake --preset workspace-package -B build/cge-todo-003

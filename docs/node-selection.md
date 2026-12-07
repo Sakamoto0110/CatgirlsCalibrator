@@ -24,7 +24,7 @@ use the same marker code.
 
 ## Reproduce the product views
 
-Run these commands from the registered `expansion25a` worktree with the
+Run these commands from an Explorer checkout inside the workspace with the
 existing Release build. The fixture contains the study cameras and the
 Outfits contrast check. The app opens a hidden 1440 × 900 window, captures
 the regular graph and inspector, and writes the selection, depth, and GPU
