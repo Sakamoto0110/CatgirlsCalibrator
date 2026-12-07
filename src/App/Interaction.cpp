@@ -1,5 +1,6 @@
 #include "Interaction.hpp"
 #include "Connections.hpp"
+#include "DrawSimulation.hpp"
 
 #include <algorithm>
 #include <array>
@@ -86,18 +87,23 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
         return point.x >= 0 && point.x < width && point.y >= 0 && point.y < size.height - GraphFooterHeight;
     };
     auto* connections = renderer.ConnectionInspector();
+    auto* draw = renderer.DrawInspector();
+    const auto drawOpen = [&] { return renderer.DrawInspectorOpen(browser); };
+    const auto editingSeed = [&] { return drawOpen() && draw->EditingSeed(); };
     const auto reviewing = [&] {
-        return connections && browser.Tab() == SidebarTab::Calibrate && connections->Source() != NoItem;
+        return connections && !renderer.DrawInspectorActive(browser) && browser.Tab() == SidebarTab::Calibrate &&
+            connections->Source() != NoItem;
     };
     const auto destinationSearch = [&] { return reviewing() && browser.DestinationSearch(); };
     const auto editingConnections = [&] {
         return reviewing() && connections->Field() != ConnectionField::None;
     };
     const auto editing = [&] {
-        return browser.KeywordEditing() || editingConnections() || (manual && manual->Field() != TextField::None);
+        return browser.KeywordEditing() || editingSeed() || editingConnections() || (manual && manual->Field() != TextField::None);
     };
     const auto finishField = [&] {
         if (browser.KeywordEditing()) browser.EditKeywords(graph, {}, false, false, true, false);
+        if (editingSeed()) draw->EditSeed({}, false, false, true, false);
         if (editingConnections()) connections->EditText({}, false, false, true, false);
         if (manual) manual->Blur();
     };
@@ -111,6 +117,7 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
             const auto tab = static_cast<SidebarTab>(action.index);
             if (tab == browser.Tab()) return;
             finishField();
+            renderer.ShowDrawInspector(false);
             browser.SwitchTab(tab);
             if (tab == SidebarTab::Calibrate && connections && connections->Source() == NoItem)
                 connections->Apply({ActionKind::ConnectionsOpen}, browser.View().node);
@@ -135,6 +142,10 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
             if (browser.KeywordEditing() || (editingConnections() && connections->Field() == ConnectionField::Search))
                 return;
             finishField();
+            if (drawOpen()) {
+                browser.BeginKeywords();
+                return;
+            }
             if (destinationSearch()) {
                 browser.CloseKeywords();
                 connections->Apply({ActionKind::ConnectionsSearch}, connections->Source());
@@ -154,6 +165,11 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
         if (action.kind == ActionKind::Back) {
             if (editing()) { finishField(); return; }
             if (browser.KeywordsVisible()) { browser.CloseKeywords(); return; }
+            if (drawOpen()) {
+                renderer.ShowDrawInspector(false);
+                browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+                return;
+            }
             if (browser.ToolsVisible()) { browser.ShowTools(false); return; }
             if (reviewing() && connections->Link()) {
                 if (connections->HasPendingReview()) connections->ExplainPendingReview();
@@ -178,6 +194,25 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
             }
         }
         if (browser.KeywordsVisible()) browser.CloseKeywords();
+        if (action.kind >= ActionKind::DrawOpen) {
+            if (!draw) return;
+            finishField();
+            if (action.kind == ActionKind::DrawOpen) {
+                if (drawOpen()) renderer.ShowDrawInspector(false);
+                else {
+                    browser.SwitchTab(SidebarTab::Calibrate);
+                    browser.ShowTools(false);
+                    renderer.ShowDrawInspector(true);
+                    if (!draw->HasResult()) draw->Apply({ActionKind::DrawRun});
+                }
+            } else if (action.kind == ActionKind::DrawFocus) {
+                if (const auto bounds = renderer.DrawBounds(browser.Hierarchy(), action.index))
+                    navigation.Focus({bounds->Center(), *bounds, 0.0, 0});
+                return;
+            } else draw->Apply(action);
+            if (action.kind != ActionKind::DrawSeed) browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+            return;
+        }
         if (action.kind >= ActionKind::ConnectionsOpen) {
             if (!connections) return;
             if (action.kind == ActionKind::ConnectionsImported || action.kind == ActionKind::ConnectionsEndpoint) {
@@ -450,6 +485,9 @@ void ApplyInput(const Graph& graph, const SemanticMap& map, Renderer& renderer,
     if (editing()) {
         if (browser.KeywordEditing()) {
             browser.EditKeywords(graph, control ? std::u32string_view{} : text, input.WasPressed(Key::Backspace),
+                control && input.WasPressed(Key::A), input.WasPressed(Key::Enter), input.WasPressed(Key::Escape));
+        } else if (editingSeed()) {
+            draw->EditSeed(control ? std::u32string_view{} : text, input.WasPressed(Key::Backspace),
                 control && input.WasPressed(Key::A), input.WasPressed(Key::Enter), input.WasPressed(Key::Escape));
         } else if (editingConnections()) {
             connections->EditText(control ? std::u32string_view{} : text, input.WasPressed(Key::Backspace),

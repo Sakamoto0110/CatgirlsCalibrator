@@ -23,6 +23,8 @@ Use [the weighted pilot](docs/weighted-pilot.md) to inspect native ranking, effe
 
 Use [connection review](docs/connection-review.md) with a connection-capable SDK to browse eligible destinations and review one proposed preference against a scene draft. It keeps its own preference file.
 
+Use [Simulate draw](docs/connection-review.md#simulate-a-draw) to sample the active scene with a seed and inspect the alternatives and connections reported by CatgirlEngine.
+
 ## Windows RDP
 
 The local RDP release uses Mesa 26.2.4 llvmpipe. When the pinned Mesa files are available in .local/mesa, the build also stages a software-rendered release at out/Release-software. To prepare this release on another checkout, pass -MesaDirectory with the folder containing the x64 DLLs from the pinned Mesa distribution. The build checks both hashes from config/mesa-rdp.json before staging. The SDK and its staged Pixie runtime retain their verified identities.

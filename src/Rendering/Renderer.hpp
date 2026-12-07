@@ -43,6 +43,7 @@ class ClusterLayout;
 class SemanticRegions;
 class WeightedInspection;
 class Connections;
+class DrawSimulation;
 
 // Canonical vertex roles remain available to other passes independently of folds.
 class NodeSelection {
@@ -75,6 +76,13 @@ public:
     void ApplyWeightedAction(Action action);
     void SetConnections(Connections& connections) { connections_ = &connections; }
     Connections* ConnectionInspector() const { return connections_; }
+    void SetDrawSimulation(DrawSimulation& simulation) { drawSimulation_ = &simulation; }
+    DrawSimulation* DrawInspector() const { return drawSimulation_; }
+    bool DrawInspectorActive(const SemanticBrowser& browser) const;
+    bool DrawInspectorOpen(const SemanticBrowser& browser) const;
+    void ShowDrawInspector(bool open) { drawOpen_ = open; }
+    std::optional<Box> DrawBounds(const SceneHierarchy& hierarchy, Vertex endpoint) const;
+    bool HasDrawStrokes() const { return !drawEdges_.Empty(); }
     void ToggleVolumeOutlines() { volumeOutlinesVisible_ = !volumeOutlinesVisible_; }
     bool VolumeOutlinesVisible() const { return volumeOutlinesVisible_; }
     void ToggleOverviewEdges() { overviewEdgesVisible_ = !overviewEdgesVisible_; }
@@ -144,6 +152,8 @@ private:
 
     void ClusterChanged(Vertex source);
     void BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual);
+    void BuildDrawPanel(int width);
+    void UpdateDrawOverlay(const SceneHierarchy& hierarchy);
     void BuildConnectionsPanel(const SemanticBrowser& browser, int width);
     void BuildEditableConnectionsPanel(const SemanticBrowser& browser, int width);
     void DrawConnectionWeightSlider(int left, int panel, int y);
@@ -176,7 +186,7 @@ private:
     std::unique_ptr<SceneGeometry> geometry_;
     std::vector<const EdgeBuffer*> outlineDraws_;
     EdgePass edges_;
-    EdgeBuffer incidentEdges_, relationEdges_;
+    EdgeBuffer incidentEdges_, relationEdges_, drawEdges_;
     EdgeBundles incidentBundles_, relationBundle_;
     std::vector<AnchorRef> incidentAnchors_;
     std::size_t incidentRelationCount_ = 0;
@@ -195,6 +205,9 @@ private:
     const SceneJson* sceneProjection_ = nullptr;
     WeightedInspection* weighted_ = nullptr;
     Connections* connections_ = nullptr;
+    DrawSimulation* drawSimulation_ = nullptr;
+    bool drawOpen_ = false;
+    std::size_t previousDrawRevision_ = NoItem, previousDrawOverlayRevision_ = NoItem;
     std::size_t previousConnectionRevision_ = NoItem;
     std::size_t previousWeightedRevision_ = NoItem;
     bool previousSceneVisible_ = false;

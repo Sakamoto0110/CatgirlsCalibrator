@@ -4,6 +4,7 @@
 #include "SemanticRegions.hpp"
 #include "WeightedPilot.hpp"
 #include "Connections.hpp"
+#include "DrawSimulation.hpp"
 
 #include <pixie/render/gl/Gl.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
@@ -19,6 +20,7 @@
 #include <numeric>
 #include <map>
 #include <ranges>
+#include <set>
 #include <stdexcept>
 
 namespace explorer {
@@ -43,6 +45,9 @@ const pxColorRgba Accent{120, 224, 221};
 const pxColorRgba Highlight{255, 211, 118};
 const pxColorRgba Authored{250, 135, 205};
 const pxColorRgba Alert{252, 159, 134};
+
+constexpr std::array<std::string_view, 4> DrawLabels{"Unevaluated", "Blocked", "Eligible", "Chosen"};
+const std::array<pxColorRgba, 4> DrawColors{{{148, 153, 162}, {255, 106, 120}, {255, 216, 91}, {106, 238, 155}}};
 
 pxColorRgba RuleColor(OptionState state, bool selected = false) {
     if (state == OptionState::Blocked) return {248, 103, 117};
@@ -606,6 +611,158 @@ void Renderer::BuildConnectionsPanel(const SemanticBrowser& browser, int width) 
         control(rowText(rows[i]), ActionKind::ConnectionsCandidate, i);
 }
 
+bool Renderer::DrawInspectorActive(const SemanticBrowser& browser) const {
+    return drawSimulation_ && drawOpen_ && browser.Tab() == SidebarTab::Calibrate;
+}
+
+bool Renderer::DrawInspectorOpen(const SemanticBrowser& browser) const {
+    return DrawInspectorActive(browser) && !browser.KeywordsVisible();
+}
+
+void Renderer::BuildDrawPanel(int width) {
+    const auto& model = *drawSimulation_;
+    const auto add = [&](std::string_view text, pxColorRgba color, std::optional<Action> action = {}, bool heading = false) {
+        for (const auto line : Wrap(*font_, text, std::max(65, width - 54)))
+            rows_.push_back({std::string(line), color, action, heading});
+    };
+    const auto control = [&](std::string_view title, ActionKind kind, std::size_t index = NoItem) {
+        add(title, Accent, Action{kind, index});
+    };
+    const auto domainName = [&](const DrawDomain& domain) {
+        const auto& axis = *domain.dimension;
+        return std::format("{} / {} / {} choices", domain.owner == "$scene" ? "Scene" : "Actor " + domain.owner,
+                           Title(graph_.At(axis.axis)), domain.Size());
+    };
+    if (model.Domains().empty()) {
+        add("The active scene has no supported draw domain.", Muted);
+        return;
+    }
+    control("Domain  /  " + domainName(model.Domains()[model.DomainIndex()]), ActionKind::DrawDomains);
+    if (model.ChooseDomain()) {
+        add("Choose one field. The Engine supports up to 64 alternatives per draw.", Muted);
+        for (std::size_t i = 0; i < model.Domains().size(); ++i) {
+            const auto& domain = model.Domains()[i];
+            if (domain.Size() > DrawSimulation::MaxChoices) add(domainName(domain) + " / exceeds limit", Muted);
+            else control(domainName(domain), ActionKind::DrawDomain, i);
+        }
+        return;
+    }
+    control("Seed  /  " + model.Seed() + (model.EditingSeed() ? "|" : ""), ActionKind::DrawSeed);
+    control("Temperature  /  " + std::string(model.Temperature()), ActionKind::DrawTemperature);
+    control(model.HasResult() ? "Repeat draw" : "Run draw", ActionKind::DrawRun);
+    if (model.HasResult()) control("Clear draw", ActionKind::DrawClear);
+    if (!model.Feedback().empty()) add(model.Feedback(), Alert);
+    if (!model.HasResult()) {
+        add("The sampler varies one field in the active scene using saved weights.", Muted);
+        return;
+    }
+
+    const auto& result = model.Result();
+    const auto& alternatives = result.at("candidates");
+    const auto& draws = result.at("sampling").at("draws");
+    const auto winner = draws.empty() ? SceneJson{} : draws.front().at("id");
+    const auto candidateName = [&](const SceneJson& row) -> std::string {
+        const auto& value = row.at("assignments").front().at("value");
+        return value.is_null() ? "No selection" : Title(graph_.At(EngineVertex(graph_, value)));
+    };
+    const auto why = [&](const SceneJson& reasons) {
+        for (const auto& row : reasons)
+            add(std::format("{} / {} / {}", row.at("owner").get<std::string>(), row.at("field").get<std::string>(),
+                            row.at("code").get<std::string>()), Muted);
+    };
+    if (winner.is_null()) {
+        add(result.at("status") == "UNSAT" ? "No draw. All alternatives are blocked." :
+            "No draw. The Engine could not resolve the entire domain.", Alert);
+    } else {
+        const auto selected = std::ranges::find_if(alternatives, [&](const auto& row) { return row.at("id") == winner; });
+        add(std::format("Drawn  /  {}  /  {:.2f}%", candidateName(*selected), selected->at("probability").get<double>() * 100.0),
+            DrawColors[static_cast<std::size_t>(DrawConnectionState::Chosen)], {}, true);
+    }
+    const auto& revision = result.at("preferenceRevision");
+    add(revision.is_null() ? "Preferences  /  none saved" : "Preferences  /  " + revision.get<std::string>(), Muted);
+
+    const auto linkName = [&](const DrawConnection& link) {
+        const auto symbol = link.importedEdge && !graph_.edges[*link.importedEdge].directed ? " <-> " : " > ";
+        return Title(graph_.At(link.from)) + symbol + Title(graph_.At(link.to));
+    };
+    const auto linkRow = [&](std::size_t i, DrawConnectionState state) {
+        const auto& link = model.Links()[i];
+        const auto color = static_cast<std::size_t>(state);
+        auto label = std::string(DrawLabels[color]) + " / " + linkName(link);
+        if (link.weight) label += std::format(" / {:+.4g}", *link.weight);
+        add(label, DrawColors[color], Action{ActionKind::DrawConnection, i});
+    };
+    if (model.Connection() != NoItem) {
+        control("Back to results", ActionKind::DrawConnection);
+        const auto& link = model.Links().at(model.Connection());
+        const auto color = static_cast<std::size_t>(link.state);
+        add(linkName(link), DrawColors[color], {}, true);
+        control("Focus source  /  " + Title(graph_.At(link.from)), ActionKind::DrawFocus, link.from);
+        control("Focus destination  /  " + Title(graph_.At(link.to)), ActionKind::DrawFocus, link.to);
+        if (link.importedEdge) {
+            const auto& edge = graph_.edges[*link.importedEdge];
+            add("Catalog relation  /  " + edge.type, Muted);
+        } else {
+            add(std::format("Saved weight {:+.4g}  /  {}  /  {} > {}", *link.weight, link.scope, link.fromOwner, link.toOwner), Ink);
+        }
+        if (link.matches.empty()) add("No contribution or pair restriction was reported for this connection.", Muted);
+        for (const auto& match : link.matches) {
+            const auto state = static_cast<std::size_t>(match.state);
+            add(std::string(DrawLabels[state]) + " / " + candidateName(alternatives[match.alternative]), DrawColors[state]);
+            if (match.state == DrawConnectionState::Blocked) why(match.reasons);
+        }
+        return;
+    }
+
+    control(model.ShowAlternatives() ? "Inspect connections" : std::format("Inspect alternatives ({})", alternatives.size()),
+            ActionKind::DrawAlternatives);
+    if (model.ShowAlternatives()) {
+        const auto candidateRow = [&](std::size_t i) {
+            const auto& row = alternatives[i];
+            const bool picked = row.at("id") == winner;
+            const auto status = row.at("status").get<std::string>();
+            const auto color = picked ? DrawConnectionState::Chosen : status == "blocked" ? DrawConnectionState::Blocked :
+                status == "eligible" ? DrawConnectionState::Eligible : DrawConnectionState::Unevaluated;
+            auto label = candidateName(row) + " / " + (picked ? "chosen" : status);
+            if (!row.at("breakdown").is_null()) label += std::format(" / score {:.4g}", row.at("breakdown").at("score").get<double>());
+            const auto probability = row.find("probability");
+            if (probability != row.end() && probability->is_number())
+                label += std::format(" / {:.2f}%", probability->get<double>() * 100.0);
+            add(label, DrawColors[static_cast<std::size_t>(color)], Action{ActionKind::DrawAlternative, i});
+        };
+        const auto i = model.Alternative();
+        if (i == NoItem) {
+            for (std::size_t j = 0; j < alternatives.size(); ++j) candidateRow(j);
+        } else {
+            control("All alternatives", ActionKind::DrawAlternative);
+            candidateRow(i);
+            const auto& candidate = alternatives[i];
+            why(candidate.at("reasons"));
+            const auto& score = candidate.at("breakdown");
+            if (!score.is_null()) add(std::format("Affinity {:.4g}  /  penalty {:.4g}",
+                score.at("positiveAffinity").get<double>(), score.at("penalty").get<double>()), Muted);
+            for (std::size_t j = 0; j < model.Links().size(); ++j) {
+                for (const auto& match : model.Links()[j].matches)
+                    if (match.alternative == i) linkRow(j, match.state);
+            }
+        }
+        return;
+    }
+
+    std::array<std::size_t, DrawLabels.size()> counts{};
+    for (const auto& link : model.Links()) ++counts[static_cast<std::size_t>(link.state)];
+    if (counts[1] || counts[2] || counts[3] || (model.ShowUnevaluated() && counts[0]))
+        control("Frame connections", ActionKind::DrawFocus);
+    control(model.ShowUnevaluated() ? "Hide unevaluated connections" :
+        std::format("Show unevaluated connections ({})", counts[0]), ActionKind::DrawUnevaluated);
+    add(std::format("{} chosen  /  {} eligible  /  {} blocked", counts[3], counts[2], counts[1]), Muted, {}, true);
+    if (!counts[1] && !counts[2] && !counts[3]) add("No scored connections or verified pair blocks for this draw.", Muted);
+    for (std::size_t i = 0; i < model.Links().size(); ++i) {
+        const auto state = model.Links()[i].state;
+        if (state != DrawConnectionState::Unevaluated || model.ShowUnevaluated()) linkRow(i, state);
+    }
+}
+
 void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const ManualEditor* manual) {
     const auto& view = browser.View();
     const auto& hierarchy = browser.Hierarchy();
@@ -622,6 +779,10 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
     const auto vertex = [&](std::string text, Vertex target, pxColorRgba color = Accent) {
         add(text, color, Action{ActionKind::Select, target});
     };
+    if (DrawInspectorOpen(browser)) {
+        BuildDrawPanel(width);
+        return;
+    }
     if (browser.KeywordsVisible()) {
         if (browser.KeywordPending() || browser.KeywordText().empty()) {
             add("Enter keywords to search the catalog", Muted);
@@ -661,6 +822,7 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         if (weighted_) add("Weighted pilot", Accent, Action{ActionKind::WeightedPanel});
     }
     if (browser.Tab() == SidebarTab::Calibrate && connections_ && connections_->Source() != NoItem) {
+        if (drawSimulation_) add("Simulate draw", Accent, Action{ActionKind::DrawOpen});
         BuildConnectionsPanel(browser, width);
         return;
     }
@@ -754,6 +916,8 @@ void Renderer::BuildPanel(const SemanticBrowser& browser, int width, const Manua
         return;
     }
     if (browser.Tab() == SidebarTab::Calibrate) {
+        if (drawSimulation_) add("Simulate draw", Accent, Action{ActionKind::DrawOpen});
+        else if (!weighted_) add("Simulate draw requires an active scene and a weighted-selection SDK.", Muted);
         if (weighted_) add("Open weighted pilot", Accent, Action{ActionKind::WeightedPanel});
         else if (connections_ && view.node != NoItem) add("Use selected node as source", Accent, Action{ActionKind::ConnectionsOpen});
         else add(connections_ ? "Select a source vertex to calibrate connections." :
@@ -1449,7 +1613,8 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     const bool calibrating = browser.Tab() == SidebarTab::Calibrate;
     const bool inspecting = browser.Tab() == SidebarTab::Inspect;
     const bool weightedVisible = weighted_ && calibrating && browser.SceneVisible();
-    const bool connectionsVisible = calibrating && connections_ && connections_->Source() != NoItem;
+    const bool drawVisible = DrawInspectorOpen(browser);
+    const bool connectionsVisible = !DrawInspectorActive(browser) && calibrating && connections_ && connections_->Source() != NoItem;
     const bool showFilters = manual && inspecting && view.node != NoItem && !browser.KeywordsVisible() && !browser.RulesVisible();
     const int panelTop = showFilters ? 251 : 211;
     constexpr int rowHeight = 22;
@@ -1480,16 +1645,17 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     const bool sourceDetailsControl = inspecting && view.node != NoItem && !browser.KeywordsVisible() &&
         !manualPage && (!manual || (!manual->Inspected() && !manual->Draft())) && !browser.RulesVisible() &&
         !(sceneProjection_ && browser.SceneVisible());
-    const bool back = browser.CanGoBack() || browser.ToolsVisible() || browser.KeywordsVisible() ||
+    const bool back = drawVisible || browser.CanGoBack() || browser.ToolsVisible() || browser.KeywordsVisible() ||
         (connectionsVisible && connections_->Link()) || (inspecting && (manualPage || browser.RulesVisible()));
     Button("Back", left + 16, 94, 54, {ActionKind::Back}, back);
     Button("Overview", left + 76, 94, 77, {ActionKind::Overview});
     Button("Source tree", left + 159, 94, 87, {ActionKind::Raw});
-    const bool hasTools = calibrating ? connectionsVisible || weighted_ : manual || constraints_ || sceneProjection_ || weighted_;
+    const bool hasTools = !drawVisible && (calibrating ? connectionsVisible || weighted_ : manual || constraints_ || sceneProjection_ || weighted_);
     Button("Tools", left + panel - 74, 94, 58, {ActionKind::SidebarTools}, hasTools, browser.ToolsVisible());
     const auto nodeValid = view.node != NoItem;
     const auto* macro = view.macro == NoItem ? nullptr : &map_.Macros().at(view.macro);
     const auto title = browser.KeywordsVisible() ? std::string("Catalog search") :
+        drawVisible ? std::string("Draw inspector") :
         connectionsVisible ? std::string(ConnectionWeightEditingAvailable ? "Calibrate connections" : "Connection review") :
         weightedVisible ? std::string("Weighted pilot") :
         calibrating ? std::string("Calibration") :
@@ -1504,6 +1670,8 @@ void Renderer::DrawPanel(const SemanticBrowser& browser, pixie::FramebufferSize 
     Label(FitLabel(*font_, title, panel - 46, 24), left + 22, 135, 24, Ink);
     if (browser.KeywordsVisible()) {
         Label("Names and canonical IDs", left + 23, 172, 14, Muted);
+    } else if (drawVisible) {
+        Label("One field varies in the active scene", left + 23, 172, 14, Muted);
     } else if (connectionsVisible) {
         const auto source = "Source  /  " + Title(graph_.At(connections_->Source()));
         Label(FitLabel(*font_, source, panel - 46, 14), left + 23, 172, 14, accent);
@@ -1827,6 +1995,57 @@ void Renderer::UpdateIncident(Vertex selected, const ManualEditor* manual, const
     incidentAnchors_ = geometry_->BuildIncident(selected, relations, hierarchy, incidentEdges_, incidentBundles_);
 }
 
+std::optional<Box> Renderer::DrawBounds(const SceneHierarchy& hierarchy, Vertex endpoint) const {
+    if (endpoint != NoItem) return Place(hierarchy.Representative(endpoint)).volume;
+    if (!drawSimulation_) return {};
+    std::optional<Box> bounds;
+    for (const auto& link : drawSimulation_->Links()) {
+        if (link.state == DrawConnectionState::Unevaluated && !drawSimulation_->ShowUnevaluated()) continue;
+        for (const auto vertex : {link.from, link.to}) {
+            const auto& placement = Place(hierarchy.Representative(vertex));
+            const auto padding = pxVec3(std::max(placement.radius, 1.5));
+            const auto low = placement.position - padding;
+            const auto high = placement.position + padding;
+            if (bounds) *bounds = {glm::min(bounds->low, low), glm::max(bounds->high, high)};
+            else bounds = Box{low, high};
+        }
+    }
+    return bounds;
+}
+
+void Renderer::UpdateDrawOverlay(const SceneHierarchy& hierarchy) {
+    std::vector<EdgeSegment> segments;
+    std::set<std::tuple<Vertex, Vertex, bool, DrawConnectionState>> drawn;
+    // Shared projected endpoints use separate lanes for different states.
+    for (const auto& link : drawSimulation_->Links() | std::views::reverse) {
+        const bool unevaluated = link.state == DrawConnectionState::Unevaluated;
+        if (unevaluated && !drawSimulation_->ShowUnevaluated()) continue;
+        auto from = hierarchy.Representative(link.from);
+        auto to = hierarchy.Representative(link.to);
+        const bool directed = !link.importedEdge || graph_.edges[*link.importedEdge].directed;
+        if (!directed && from > to) std::swap(from, to);
+        if (!drawn.emplace(from, to, directed, link.state).second) continue;
+        const auto& start = Place(from);
+        const auto& end = Place(to);
+        const auto index = static_cast<std::size_t>(link.state);
+        EdgeStyle style{{ToMeshColor(DrawColors[index]), unevaluated ? 1.0f : 2.5f},
+                        {unevaluated ? 0.55f : 1.0f, unevaluated ? 0.0f : 0.28f, 0.0f, 0.0f}};
+        if (from == to) {
+            const auto approach = AddEdgeLoop(segments, start.position, start.radius + index * 0.45, style);
+            if (directed) AddEdgeArrow(segments, approach, end.position, end.radius, style);
+        } else {
+            const auto delta = end.position - start.position;
+            const auto lane = std::min(7.0, glm::length(delta) * 0.15) * (0.30 * index - 0.35);
+            const auto bend = (start.position + end.position) * 0.5 + pxVec3(0, lane, lane);
+            segments.push_back({pxVec3f(start.position), pxVec3f(bend), style});
+            segments.push_back({pxVec3f(bend), pxVec3f(end.position), style});
+            if (directed) AddEdgeArrow(segments, bend, end.position, end.radius, style);
+        }
+    }
+    if (segments.empty()) drawEdges_.Reset();
+    else drawEdges_.Upload(segments);
+}
+
 void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser, pixie::FramebufferSize size,
                     const ManualEditor* manual) {
     const auto beforePrepare = TraceClock::now();
@@ -1835,6 +2054,10 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     const auto panel = PanelWidth(size.width);
     const auto& view = browser.View();
     const auto& hierarchy = browser.Hierarchy();
+    if (drawSimulation_) drawSimulation_->SyncPreferences();
+    const bool drawVisible = DrawInspectorOpen(browser);
+    const auto drawRevision = drawVisible ? drawSimulation_->Revision() : NoItem;
+    const auto drawOverlay = drawVisible && drawSimulation_->HasResult() ? drawSimulation_->OverlayRevision() : NoItem;
     if (nodeSelection_.Update(graph_, view.node, manual)) geometry_->UpdateMarkerSelection(nodeSelection_.Roles());
     const auto revision = manual ? manual->Revision() : NoItem;
     const bool rulesVisible = browser.Tab() == SidebarTab::Inspect && constraints_ && browser.RulesVisible();
@@ -1862,7 +2085,7 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     }
     if (sceneChanged || relationInputsChanged || !editedClusters_.empty() || rulesChanged || view != previousView_ || panel != previousWidth_ ||
         sceneVisible != previousSceneVisible_ || weightedChanged || connectionsChanged ||
-        searchRevision != previousSearchRevision_ || sidebarChanged) {
+        searchRevision != previousSearchRevision_ || sidebarChanged || drawRevision != previousDrawRevision_) {
         BuildPanel(browser, panel, manual);
         previousRuleRevision_ = ruleRevision;
         previousRulesVisible_ = rulesVisible;
@@ -1872,6 +2095,12 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         previousWidth_ = panel;
         previousConnectionRevision_ = connectionRevision;
         previousSidebarRevision_ = browser.SidebarRevision();
+        previousDrawRevision_ = drawRevision;
+    }
+    if (drawOverlay != previousDrawOverlayRevision_ || (drawOverlay != NoItem && (sceneChanged || !editedClusters_.empty()))) {
+        if (drawOverlay == NoItem) drawEdges_.Reset();
+        else UpdateDrawOverlay(hierarchy);
+        previousDrawOverlayRevision_ = drawOverlay;
     }
     if (sceneChanged || relationInputsChanged || !editedClusters_.empty() || view != previousView_ ||
         weightedChanged || connectionsChanged || sidebarChanged) {
@@ -1962,11 +2191,16 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
         const auto folds = geometry_->OutlineDraws();
         outlineDraws_.insert(outlineDraws_.end(), folds.begin(), folds.end());
     }
-    const bool showOverviewEdges = overviewEdgesVisible_ && view.node == NoItem;
-    edges_.Draw(camera, showOverviewEdges ? geometry_->EdgeDraws() : std::span<const EdgeBuffer* const>{},
-                incidentEdges_, relationEdges_, outlineDraws_, volumeOutlinesVisible_ ? &selectionOutline_ : nullptr,
-                showOverviewEdges ? geometry_->Bundles().Draws() : EdgeBundles::DrawBuffer{}, incidentBundles_.Draws(),
-                relationBundle_.Draws(), highlighted_ && highlighted_->directed);
+    const auto* selectedOutline = volumeOutlinesVisible_ ? &selectionOutline_ : nullptr;
+    if (drawOverlay != NoItem) {
+        edges_.Draw(camera, {}, relationEdges_, drawEdges_, outlineDraws_, selectedOutline);
+    } else {
+        const bool showOverviewEdges = overviewEdgesVisible_ && view.node == NoItem;
+        edges_.Draw(camera, showOverviewEdges ? geometry_->EdgeDraws() : std::span<const EdgeBuffer* const>{},
+                    incidentEdges_, relationEdges_, outlineDraws_, selectedOutline,
+                    showOverviewEdges ? geometry_->Bundles().Draws() : EdgeBundles::DrawBuffer{}, incidentBundles_.Draws(),
+                    relationBundle_.Draws(), highlighted_ && highlighted_->directed);
+    }
 
     const auto beforeUi = TraceClock::now();
     if (trace_) trace_->submit3dMs = TraceElapsed(before3d);
@@ -1987,6 +2221,11 @@ void Renderer::Draw(const Navigation& navigation, const SemanticBrowser& browser
     }
     if (view.node != NoItem || view.macro != NoItem) {
         Button("Focus  F", viewport.width - 107, 31, 87, {ActionKind::Focus});
+    }
+    if (viewport.width >= 475) {
+        const int right = view.node != NoItem || view.macro != NoItem ? 116 : 20;
+        Button(drawVisible ? "Close draw" : "Simulate draw", viewport.width - right - 127, 31, 127,
+               {ActionKind::DrawOpen}, drawSimulation_ != nullptr, drawVisible);
     }
     const bool branchSelected = view.node != NoItem && !graph_.At(view.node).children.empty();
     if (branchSelected) {

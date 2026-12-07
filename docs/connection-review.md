@@ -96,3 +96,43 @@ $fixture = '../CatgirlEngine/tests/fixtures/calibrated-connection-weight-edit.js
 & $app --connection-edit-smoke build/connections/edit-replay --connections-draft $fixture
 ```
 
+## Simulate a draw
+
+Open **Simulate draw** with a scene loaded. The first run uses scene Format,
+seed `0`, and Normal temperature. Choose **Domain** to vary another supported
+scalar scene field or one active actor's field. Every catalog choice in the
+selected field enters the pool. Optional actions also offer **No selection**.
+The SDK limits a draw to 64 alternatives. Fields over that limit are shown
+unavailable. Every alternative starts from the same active draft with one
+assignment. The Engine evaluates that draft's locks and scene restrictions.
+
+Enter an unsigned 64-bit **Seed** and click **Temperature** to cycle through
+Low, Normal, High, and Chaos. **Repeat draw** uses the current inputs, including
+the saved preference revision loaded by Calibrate. The same inputs reproduce
+the result. **Clear draw** removes the overlay while keeping the seed,
+temperature, and domain. Reload the saved preferences in Calibrate to use a
+change from another session. The draw leaves the scene, saved preference file,
+and any pending edit intact. Only the Engine's scene and connection operations
+run during a draw.
+
+**Inspect alternatives** shows the Engine's status, score, probability, and
+restriction reasons where available. An unresolved domain or a domain with all
+alternatives blocked yields no sample. Probabilities belong to alternatives.
+Connections show their saved weight and the owner and scope of each instance.
+
+- **Green** marks preference instances that contributed to the sampled alternative.
+- **Yellow** marks instances that contributed to an eligible alternative without
+  contributing to the sample.
+- **Red** marks a saved pair involving the varied choice when its other endpoint
+  is already effective and the Engine's pair probe confirms a restriction on
+  the same owner and field as the blocked alternative. Some alternative reasons
+  have no confirmed pair and are shown in the alternative details only.
+- **Gray** includes unscored saved pairs and catalog relations incident to the
+  tested choices. Use **Show unevaluated connections** to include them.
+
+If a connection participates in several alternatives, its graph color uses
+chosen, eligible, then blocked precedence. Its inspector lists each reported
+instance of participation. The graph draws to visible representatives of folded
+endpoints. **Frame connections** fits the current overlay, and connection
+details can focus either endpoint.
+

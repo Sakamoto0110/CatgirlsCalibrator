@@ -39,6 +39,9 @@ public:
     const EngineJson& Page() const { return page_; }
     const EngineJson& Result() const { return result_; }
     const EngineJson& Preferences() const { return preferences_; }
+    const std::string& Draft() const { return draft_; }
+    const EngineJson& FieldScopes() const { return fieldScopes_; }
+    std::size_t PreferencesEpoch() const { return preferencesEpoch_; }
     const EngineJson* Link() const { return link_.is_null() ? nullptr : &link_; }
     const EngineJson* Highlight() const { return highlighted_.is_null() ? nullptr : &highlighted_; }
     const std::string& Feedback() const { return feedback_; }
@@ -89,6 +92,7 @@ private:
     std::optional<std::string> diskBytes_;
     Vertex source_ = NoItem;
     std::size_t uiRevision_ = 0, direction_ = 0, scope_ = 0, offset_ = 0;
+    std::size_t preferencesEpoch_ = 0;
     ConnectionField field_ = ConnectionField::None;
     bool loaded_ = false, relations_ = false, authorable_ = false, override_ = false, confirmRemove_ = false;
     bool editingWeight_ = false, details_ = false, categories_ = false, reloadRequired_ = false;

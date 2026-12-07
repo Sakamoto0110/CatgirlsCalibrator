@@ -4,6 +4,7 @@
 #include "ScaleBenchmark.hpp"
 #include "WeightedPilot.hpp"
 #include "Connections.hpp"
+#include "DrawSimulation.hpp"
 
 #include <pixie/render/gl/Gl.hpp>
 #include <pixie/render/gl/GlLoader.hpp>
@@ -2493,6 +2494,152 @@ void ValidateWeightedPilot(const Graph& graph, const SemanticMap& map, pixie::Wi
     WriteJson(output / "inspection.json", report);
 }
 
+void ValidateDraw(const Graph& graph, const SemanticMap& map, pixie::Window& window, Renderer& renderer,
+                  const EngineCatalog& catalog, const Connections* connections, const std::filesystem::path& preferencesPath,
+                  const std::filesystem::path& output, Json report) {
+    const auto check = [](bool ok, std::string_view message) {
+        if (!ok) throw std::runtime_error(std::string(message));
+    };
+    const auto preferenceHash = [&]() -> Json {
+        return !preferencesPath.empty() && std::filesystem::exists(preferencesPath) ? Json(FileSha256(preferencesPath)) : Json{};
+    };
+    const auto before = preferenceHash();
+    const auto size = window.GetFramebufferSize();
+    auto camera = renderer.MakeNavigation();
+    camera.Update({size.width - PanelWidth(size.width), size.height});
+    SemanticBrowser browser;
+    auto* model = renderer.DrawInspector();
+    const auto draw = [&] {
+        check(!IsWindowVisible(NativeWindow(window)), "The draw smoke window became visible");
+        renderer.Draw(camera, browser, size);
+    };
+    const auto input = [&](const pixie::Input& events, std::u32string_view text = {}) {
+        ApplyInput(graph, map, renderer, camera, browser, events, size, 0.0, nullptr, text);
+        draw();
+    };
+    const auto click = [&](Action action) {
+        browser.ScrollBy(-browser.Scroll(), renderer.ScrollLimit());
+        draw();
+        auto point = renderer.ControlPoint(action);
+        while (!point) {
+            const auto beforeScroll = browser.Scroll();
+            browser.ScrollBy(5, renderer.ScrollLimit());
+            check(beforeScroll != browser.Scroll(), "Missing draw action " + std::to_string(static_cast<int>(action.kind)));
+            draw();
+            point = renderer.ControlPoint(action);
+        }
+        check(renderer.Target(*point) == action, "The draw control is covered");
+        pixie::Input events;
+        events.SyncCursor(*point);
+        events.SetMouseButton(static_cast<int>(pixie::MouseButton::Left), true);
+        input(events);
+    };
+    const auto capture = [&](std::string_view name) { CaptureFrame(output / (std::string(name) + ".ppm"), size); };
+    draw();
+    capture("01-startup");
+    if (!model) {
+        check(connections == nullptr, "A connection scene did not enable the draw inspector");
+        check(!renderer.ControlPoint({ActionKind::DrawOpen}), "Draw enabled without an active scene");
+        report["drawDisabledWithoutScene"] = true;
+    } else {
+#ifdef CGE_SCENE_WEIGHTED_SAMPLE
+        check(connections != nullptr, "The draw smoke expects a connection scene");
+        const auto pose = camera.Pose();
+        click({ActionKind::DrawOpen});
+        check(model->HasResult(), "The sampler failed: " + model->Feedback());
+        check(camera.Pose() == pose, "Opening the draw moved the camera");
+        const auto first = model->Result();
+        const auto sample = [&](std::uint64_t seed, std::string_view temperature) {
+            auto alternatives = Json::array();
+            for (const auto& row : first.at("candidates"))
+                alternatives.push_back({{"id", row.at("id")}, {"assignments", row.at("assignments")}});
+            Json request = {{"alternatives", std::move(alternatives)}, {"seeds", Json::array({seed})}, {"temperature", temperature}};
+            if (!connections->Preferences().is_null()) {
+                request["preferences"] = connections->Preferences();
+                request["preferenceRevision"] = connections->Preferences().at("revision");
+            }
+            return catalog.Scene(CGE_SCENE_WEIGHTED_SAMPLE, connections->Draft(), request.dump());
+        };
+        check(first == sample(0, "normal"), "Default inspector result differs from the direct sampler");
+        click({ActionKind::DrawRun});
+        check(model->Result() == first, "Identical seeds changed the result");
+        const auto& results = first.at("candidates");
+        std::array<std::size_t, 4> counts{};
+        for (const auto& link : model->Links()) ++counts[static_cast<std::size_t>(link.state)];
+        check(!model->ShowUnevaluated(), "Unevaluated connections are visible by default");
+        check(renderer.HasDrawStrokes() == (counts[1] + counts[2] + counts[3] > 0), "The overlay omitted evaluated connections");
+        if (renderer.HasDrawStrokes()) click({ActionKind::DrawFocus});
+        capture("02-draw");
+        click({ActionKind::DrawAlternatives});
+        capture("03-alternatives");
+        for (std::size_t i = 0; i < results.size(); ++i) {
+            const auto& row = results[i];
+            if (row.at("status") != "blocked") continue;
+            const auto probability = row.find("probability");
+            check((probability == row.end() || probability->is_null()) && row.at("breakdown").is_null() && !row.at("reasons").empty(),
+                  "A blocked alternative received a probability or lost its reasons");
+            click({ActionKind::DrawAlternative, i});
+            capture("04-blocked-alternative");
+            break;
+        }
+        click({ActionKind::DrawAlternatives});
+        auto verifiedBlocks = Json::array();
+        for (std::size_t i = 0; i < model->Links().size(); ++i) {
+            const auto& link = model->Links()[i];
+            for (const auto& match : link.matches) {
+                if (match.state != DrawConnectionState::Blocked) continue;
+                check(!match.reasons.empty() && link.weight.has_value(), "A blocked pair lacks restriction evidence");
+                verifiedBlocks.push_back({{"from", graph.At(link.from).id}, {"to", graph.At(link.to).id},
+                    {"scope", link.scope}, {"reasons", match.reasons}});
+                if (verifiedBlocks.size() != 1) continue;
+                click({ActionKind::DrawConnection, i});
+                capture("05-blocked-connection");
+                click({ActionKind::DrawConnection});
+            }
+        }
+        if (counts[0]) {
+            click({ActionKind::DrawUnevaluated});
+            check(model->ShowUnevaluated() && renderer.HasDrawStrokes(), "The gray connection toggle did not draw links");
+            capture("06-unevaluated");
+            click({ActionKind::DrawUnevaluated});
+        }
+        click({ActionKind::DrawClear});
+        check(!model->HasResult() && !renderer.HasDrawStrokes() && model->Seed() == "0" && model->Temperature() == "normal",
+              "Clear left a draw or changed the inputs");
+        capture("07-cleared");
+        const auto seed = [&](std::u32string_view digits) {
+            click({ActionKind::DrawSeed});
+            pixie::Input replace;
+            replace.SetKey(static_cast<int>(pixie::Key::LeftControl), true);
+            replace.SetKey(static_cast<int>(pixie::Key::A), true);
+            input(replace);
+            input(pixie::Input{}, digits);
+        };
+        seed(U"18446744073709551616");
+        click({ActionKind::DrawRun});
+        check(!model->HasResult() && !model->Feedback().empty(), "An overflowing seed was accepted");
+        seed(U"18446744073709551615");
+        click({ActionKind::DrawTemperature});
+        click({ActionKind::DrawRun});
+        check(model->Result() == sample(UINT64_MAX, "high"), "Edited seed or temperature did not reach the sampler");
+        report["defaultSample"] = first;
+        report["maxSeedHighSample"] = model->Result();
+        report["repeatMatches"] = true;
+        report["connectionCounts"] = {{"unevaluated", counts[0]}, {"blocked", counts[1]}, {"eligible", counts[2]}, {"chosen", counts[3]}};
+        report["verifiedPairRestrictions"] = std::move(verifiedBlocks);
+#else
+        throw std::runtime_error("The draw smoke requires weighted sampling");
+#endif
+    }
+    check(preferenceHash() == before, "The draw modified the preferences file");
+    check(glGetError() == GL_NO_ERROR, "OpenGL draw inspector smoke failed");
+    report["preferencesSha256"] = before;
+    report["status"] = "passed";
+    report["graphics"] = GraphicsIdentity();
+    report["windowVisible"] = false;
+    WriteJson(output / "report.json", report);
+}
+
 void ValidateConnections(const Graph& graph, const SemanticMap& map, pixie::Window& window, Renderer& renderer,
                          Connections& connections, const EngineCatalog& catalog,
                          const std::filesystem::path& draftPath, const std::filesystem::path& rulesPath,
@@ -3549,6 +3696,7 @@ int Run(int argc, char** argv) {
     const bool anchorSmoke = mode == "--anchor-smoke" && argc >= 3;
     const bool relationSmoke = mode == "--relation-smoke" && argc >= 3;
     const bool weightedSmoke = mode == "--weighted-smoke" && argc >= 3;
+    const bool drawSmoke = mode == "--draw-smoke" && argc >= 3;
     const bool connectionsSmoke = mode == "--connections-smoke" && argc >= 3;
     const bool nodeSelectionSmoke = mode == "--node-selection-smoke" && argc >= 3;
     const bool sidebarSmoke = mode == "--sidebar-smoke" && argc >= 3;
@@ -3567,7 +3715,7 @@ int Run(int argc, char** argv) {
     const bool legacyEvidence = spatialCapture || authored;
     if (!legacyEvidence) {
         const bool evidence = smoke || capture || overviewCapture || clusterSmoke || anchorSmoke || relationSmoke ||
-            weightedSmoke || connectionsSmoke || nodeSelectionSmoke || sidebarSmoke || weightEditSmoke;
+            weightedSmoke || drawSmoke || connectionsSmoke || nodeSelectionSmoke || sidebarSmoke || weightEditSmoke;
         for (int index = evidence ? 3 : 1; index < argc; index += 2) {
             if (index + 1 >= argc) throw std::invalid_argument("Each catalog option needs a value");
             const auto flag = std::string_view(argv[index]);
@@ -3579,8 +3727,9 @@ int Run(int argc, char** argv) {
             else if (nodeSelectionSmoke && flag == "--views") nodeViews = path;
             else if (flag == "--cluster-layout" && !nodeSelectionSmoke) clusterPath = path;
             else if ((weightedSmoke || !evidence) && flag == "--weighted-pilot") weightedPilotPath = path;
-            else if ((connectionsSmoke || sidebarSmoke || weightEditSmoke || !evidence) && flag == "--connections-draft") connectionsDraft = path;
-            else if (!evidence && flag == "--connection-preferences") preferencesPath = path;
+            else if ((connectionsSmoke || sidebarSmoke || weightEditSmoke || drawSmoke || !evidence) &&
+                     flag == "--connections-draft") connectionsDraft = path;
+            else if ((drawSmoke || !evidence) && flag == "--connection-preferences") preferencesPath = path;
             else if (!evidence && flag == "--window-position") {
                 const std::string location(argv[index + 1]);
                 const auto separator = location.find(',');
@@ -3624,6 +3773,12 @@ int Run(int argc, char** argv) {
         }
         if (weightedSmoke && weightedPilotPath.empty())
             throw std::invalid_argument("Weighted smoke requires --weighted-pilot");
+        if (drawSmoke) {
+            const std::filesystem::path output(argv[2]);
+            if (!std::filesystem::create_directories(output)) throw std::invalid_argument("Choose a fresh draw smoke directory");
+            overlayPath = output / "isolated-links.json";
+            revisionPath = output / "isolated-revisions.json";
+        }
         if (connectionsSmoke) {
             if (connectionsDraft.empty()) throw std::invalid_argument("Connection smoke requires --connections-draft");
             if (!ConnectionsAvailable) throw std::runtime_error("Connection authoring requires a compatible SDK");
@@ -3731,6 +3886,9 @@ int Run(int argc, char** argv) {
         weighted.emplace(catalog, graph, std::move(cases));
     }
     std::optional<Json> sceneProjection;
+    std::optional<DrawSimulation> drawSimulation;
+    if (WeightedSelectionAvailable && connections)
+        drawSimulation.emplace(catalog, graph, connections->Draft(), connections->FieldScopes(), &*connections);
     if (!sceneDraftPath.empty()) {
         const auto manifest = Json::parse(ReadEngineInput(data / "manifest.json"));
         const auto source = data / "scene25.json";
@@ -3738,7 +3896,11 @@ int Run(int argc, char** argv) {
             throw std::runtime_error("Experimental scene catalog checksum mismatch");
         if (std::filesystem::file_size(sceneDraftPath) > 16 * 1024 * 1024)
             throw std::invalid_argument("Scene input is over 16 MiB");
-        sceneProjection = catalog.Scene(CGE_SCENE_EVALUATE, ReadEngineInput(sceneDraftPath));
+        auto sceneDraft = ReadEngineInput(sceneDraftPath);
+        sceneProjection = catalog.Scene(CGE_SCENE_EVALUATE, sceneDraft);
+        if (WeightedSelectionAvailable)
+            drawSimulation.emplace(catalog, graph, std::move(sceneDraft),
+                Json::parse(ReadEngineInput(source)).at("fieldScopes"));
     }
     const auto hashMs = Milliseconds(beforeHash);
     const auto beforeRevision = Clock::now();
@@ -3778,7 +3940,8 @@ int Run(int argc, char** argv) {
         return 0;
     }
     pixie::Window window;
-    auto windowSize = nodeSelectionSmoke || sidebarSmoke || weightEditSmoke ? pixie::FramebufferSize{Width, Height} : InitialWindowSize();
+    auto windowSize = nodeSelectionSmoke || sidebarSmoke || weightEditSmoke || drawSmoke ?
+        pixie::FramebufferSize{Width, Height} : InitialWindowSize();
     if (spatialCapture) {
         // Match the aspect of the historical graph viewport in the current window.
         constexpr double referenceAspect = 1042.0 / 785.0;
@@ -3786,7 +3949,7 @@ int Run(int argc, char** argv) {
             (windowSize.width - PanelWidth(windowSize.width)) / referenceAspect), 320, windowSize.height);
     }
     const bool visible = !smoke && !overviewCapture && !clusterSmoke && !anchorSmoke && !relationSmoke &&
-        !weightedSmoke && !connectionsSmoke && !nodeSelectionSmoke && !sidebarSmoke && !weightEditSmoke && sceneSmokePath.empty();
+        !weightedSmoke && !drawSmoke && !connectionsSmoke && !nodeSelectionSmoke && !sidebarSmoke && !weightEditSmoke && sceneSmokePath.empty();
     if (!window.Create(windowSize.width, windowSize.height,
                        sceneProjection ? "Catgirls Calibrator / Experimental 2.5" : std::string(Title),
                        visible && !windowPosition)) {
@@ -3809,6 +3972,13 @@ int Run(int argc, char** argv) {
     if (sceneProjection) renderer.SetSceneProjection(*sceneProjection);
     if (weighted) renderer.SetWeightedInspection(*weighted);
     if (connections) renderer.SetConnections(*connections);
+    if (drawSimulation) renderer.SetDrawSimulation(*drawSimulation);
+    if (drawSmoke) {
+        identity["datasetSha256"] = datasetHash;
+        ValidateDraw(graph, map, window, renderer, catalog, connections ? &*connections : nullptr, preferencesPath,
+                     argv[2], std::move(identity));
+        return 0;
+    }
 #if defined(EXPLORER_CONNECTION_WEIGHT_EDIT)
     if (weightEditSmoke) {
         identity["datasetSha256"] = datasetHash;

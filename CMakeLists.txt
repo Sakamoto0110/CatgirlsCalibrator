@@ -95,7 +95,7 @@ pixie_stage_runtime(baseline-sdk-consumer)
 add_library(explorer-model STATIC src/Graph/Graph.cpp src/Layout/Layout.cpp src/Layout/ConnectedLayout.cpp src/Layout/ClusterLayout.cpp src/App/Navigation.cpp src/Graph/Semantic.cpp src/Graph/Revision.cpp
     src/Graph/RelationView.cpp src/Calibration/ManualLinks.cpp src/Calibration/ManualEditor.cpp src/Graph/Engine.cpp src/Graph/Constraints.cpp
     src/Graph/ConfigurationSearch.cpp src/Layout/AnchorRouting.cpp src/Calibration/WeightedPilot.cpp
-    src/Calibration/Connections.cpp)
+    src/Calibration/Connections.cpp src/Calibration/DrawSimulation.cpp)
 target_include_directories(explorer-model PUBLIC
     src src/App src/Graph src/Layout src/Calibration src/Rendering src/Diagnostics
     third_party)

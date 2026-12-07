@@ -76,6 +76,8 @@ enum class ActionKind {
     ConnectionsPreview, ConnectionsCancel, ConnectionsSave, ConnectionsRemove, ConnectionsConfirmRemove,
     ConnectionsReload, ConnectionsImported, ConnectionsEndpoint,
     ConnectionsEditWeight, ConnectionsDetails, ConnectionsCategories,
+    DrawOpen, DrawRun, DrawClear, DrawSeed, DrawTemperature, DrawDomains, DrawDomain,
+    DrawUnevaluated, DrawAlternatives, DrawAlternative, DrawConnection, DrawFocus,
 };
 enum class SidebarTab { Explore, Inspect, Calibrate };
 struct Action {

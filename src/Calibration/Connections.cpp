@@ -158,6 +158,7 @@ EngineJson Connections::Call(EngineJson request) const {
 }
 
 void Connections::Reload() {
+    ++preferencesEpoch_;
     loaded_ = false;
     reloadRequired_ = false;
     ClearSelection();
@@ -318,6 +319,7 @@ void Connections::Publish(bool remove) {
     ReplaceSaved(path_, diskBytes_, *bytes, revision);
     diskBytes_.swap(bytes);
     preferences_.swap(next);
+    ++preferencesEpoch_;
     ClearSelection();
     offset_ = 0;
     feedback_ = remove ? "Preference reset to unreviewed" : "Preference saved";
@@ -440,6 +442,7 @@ void Connections::Apply(Action action, Vertex node) {
         }
     } catch (const StalePreferenceRevision& failure) {
         reloadRequired_ = true;
+        ++preferencesEpoch_;
         highlighted_ = result_ = nullptr;
         feedback_ = failure.what();
     } catch (const std::exception& failure) {
