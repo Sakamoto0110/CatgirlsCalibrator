@@ -1,0 +1,54 @@
+name: Windows deployment CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Validate CatgirlsCalibrator on Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Retrieve the approved CI inputs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.CATGIRLS_CI_READ_TOKEN || github.token }}
+          INPUT_REPOSITORY: ${{ vars.CATGIRLS_CI_INPUTS_REPOSITORY }}
+          INPUT_TAG: ${{ vars.CATGIRLS_CI_INPUTS_TAG }}
+          INPUT_ASSET: ${{ vars.CATGIRLS_CI_INPUTS_ASSET }}
+          INPUT_SHA256: ${{ vars.CATGIRLS_CI_INPUTS_SHA256 }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:INPUT_REPOSITORY -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
+              $env:INPUT_TAG -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
+              $env:INPUT_ASSET -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$' -or
+              $env:INPUT_SHA256 -notmatch '^[a-f0-9]{64}$') {
+            throw 'Configure the release asset and SHA-256 for the approved Catgirls CI inputs.'
+          }
+          $archive = Join-Path $env:RUNNER_TEMP $env:INPUT_ASSET
+          gh release download $env:INPUT_TAG --repo $env:INPUT_REPOSITORY --pattern $env:INPUT_ASSET --dir $env:RUNNER_TEMP
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne $env:INPUT_SHA256) {
+            throw 'The Catgirls CI inputs differ from the approved archive.'
+          }
+          $inputs = Join-Path $env:RUNNER_TEMP 'catgirls-inputs'
+          Expand-Archive -LiteralPath $archive -DestinationPath $inputs
+          "CATGIRLS_CI_INPUTS=$inputs" >> $env:GITHUB_ENV
+      - name: Build and verify the package
+        shell: pwsh
+        run: |
+          $inputs = $env:CATGIRLS_CI_INPUTS
+          ./tools/Test-Deployment.ps1 `
+            -EngineSdk (Join-Path $inputs 'SDKs/CatgirlEngine/0.2.0.0') `
+            -PixieSdk (Join-Path $inputs 'SDKs/PixieEngine/0.6.0.0') `
+            -SceneCli (Join-Path $inputs 'Tools/CatgirlCLI/bin/catgirl-scene25.exe') `
+            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'catgirls-calibrator')
