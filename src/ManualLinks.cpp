@@ -379,7 +379,7 @@ bool LinkOverlay::Save() {
             try {
                 if (!bytes.empty()) {
                     auto fallback = std::filesystem::temp_directory_path() /
-                        ("CatGirlGraphExplorer-recovery-" + NewId() + ".json");
+                        ("CatgirlsCalibrator-recovery-" + NewId() + ".json");
                     WriteNew(fallback, bytes);
                     ClearRecovery();
                     recoveryPath_.swap(fallback);

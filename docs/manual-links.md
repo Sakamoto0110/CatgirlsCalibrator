@@ -16,7 +16,7 @@ file, edits, and recovery copies.
 
 ## Persistent overlay
 
-The default Windows path is %LOCALAPPDATA%\CatGirlGraphExplorer\manual-links.json. The file is created on the first successful change. Launch the same executable with --overlay <file> to open a separate overlay or review a recovery copy.
+The default Windows path is %LOCALAPPDATA%\CatgirlsCalibrator\manual-links.json. The file is created on the first successful change. Launch the same executable with --overlay <file> to open a separate overlay or review a recovery copy.
 
 The root object has schema set to catgirl.manual-links/2, datasetSha256 set to the lowercase SHA-256 of the dataset that initialized the overlay, and links as an array. Each link has the following fields.
 

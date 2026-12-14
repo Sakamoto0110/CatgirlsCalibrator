@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CatgirlStudio.Core;
+using CatgirlsStudio.Core;
 
 if (args.Length != 5 && args.Length != 7)
     throw new ArgumentException("Expected Explorer root, fixtures and evaluation, with optional CLI and scene catalog paths");

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CatGirlGraphExplorer LANGUAGES CXX)
+project(CatgirlsCalibrator LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -80,18 +80,18 @@ target_include_directories(explorer-model PUBLIC src third_party)
 target_link_libraries(explorer-model PUBLIC Pixie::Render CatgirlGraphEngine::CatgirlGraphEngine PRIVATE bcrypt)
 target_compile_options(explorer-model PRIVATE /utf-8)
 
-add_executable(CatGirlGraphExplorer
+add_executable(CatgirlsCalibrator
     src/Main.cpp src/Interaction.cpp src/PlatformInput.cpp src/Renderer.cpp src/SceneGeometry.cpp src/ScaleBenchmark.cpp)
-target_link_libraries(CatGirlGraphExplorer PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
-target_include_directories(CatGirlGraphExplorer PRIVATE third_party)
-target_compile_options(CatGirlGraphExplorer PRIVATE /utf-8)
-target_compile_definitions(CatGirlGraphExplorer PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}"
+target_link_libraries(CatgirlsCalibrator PRIVATE explorer-model Pixie::Platform Pixie::Runtime bcrypt psapi)
+target_include_directories(CatgirlsCalibrator PRIVATE third_party)
+target_compile_options(CatgirlsCalibrator PRIVATE /utf-8)
+target_compile_definitions(CatgirlsCalibrator PRIVATE EXPLORER_PIXIE_VERSION="${expected_version}"
     EXPLORER_GRAPH_ENGINE_VERSION="${engine_version}" EXPLORER_GRAPH_ENGINE_SDK_ID="${engine_sdk_id}"
     EXPLORER_GRAPH_ENGINE_SHA256="${engine_runtime_sha256}")
-set_target_properties(CatGirlGraphExplorer PROPERTIES
+set_target_properties(CatgirlsCalibrator PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/explorer")
-pixie_stage_runtime(CatGirlGraphExplorer)
-add_dependencies(CatGirlGraphExplorer explorer-engine-runtime)
+pixie_stage_runtime(CatgirlsCalibrator)
+add_dependencies(CatgirlsCalibrator explorer-engine-runtime)
 set(explorer_dataset "${CMAKE_CURRENT_SOURCE_DIR}/data/graph.json")
 set(explorer_macro_map "${CMAKE_CURRENT_SOURCE_DIR}/data/mapa_macros_grafo.json")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -105,8 +105,8 @@ add_custom_command(OUTPUT "${explorer_scene_dir}/manifest.json"
         data/source/catalog.json data/source/outfits.json data/source/prefabs.json
         data/graph.json data/layout-continuity.json data/mapa_macros_grafo.json VERBATIM)
 add_custom_target(explorer-scene-data ALL DEPENDS "${explorer_scene_dir}/manifest.json")
-set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlCLI/build/consolidated/bin/catgirl-scene25.exe"
-    CACHE FILEPATH "Built CatgirlCLI catgirl-scene25 executable")
+set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlsCLI/build/consolidated/bin/catgirl-scene25.exe"
+    CACHE FILEPATH "Built CatgirlsCLI catgirl-scene25 executable")
 add_custom_target(catgirl-scene25 ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CATGIRL_SCENE_CLI}"
         "${CMAKE_BINARY_DIR}/$<CONFIG>/catgirl-scene25.exe"
@@ -114,17 +114,17 @@ add_custom_target(catgirl-scene25 ALL
     VERBATIM)
 add_dependencies(catgirl-scene25 explorer-scene-data explorer-tools-engine-runtime)
 add_custom_target(explorer-data ALL
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_dataset}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/graph.json"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_macro_map}" "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/mapa_macros_grafo.json"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/scene25"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatgirlsCalibrator>/data"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_dataset}" "$<TARGET_FILE_DIR:CatgirlsCalibrator>/data/graph.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${explorer_macro_map}" "$<TARGET_FILE_DIR:CatgirlsCalibrator>/data/mapa_macros_grafo.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:CatgirlsCalibrator>/data/scene25"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${explorer_scene_dir}/graph.json" "${explorer_scene_dir}/mapa_macros_grafo.json"
         "${explorer_scene_dir}/manifest.json" "${explorer_scene_dir}/scene25.json"
-        "$<TARGET_FILE_DIR:CatGirlGraphExplorer>/data/scene25"
+        "$<TARGET_FILE_DIR:CatgirlsCalibrator>/data/scene25"
     VERBATIM)
 add_dependencies(explorer-data explorer-scene-data)
-add_dependencies(CatGirlGraphExplorer explorer-data)
+add_dependencies(CatgirlsCalibrator explorer-data)
 
 include(CTest)
 if(BUILD_TESTING)

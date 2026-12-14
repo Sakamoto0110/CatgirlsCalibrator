@@ -28,7 +28,7 @@ namespace explorer {
 namespace {
 using Clock = std::chrono::steady_clock;
 using Json = nlohmann::json;
-constexpr std::string_view Title = "Cat Girl Graph Explorer";
+constexpr std::string_view Title = "CatgirlsCalibrator";
 constexpr int Width = 1440, Height = 900;
 
 pixie::FramebufferSize InitialWindowSize() {
@@ -1117,7 +1117,7 @@ int Run(int argc, char** argv) {
             (windowSize.width - PanelWidth(windowSize.width)) / referenceAspect), 320, windowSize.height);
     }
     if (!window.Create(windowSize.width, windowSize.height,
-                       sceneProjection ? "Cat Girl Graph Explorer / Experimental 2.5" : std::string(Title),
+                       sceneProjection ? "CatgirlsCalibrator / Experimental 2.5" : std::string(Title),
                        !smoke && sceneSmokePath.empty())) {
         throw std::runtime_error("Cannot open a Pixie OpenGL 4.5 window");
     }
@@ -1256,7 +1256,7 @@ int main(int argc, char** argv) {
     try {
         return explorer::Run(argc, argv);
     } catch (const std::exception& error) {
-        std::cerr << "Cat Girl Graph Explorer: " << error.what() << '\n';
+        std::cerr << "CatgirlsCalibrator: " << error.what() << '\n';
         return 1;
     }
 }

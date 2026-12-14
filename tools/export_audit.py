@@ -1,4 +1,4 @@
-"""Serialize and verify the existing Cat Girl Graph Explorer snapshot for review."""
+"""Serialize and verify the existing CatgirlsCalibrator snapshot for review."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -371,7 +371,7 @@ def main():
     manifest = {
         "exportFormat": "catgirl.graph.audit/1",
         "exportedAtUtc": timestamp.isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "project": {"name": "Cat Girl Graph Explorer", **repository},
+        "project": {"name": "CatgirlsCalibrator", **repository},
         "normalizer": {
             "path": "tools/normalize.py", "sha256": hash_bytes(before["tools/normalize.py"]),
             "projection": {"path": "tools/topology.py", "sha256": hash_bytes(before["tools/topology.py"])},

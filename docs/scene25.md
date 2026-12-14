@@ -91,7 +91,7 @@ species/trait choices remain outside the modeled search.
 
 Run `tools/Build-Scene25.ps1 -SdkRoot <installed Pixie SDK> -Validate`. The script
 uses PixieEngine 0.6.0.0 and stores all outputs in `build/experimental`.
-Install CatgirlGraphEngine 0.1.0.1 and build the independent CatgirlCLI first.
+Install CatgirlGraphEngine 0.1.0.1 and build the independent CatgirlsCLI first.
 The Explorer stages the CLI at its existing Release path.
 Pass `-MesaDirectory` to stage the pinned RDP renderer. The experimental
 Explorer uses its own `runtime25` directory beside the executable.
@@ -100,7 +100,7 @@ From the worktree root, the following commands use the same data and schema.
 
 ```powershell
 ./build/experimental/Release/catgirl-scene25.exe build/experimental/scene25 evaluate tests/fixtures/scene25/scene.json
-./build/experimental/explorer/CatGirlGraphExplorer.exe --scene-draft tests/fixtures/scene25/scene.json
+./build/experimental/explorer/CatgirlsCalibrator.exe --scene-draft tests/fixtures/scene25/scene.json
 ```
 
 The Explorer opens the existing 3D view with an inspector for the read-only
