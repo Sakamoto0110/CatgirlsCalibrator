@@ -91,7 +91,7 @@ species/trait choices remain outside the modeled search.
 
 Run `tools/Build-Scene25.ps1 -SdkRoot <installed Pixie SDK> -Validate`. The script
 uses PixieEngine 0.6.0.0 and stores all outputs in `build/experimental`.
-Use the workspace CatgirlEngine 0.2.0.0 SDK and build the independent CatgirlCLI first.
+Use the workspace CatgirlEngine 0.2.0.0 SDK and build the independent CatgirlsCLI first.
 The Explorer stages the CLI at its existing Release path.
 Pass `-MesaDirectory` to stage the pinned RDP renderer. The experimental
 Explorer uses its own `runtime25` directory beside the executable.

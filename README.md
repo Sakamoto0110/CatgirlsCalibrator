@@ -1,6 +1,6 @@
 # Catgirls Calibrator
 
-Catgirls Calibrator is a Windows C++ application for inspecting the Catgirl Studio catalogs as a heterogeneous graph in 3D. It starts with the neutral catalog state. It has its own executable, window, render loop and Git repository.
+Catgirls Calibrator is a Windows C++ application for inspecting the Catgirls Studio catalogs as a heterogeneous graph in 3D. It starts with the neutral catalog state. It has its own executable, window, render loop and Git repository.
 
 ## Build and run
 
@@ -8,7 +8,7 @@ Use PowerShell 7, Python 3 for regeneration and validation, and the Visual Studi
 
 The Explorer defaults to CatgirlEngine 0.2.0.0, ABI 1, for the canonical graph, constraints, configuration search, scene evaluation, and authored overlay diagnostics. Set `CATGIRL_CALIBRATOR_ENGINE_SDK_VERSION` to select an exact version and `CATGIRL_ENGINE_SDK_ROOT` to use a package outside the workspace SDK directory. `CatgirlsCalibrator.exe --identity` verifies the loaded app-local DLL against the selected SDK manifest and reports its version, ABI, SDK ID, path, and SHA-256.
 
-Build the independent CatgirlCLI under `CatgirlCLI/build/weighted` before building all Explorer targets. The Explorer stages that executable at `Release/catgirl-scene25.exe` in its build directory. Set `CATGIRL_SCENE_CLI` in CMake to stage a build for the matching SDK from another location.
+Build the independent CatgirlsCLI under `CatgirlsCLI/build/weighted` before building all Explorer targets. The Explorer stages that executable at `Release/catgirl-scene25.exe` in its build directory. Set `CATGIRL_SCENE_CLI` in CMake to stage a build for the matching SDK from another location.
 
 From the project root, run the following.
 

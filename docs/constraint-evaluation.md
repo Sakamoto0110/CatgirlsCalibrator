@@ -8,7 +8,7 @@ A scope consists of a canonical axis ID and, for an outfit property, a canonical
 
 ## Consumer rules
 
-The CatgirlEngine DLL evaluates the catalog declarations through the canonical source tree. The Explorer keeps the session controls and maps returned domains and explanations to visual vertices. The comparison runs Catgirl Studio's local C# `OutfitEngine` and `PromptEngine` against the three Explorer source files. This includes the expanded catalog and prefabs and uses the same outfit definitions.
+The CatgirlEngine DLL evaluates the catalog declarations through the canonical source tree. The Explorer keeps the session controls and maps returned domains and explanations to visual vertices. The comparison runs Catgirls Studio's local C# `OutfitEngine` and `PromptEngine` against the three Explorer source files. This includes the expanded catalog and prefabs and uses the same outfit definitions.
 
 | Rule family | Draft behavior |
 | --- | --- |
@@ -19,7 +19,7 @@ The CatgirlEngine DLL evaluates the catalog declarations through the canonical s
 | Multiple-choice picker | Options in the same authored exclusion slot conflict in the desktop picker. The concrete picker replaces the earlier chip. The draft retains both values and reports the conflict. The lower-level import function accepts distinct IDs in a list, so that import behavior is separate. |
 | Relationships | Hierarchy and provider references remain structural. Co-occurrences and authored links remain associations. Lexical template guards retain their source locations and have no selection implications here. |
 
-Unspecified values are left open even when Catgirl Studio would fill a concrete outfit from defaults. Automatic fallback substitution, including the under-top fallback, the legacy `@theme` alias, custom free text and hex colors, dynamic prompt reachability, and prefab application with locks are outside the draft rules. A property affected by the known under-top fallback remains unknown. Fixed precedence and reciprocal coverage were checked against the consumer using in-memory variants. The real catalog has no fixed-property case.
+Unspecified values are left open even when Catgirls Studio would fill a concrete outfit from defaults. Automatic fallback substitution, including the under-top fallback, the legacy `@theme` alias, custom free text and hex colors, dynamic prompt reachability, and prefab application with locks are outside the draft rules. A property affected by the known under-top fallback remains unknown. Fixed precedence and reciprocal coverage were checked against the consumer using in-memory variants. The real catalog has no fixed-property case.
 
 Independent edits update their own domains. An edit to a mode, piece or theme rebuilds the connected wardrobe component from the explicit selections. Its forward passes only narrow the theme domain while visibility guards can be decided. Removing a value starts that component from the remaining explicit choices and restores options whose exclusions no longer apply. A property edit updates its slot-scoped domain. A catalog edit can also refresh an optional default that explicitly references it. No selection combinations are materialized.
 

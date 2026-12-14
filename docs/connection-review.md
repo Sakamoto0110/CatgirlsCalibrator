@@ -91,7 +91,7 @@ actual controls with a disposable store.
 
 ```powershell
 $app = './build/connections/explorer/CatgirlsCalibrator.exe'
-$fixture = '../CatgirlEngine/tests/fixtures/calibrated-connection-weight-edit.json'
+$fixture = '../CatgirlsEngine/tests/fixtures/calibrated-connection-weight-edit.json'
 & $app --identity
 & $app --connection-edit-smoke build/connections/edit-replay --connections-draft $fixture
 ```

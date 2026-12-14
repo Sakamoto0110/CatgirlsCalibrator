@@ -98,9 +98,9 @@ audit. The chibi wording is the only changed contextual prompt in that
 comparison.
 
 ```powershell
-dotnet build CatgirlStudio.slnx -c Release
+dotnet build CatgirlsStudio.slnx -c Release
 dotnet run --project tools/CatalogCheck -c Release --no-build -- --context-evidence publish/body-morphology/context.json --scene-evidence publish/body-morphology/scene-evidence
-dotnet publish src/CatgirlStudio.App -c Release --no-build --self-contained false -o publish/body-morphology/desktop
+dotnet publish src/CatgirlsStudio.App -c Release --no-build --self-contained false -o publish/body-morphology/desktop
 ```
 
 Run the published executable with `--fake --selftest <report-path>` and

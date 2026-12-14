@@ -131,8 +131,8 @@ add_custom_command(OUTPUT "${explorer_scene_dir}/manifest.json"
         data/source/catalog.json data/source/outfits.json data/source/prefabs.json
         data/graph.json data/layout-continuity.json data/mapa_macros_grafo.json VERBATIM)
 add_custom_target(explorer-scene-data ALL DEPENDS "${explorer_scene_dir}/manifest.json")
-set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlCLI/build/weighted/bin/catgirl-scene25.exe"
-    CACHE FILEPATH "Built CatgirlCLI catgirl-scene25 executable")
+set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlsCLI/build/weighted/bin/catgirl-scene25.exe"
+    CACHE FILEPATH "Built CatgirlsCLI catgirl-scene25 executable")
 add_custom_target(catgirl-scene25 ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CATGIRL_SCENE_CLI}"
         "${CMAKE_BINARY_DIR}/$<CONFIG>/catgirl-scene25.exe"

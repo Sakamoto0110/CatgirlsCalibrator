@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs"/>
-    <Compile Include="$(ConsumerRoot)/src/CatgirlStudio.Core/*.cs" Link="Consumer/%(Filename)%(Extension)"/>
+    <Compile Include="$(ConsumerRoot)/src/CatgirlsStudio.Core/*.cs" Link="Consumer/%(Filename)%(Extension)"/>
   </ItemGroup>
 </Project>

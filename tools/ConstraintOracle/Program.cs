@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CatgirlStudio.Core;
+using CatgirlsStudio.Core;
 
 if (args.Length is < 3 or > 4)
     throw new ArgumentException("Expected source directory, consumer directory, consumer commit, and optional CSP evidence");
@@ -69,7 +69,7 @@ Check("fixed value precedes chosen value and allow list in a controlled variant"
 Check("mutual coverage includes both hidden pieces in a controlled variant",
     !Slots(nightgown, variants).Contains("top") && !Slots(nightgown, variants).Contains("bottom"));
 
-var workbench = File.ReadAllText(Path.Combine(args[1], "src", "CatgirlStudio.App", "Workbench.cs"));
+var workbench = File.ReadAllText(Path.Combine(args[1], "src", "CatgirlsStudio.App", "Workbench.cs"));
 Check("desktop multi-picker enforces declared exclusion slots",
     catalog.Vars["hairAccessory"].Find("ribbons")!.Slot == catalog.Vars["hairAccessory"].Find("bigbows")!.Slot &&
     workbench.Contains("next = next.Where(id => def.Find(id)?.Slot != slot).ToList();", StringComparison.Ordinal));
