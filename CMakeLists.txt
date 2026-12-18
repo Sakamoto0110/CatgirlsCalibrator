@@ -33,12 +33,12 @@ while(workspace_candidate AND NOT catgirls_workspace)
         set(workspace_candidate "${workspace_parent}")
     endif()
 endwhile()
-if(NOT catgirls_workspace)
-    message(FATAL_ERROR "SDKs/CatgirlEngine was not found above ${CMAKE_CURRENT_SOURCE_DIR}.")
-endif()
 set(CATGIRL_CALIBRATOR_ENGINE_SDK_VERSION "0.2.0.0" CACHE STRING "Exact CatgirlEngine SDK version")
 set(CATGIRL_ENGINE_SDK_ROOT "" CACHE PATH "Override the workspace CatgirlEngine SDK directory")
 if(NOT CATGIRL_ENGINE_SDK_ROOT)
+    if(NOT catgirls_workspace)
+        message(FATAL_ERROR "SDKs/CatgirlEngine was not found above ${CMAKE_CURRENT_SOURCE_DIR}. Set CATGIRL_ENGINE_SDK_ROOT.")
+    endif()
     set(CATGIRL_ENGINE_SDK_ROOT "${catgirls_workspace}/SDKs/CatgirlEngine/${CATGIRL_CALIBRATOR_ENGINE_SDK_VERSION}")
 endif()
 set(engine_manifest "${CATGIRL_ENGINE_SDK_ROOT}/manifest.json")
@@ -133,6 +133,9 @@ add_custom_command(OUTPUT "${explorer_scene_dir}/manifest.json"
 add_custom_target(explorer-scene-data ALL DEPENDS "${explorer_scene_dir}/manifest.json")
 set(CATGIRL_SCENE_CLI "${catgirls_workspace}/CatgirlsCLI/build/weighted/bin/catgirl-scene25.exe"
     CACHE FILEPATH "Built CatgirlsCLI catgirl-scene25 executable")
+if(NOT catgirls_workspace AND NOT EXISTS "${CATGIRL_SCENE_CLI}")
+    message(FATAL_ERROR "Set CATGIRL_SCENE_CLI to the executable from the qualified CLI package.")
+endif()
 add_custom_target(catgirl-scene25 ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CATGIRL_SCENE_CLI}"
         "${CMAKE_BINARY_DIR}/$<CONFIG>/catgirl-scene25.exe"
