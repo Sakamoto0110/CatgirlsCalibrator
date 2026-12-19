@@ -215,10 +215,10 @@ if(BUILD_TESTING)
     add_dependencies(scene25-tests explorer-scene-data explorer-tools-engine-runtime)
     add_test(NAME experimental-scene-model COMMAND scene25-tests "${explorer_scene_dir}" "${explorer_dataset}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene25")
-    set(weighted_pilot "${catgirls_workspace}/Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json")
+    set(weighted_pilot "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/weighted-pilot.json")
     file(STRINGS "${CATGIRL_ENGINE_SDK_ROOT}/include/CatgirlEngine/CatgirlEngine.h"
         weighted_rank_operation REGEX "^#define CGE_SCENE_WEIGHTED_RANK ")
-    if(weighted_rank_operation AND EXISTS "${weighted_pilot}")
+    if(weighted_rank_operation)
         add_test(NAME weighted-pilot-replay COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/WeightedReplay.py" "$<TARGET_FILE:CatgirlsCalibrator>"
             "${weighted_pilot}" "${explorer_scene_dir}" "${engine_manifest}")

@@ -1,0 +1,2495 @@
+{
+  "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+  "seedRange": [
+    0,
+    32767
+  ],
+  "fixture": {
+    "draft": {
+      "activeCharacterIds": [
+        "a"
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "characters": {
+        "a": {
+          "attributes": {
+            "expression": "neutral",
+            "gaze": "exp2-downward-soft",
+            "species": "catgirl"
+          },
+          "pose": {
+            "prefabId": "mirror-selfie-full"
+          }
+        }
+      },
+      "interactions": [],
+      "scene": {
+        "attributes": {
+          "background": "exp2-dressing-mirror",
+          "camera": "full",
+          "format": "portrait"
+        }
+      },
+      "schemaVersion": "catgirl.scene-draft/1"
+    },
+    "request": {
+      "alternatives": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+            }
+          ],
+          "id": "portrait"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            }
+          ],
+          "id": "landscape"
+        }
+      ],
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "preferences": {
+        "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+        "edges": [
+          {
+            "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+            "scope": "actor-scene",
+            "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+            "weight": 0.75
+          },
+          {
+            "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+            "scope": "actor-scene",
+            "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+            "weight": -0.25
+          },
+          {
+            "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+            "scope": "actor",
+            "to": "scene25#/k:actions/id:read",
+            "weight": -0.9
+          }
+        ],
+        "revision": "native-mirror-selfie-experiment-1",
+        "schemaVersion": "catgirl.scene-preferences/1"
+      }
+    }
+  },
+  "calibration": {
+    "chaos": {
+      "expectedPortraitShare": 0.5,
+      "landscapeDraws": 16474,
+      "portraitDraws": 16294,
+      "replay": [
+        {
+          "id": "portrait",
+          "seed": 0
+        },
+        {
+          "id": "portrait",
+          "seed": 1
+        },
+        {
+          "id": "landscape",
+          "seed": 20261206
+        },
+        {
+          "id": "portrait",
+          "seed": 18446744073709551615
+        },
+        {
+          "id": "landscape",
+          "seed": 20261206
+        }
+      ]
+    },
+    "high": {
+      "expectedPortraitShare": 0.65,
+      "landscapeDraws": 11531,
+      "portraitDraws": 21237,
+      "replay": [
+        {
+          "id": "portrait",
+          "seed": 0
+        },
+        {
+          "id": "portrait",
+          "seed": 1
+        },
+        {
+          "id": "landscape",
+          "seed": 20261206
+        },
+        {
+          "id": "portrait",
+          "seed": 18446744073709551615
+        },
+        {
+          "id": "landscape",
+          "seed": 20261206
+        }
+      ]
+    },
+    "low": {
+      "expectedPortraitShare": 0.98,
+      "landscapeDraws": 686,
+      "portraitDraws": 32082,
+      "replay": [
+        {
+          "id": "portrait",
+          "seed": 0
+        },
+        {
+          "id": "portrait",
+          "seed": 1
+        },
+        {
+          "id": "portrait",
+          "seed": 20261206
+        },
+        {
+          "id": "portrait",
+          "seed": 18446744073709551615
+        },
+        {
+          "id": "portrait",
+          "seed": 20261206
+        }
+      ]
+    },
+    "normal": {
+      "expectedPortraitShare": 0.85,
+      "landscapeDraws": 4979,
+      "portraitDraws": 27789,
+      "replay": [
+        {
+          "id": "portrait",
+          "seed": 0
+        },
+        {
+          "id": "portrait",
+          "seed": 1
+        },
+        {
+          "id": "portrait",
+          "seed": 20261206
+        },
+        {
+          "id": "portrait",
+          "seed": 18446744073709551615
+        },
+        {
+          "id": "portrait",
+          "seed": 20261206
+        }
+      ]
+    }
+  },
+  "rareReading": {
+    "chaos": {
+      "expectedReadingShare": 0.5,
+      "plainDraws": 16474,
+      "readingDraws": 16294
+    },
+    "high": {
+      "expectedReadingShare": 0.31232436416446263,
+      "plainDraws": 22561,
+      "readingDraws": 10207
+    },
+    "low": {
+      "expectedReadingShare": 0.006949782431350669,
+      "plainDraws": 32546,
+      "readingDraws": 222
+    },
+    "normal": {
+      "expectedReadingShare": 0.09871217670433383,
+      "plainDraws": 29562,
+      "readingDraws": 3206
+    }
+  },
+  "exhaustiveOracle": {
+    "best": "portrait.plain.full",
+    "candidates": [
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:exp2-seated-editorial"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": null
+          }
+        ],
+        "breakdown": null,
+        "diagnostics": [],
+        "id": "landscape.plain.exp2-seated-editorial",
+        "reasons": [
+          {
+            "code": "camera-needs-seated-poses",
+            "field": "attributes.camera",
+            "owner": "$scene",
+            "state": "inapplicable"
+          }
+        ],
+        "status": "blocked"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:full"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": null
+          }
+        ],
+        "breakdown": {
+          "contributionCount": 1,
+          "contributions": [
+            {
+              "dimension": "catalog#/k:vars/k:format",
+              "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+              "fromOwner": "a",
+              "scope": "actor-scene",
+              "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+              "toOwner": "$scene",
+              "weight": -0.25
+            }
+          ],
+          "dimensions": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "choices": [
+                {
+                  "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                  "edgeCount": 1,
+                  "positiveMean": 0.0
+                }
+              ],
+              "owner": "$scene",
+              "positiveMean": 0.0
+            }
+          ],
+          "maximumNegative": 0.25,
+          "penalty": 0.25,
+          "positiveAffinity": 0.0,
+          "remainingSquares": 0.0,
+          "score": -0.25
+        },
+        "diagnostics": [],
+        "id": "landscape.plain.full",
+        "reasons": [],
+        "status": "eligible"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:exp2-seated-editorial"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": "scene25#/k:actions/id:read"
+          }
+        ],
+        "breakdown": null,
+        "diagnostics": [
+          {
+            "code": "directed-attention-replaces-gaze",
+            "field": "attributes.gaze",
+            "owner": "a",
+            "state": "inapplicable"
+          }
+        ],
+        "id": "landscape.read.exp2-seated-editorial",
+        "reasons": [
+          {
+            "code": "camera-needs-seated-poses",
+            "field": "attributes.camera",
+            "owner": "$scene",
+            "state": "inapplicable"
+          }
+        ],
+        "status": "blocked"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:full"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": "scene25#/k:actions/id:read"
+          }
+        ],
+        "breakdown": {
+          "contributionCount": 2,
+          "contributions": [
+            {
+              "dimension": "scene25#/k:actions",
+              "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+              "fromOwner": "a",
+              "scope": "actor",
+              "to": "scene25#/k:actions/id:read",
+              "toOwner": "a",
+              "weight": -0.9
+            },
+            {
+              "dimension": "catalog#/k:vars/k:format",
+              "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+              "fromOwner": "a",
+              "scope": "actor-scene",
+              "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+              "toOwner": "$scene",
+              "weight": -0.25
+            }
+          ],
+          "dimensions": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "choices": [
+                {
+                  "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                  "edgeCount": 1,
+                  "positiveMean": 0.0
+                }
+              ],
+              "owner": "$scene",
+              "positiveMean": 0.0
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "choices": [
+                {
+                  "choice": "scene25#/k:actions/id:read",
+                  "edgeCount": 1,
+                  "positiveMean": 0.0
+                }
+              ],
+              "owner": "a",
+              "positiveMean": 0.0
+            }
+          ],
+          "maximumNegative": 0.9,
+          "penalty": 0.9591397849462366,
+          "positiveAffinity": 0.0,
+          "remainingSquares": 0.0625,
+          "score": -0.9591397849462366
+        },
+        "diagnostics": [
+          {
+            "code": "directed-attention-replaces-gaze",
+            "field": "attributes.gaze",
+            "owner": "a",
+            "state": "inapplicable"
+          }
+        ],
+        "id": "landscape.read.full",
+        "reasons": [],
+        "status": "eligible"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:exp2-seated-editorial"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": null
+          }
+        ],
+        "breakdown": null,
+        "diagnostics": [],
+        "id": "portrait.plain.exp2-seated-editorial",
+        "reasons": [
+          {
+            "code": "camera-needs-seated-poses",
+            "field": "attributes.camera",
+            "owner": "$scene",
+            "state": "inapplicable"
+          }
+        ],
+        "status": "blocked"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:full"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": null
+          }
+        ],
+        "breakdown": {
+          "contributionCount": 1,
+          "contributions": [
+            {
+              "dimension": "catalog#/k:vars/k:format",
+              "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+              "fromOwner": "a",
+              "scope": "actor-scene",
+              "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+              "toOwner": "$scene",
+              "weight": 0.75
+            }
+          ],
+          "dimensions": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "choices": [
+                {
+                  "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                  "edgeCount": 1,
+                  "positiveMean": 0.75
+                }
+              ],
+              "owner": "$scene",
+              "positiveMean": 0.75
+            }
+          ],
+          "maximumNegative": 0.0,
+          "penalty": 0.0,
+          "positiveAffinity": 0.75,
+          "remainingSquares": 0.0,
+          "score": 0.75
+        },
+        "diagnostics": [],
+        "id": "portrait.plain.full",
+        "reasons": [],
+        "status": "eligible"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:exp2-seated-editorial"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": "scene25#/k:actions/id:read"
+          }
+        ],
+        "breakdown": null,
+        "diagnostics": [
+          {
+            "code": "directed-attention-replaces-gaze",
+            "field": "attributes.gaze",
+            "owner": "a",
+            "state": "inapplicable"
+          }
+        ],
+        "id": "portrait.read.exp2-seated-editorial",
+        "reasons": [
+          {
+            "code": "camera-needs-seated-poses",
+            "field": "attributes.camera",
+            "owner": "$scene",
+            "state": "inapplicable"
+          }
+        ],
+        "status": "blocked"
+      },
+      {
+        "assignments": [
+          {
+            "axis": "catalog#/k:vars/k:camera",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:camera/k:options/id:full"
+          },
+          {
+            "axis": "catalog#/k:vars/k:format",
+            "owner": "$scene",
+            "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+          },
+          {
+            "axis": "scene25#/k:actions",
+            "owner": "a",
+            "value": "scene25#/k:actions/id:read"
+          }
+        ],
+        "breakdown": {
+          "contributionCount": 2,
+          "contributions": [
+            {
+              "dimension": "scene25#/k:actions",
+              "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+              "fromOwner": "a",
+              "scope": "actor",
+              "to": "scene25#/k:actions/id:read",
+              "toOwner": "a",
+              "weight": -0.9
+            },
+            {
+              "dimension": "catalog#/k:vars/k:format",
+              "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+              "fromOwner": "a",
+              "scope": "actor-scene",
+              "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+              "toOwner": "$scene",
+              "weight": 0.75
+            }
+          ],
+          "dimensions": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "choices": [
+                {
+                  "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                  "edgeCount": 1,
+                  "positiveMean": 0.75
+                }
+              ],
+              "owner": "$scene",
+              "positiveMean": 0.75
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "choices": [
+                {
+                  "choice": "scene25#/k:actions/id:read",
+                  "edgeCount": 1,
+                  "positiveMean": 0.0
+                }
+              ],
+              "owner": "a",
+              "positiveMean": 0.0
+            }
+          ],
+          "maximumNegative": 0.9,
+          "penalty": 0.9,
+          "positiveAffinity": 0.375,
+          "remainingSquares": 0.0,
+          "score": -0.525
+        },
+        "diagnostics": [
+          {
+            "code": "directed-attention-replaces-gaze",
+            "field": "attributes.gaze",
+            "owner": "a",
+            "state": "inapplicable"
+          }
+        ],
+        "id": "portrait.read.full",
+        "reasons": [],
+        "status": "eligible"
+      }
+    ],
+    "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+    "complete": true,
+    "preferenceRevision": "native-mirror-selfie-experiment-1",
+    "ranking": [
+      "portrait.plain.full",
+      "landscape.plain.full",
+      "portrait.read.full",
+      "landscape.read.full"
+    ],
+    "schemaVersion": "catgirl.scene-weighted-selection/1",
+    "status": "SAT"
+  },
+  "controls": {
+    "allBlocked": {
+      "best": null,
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [
+            {
+              "code": "activity-hands-occupied-by-pose",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "declarative-scene-rule",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "status": "blocked"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [],
+      "sampling": {
+        "draws": [],
+        "mode": "normal",
+        "temperature": 0.5765014363929671
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "UNSAT"
+    },
+    "equalMaximum": {
+      "best": "plain",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": null
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -1.0
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 1.0,
+            "penalty": 1.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": -1.0
+          },
+          "diagnostics": [],
+          "id": "plain",
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 2,
+            "contributions": [
+              {
+                "dimension": "scene25#/k:actions",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor",
+                "to": "scene25#/k:actions/id:read",
+                "toOwner": "a",
+                "weight": -1.0
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -1.0
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              },
+              {
+                "axis": "scene25#/k:actions",
+                "choices": [
+                  {
+                    "choice": "scene25#/k:actions/id:read",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "a",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 1.0,
+            "penalty": 1.5,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 1.0,
+            "score": -1.5
+          },
+          "diagnostics": [
+            {
+              "code": "directed-attention-replaces-gaze",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "plain",
+        "reading"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "extreme": {
+      "best": "plain",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": null
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -1.0
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 1.0,
+            "penalty": 1.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": -1.0
+          },
+          "diagnostics": [],
+          "id": "plain",
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 2,
+            "contributions": [
+              {
+                "dimension": "scene25#/k:actions",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor",
+                "to": "scene25#/k:actions/id:read",
+                "toOwner": "a",
+                "weight": -0.9
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -1.0
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              },
+              {
+                "axis": "scene25#/k:actions",
+                "choices": [
+                  {
+                    "choice": "scene25#/k:actions/id:read",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "a",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 1.0,
+            "penalty": 1.4475138121546962,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.81,
+            "score": -1.4475138121546962
+          },
+          "diagnostics": [
+            {
+              "code": "directed-attention-replaces-gaze",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "plain",
+        "reading"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "hierarchyAbsent": {
+      "best": "beach",
+      "candidates": [
+        {
+          "assignments": [],
+          "breakdown": {
+            "contributionCount": 3,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:beachProps",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-lounger",
+                "toOwner": "$scene",
+                "weight": 0.2
+              },
+              {
+                "dimension": "catalog#/k:vars/k:beachProps",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-parasol",
+                "toOwner": "$scene",
+                "weight": 0.8
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                    "edgeCount": 1,
+                    "positiveMean": 0.75
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.75
+              },
+              {
+                "axis": "catalog#/k:vars/k:beachProps",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-lounger",
+                    "edgeCount": 1,
+                    "positiveMean": 0.2
+                  },
+                  {
+                    "choice": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-parasol",
+                    "edgeCount": 1,
+                    "positiveMean": 0.8
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.5
+              }
+            ],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.625,
+            "remainingSquares": 0.0,
+            "score": 0.625
+          },
+          "diagnostics": [],
+          "id": "beach",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "beach"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "hierarchyExplicitZero": {
+      "best": "beach",
+      "candidates": [
+        {
+          "assignments": [],
+          "breakdown": {
+            "contributionCount": 4,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:beachProps",
+                "from": "catalog#/k:vars/k:expression/k:options/id:neutral",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-parasol",
+                "toOwner": "$scene",
+                "weight": 0.0
+              },
+              {
+                "dimension": "catalog#/k:vars/k:beachProps",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-lounger",
+                "toOwner": "$scene",
+                "weight": 0.2
+              },
+              {
+                "dimension": "catalog#/k:vars/k:beachProps",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-parasol",
+                "toOwner": "$scene",
+                "weight": 0.8
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                    "edgeCount": 1,
+                    "positiveMean": 0.75
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.75
+              },
+              {
+                "axis": "catalog#/k:vars/k:beachProps",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-lounger",
+                    "edgeCount": 1,
+                    "positiveMean": 0.2
+                  },
+                  {
+                    "choice": "catalog#/k:vars/k:beachProps/k:options/id:exp2-prop-parasol",
+                    "edgeCount": 2,
+                    "positiveMean": 0.4
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.30000000000000004
+              }
+            ],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.525,
+            "remainingSquares": 0.0,
+            "score": 0.525
+          },
+          "diagnostics": [],
+          "id": "beach",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "beach"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "locked-landscape": {
+      "best": "landscape",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -0.25
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 0.25,
+            "penalty": 0.25,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": -0.25
+          },
+          "diagnostics": [],
+          "id": "landscape",
+          "probability": 1.0,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [],
+          "id": "portrait",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "locked-choice",
+              "field": "attributes.format",
+              "owner": "$scene",
+              "state": "conflict"
+            }
+          ],
+          "status": "blocked"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "landscape"
+      ],
+      "sampling": {
+        "draws": [
+          {
+            "id": "landscape",
+            "seed": 0
+          },
+          {
+            "id": "landscape",
+            "seed": 1
+          },
+          {
+            "id": "landscape",
+            "seed": 20261206
+          },
+          {
+            "id": "landscape",
+            "seed": 18446744073709551615
+          },
+          {
+            "id": "landscape",
+            "seed": 20261206
+          }
+        ],
+        "mode": "chaos",
+        "temperature": null
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "locked-portrait": {
+      "best": "portrait",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [],
+          "id": "landscape",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "locked-choice",
+              "field": "attributes.format",
+              "owner": "$scene",
+              "state": "conflict"
+            }
+          ],
+          "status": "blocked"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                    "edgeCount": 1,
+                    "positiveMean": 0.75
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.75
+              }
+            ],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.75,
+            "remainingSquares": 0.0,
+            "score": 0.75
+          },
+          "diagnostics": [],
+          "id": "portrait",
+          "probability": 1.0,
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "portrait"
+      ],
+      "sampling": {
+        "draws": [
+          {
+            "id": "portrait",
+            "seed": 0
+          },
+          {
+            "id": "portrait",
+            "seed": 1
+          },
+          {
+            "id": "portrait",
+            "seed": 20261206
+          },
+          {
+            "id": "portrait",
+            "seed": 18446744073709551615
+          },
+          {
+            "id": "portrait",
+            "seed": 20261206
+          }
+        ],
+        "mode": "chaos",
+        "temperature": null
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "lockedAction": {
+      "best": "reading",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": null
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [],
+          "id": "plain",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "locked-choice",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "conflict"
+            }
+          ],
+          "status": "blocked"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 2,
+            "contributions": [
+              {
+                "dimension": "scene25#/k:actions",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor",
+                "to": "scene25#/k:actions/id:read",
+                "toOwner": "a",
+                "weight": -0.9
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -0.25
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              },
+              {
+                "axis": "scene25#/k:actions",
+                "choices": [
+                  {
+                    "choice": "scene25#/k:actions/id:read",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "a",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 0.9,
+            "penalty": 0.9591397849462366,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0625,
+            "score": -0.9591397849462366
+          },
+          "diagnostics": [
+            {
+              "code": "directed-attention-replaces-gaze",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "probability": 1.0,
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "reading"
+      ],
+      "sampling": {
+        "draws": [
+          {
+            "id": "reading",
+            "seed": 0
+          },
+          {
+            "id": "reading",
+            "seed": 1
+          },
+          {
+            "id": "reading",
+            "seed": 20261206
+          },
+          {
+            "id": "reading",
+            "seed": 18446744073709551615
+          },
+          {
+            "id": "reading",
+            "seed": 20261206
+          }
+        ],
+        "mode": "chaos",
+        "temperature": null
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "lockedGaze": {
+      "best": "plain",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": null
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 2,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:gaze",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor",
+                "to": "catalog#/k:vars/k:gaze/k:options/id:exp2-downward-soft",
+                "toOwner": "a",
+                "weight": 0.5
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -0.25
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              },
+              {
+                "axis": "catalog#/k:vars/k:gaze",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:gaze/k:options/id:exp2-downward-soft",
+                    "edgeCount": 1,
+                    "positiveMean": 0.5
+                  }
+                ],
+                "owner": "a",
+                "positiveMean": 0.5
+              }
+            ],
+            "maximumNegative": 0.25,
+            "penalty": 0.25,
+            "positiveAffinity": 0.25,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "plain",
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [
+            {
+              "code": "activity-attention-conflicts-with-gaze",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "reasons": [
+            {
+              "code": "declarative-scene-rule",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "status": "blocked"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "plain"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "occupiedHands": {
+      "best": "plain",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": null
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 0,
+            "contributions": [],
+            "dimensions": [],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "plain",
+          "probability": 1.0,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [
+            {
+              "code": "activity-hands-occupied-by-pose",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "declarative-scene-rule",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "status": "blocked"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "plain"
+      ],
+      "sampling": {
+        "draws": [
+          {
+            "id": "plain",
+            "seed": 0
+          },
+          {
+            "id": "plain",
+            "seed": 1
+          },
+          {
+            "id": "plain",
+            "seed": 20261206
+          },
+          {
+            "id": "plain",
+            "seed": 18446744073709551615
+          },
+          {
+            "id": "plain",
+            "seed": 20261206
+          }
+        ],
+        "mode": "chaos",
+        "temperature": null
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "reasonsKeepDistinctActors": {
+      "best": null,
+      "candidates": [
+        {
+          "assignments": [],
+          "breakdown": null,
+          "diagnostics": [
+            {
+              "code": "activity-hands-occupied-by-pose",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            },
+            {
+              "code": "activity-hands-occupied-by-pose",
+              "field": "action.actionId",
+              "owner": "b",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "both",
+          "reasons": [
+            {
+              "code": "declarative-scene-rule",
+              "field": "action.actionId",
+              "owner": "a",
+              "state": "inapplicable"
+            },
+            {
+              "code": "declarative-scene-rule",
+              "field": "action.actionId",
+              "owner": "b",
+              "state": "inapplicable"
+            }
+          ],
+          "status": "blocked"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "UNSAT"
+    },
+    "reasonsKeepDistinctFields": {
+      "best": null,
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:camera",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:camera/k:options/id:fullabove"
+            },
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [],
+          "id": "different",
+          "reasons": [
+            {
+              "code": "locked-choice",
+              "field": "attributes.camera",
+              "owner": "$scene",
+              "state": "conflict"
+            },
+            {
+              "code": "locked-choice",
+              "field": "attributes.format",
+              "owner": "$scene",
+              "state": "conflict"
+            }
+          ],
+          "status": "blocked"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "UNSAT"
+    },
+    "scopeDistinctActorInstances": {
+      "best": "two-actors",
+      "candidates": [
+        {
+          "assignments": [],
+          "breakdown": {
+            "contributionCount": 3,
+            "contributions": [
+              {
+                "dimension": "scene25#/k:actions",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "b",
+                "scope": "actor",
+                "to": "scene25#/k:actions/id:read",
+                "toOwner": "b",
+                "weight": -0.9
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "b",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                    "edgeCount": 2,
+                    "positiveMean": 0.75
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.75
+              },
+              {
+                "axis": "scene25#/k:actions",
+                "choices": [
+                  {
+                    "choice": "scene25#/k:actions/id:read",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "b",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 0.9,
+            "penalty": 0.9,
+            "positiveAffinity": 0.375,
+            "remainingSquares": 0.0,
+            "score": -0.525
+          },
+          "diagnostics": [
+            {
+              "code": "directed-attention-replaces-gaze",
+              "field": "attributes.gaze",
+              "owner": "b",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "two-actors",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "two-actors"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "scopeDoesNotCrossActors": {
+      "best": "two-actors",
+      "candidates": [
+        {
+          "assignments": [],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                    "edgeCount": 1,
+                    "positiveMean": 0.75
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.75
+              }
+            ],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.75,
+            "remainingSquares": 0.0,
+            "score": 0.75
+          },
+          "diagnostics": [
+            {
+              "code": "directed-attention-replaces-gaze",
+              "field": "attributes.gaze",
+              "owner": "b",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "two-actors",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "two-actors"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "sevenFormats": {
+      "best": "portrait",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:fhd"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 0,
+            "contributions": [],
+            "dimensions": [],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "fhd",
+          "probability": 0.10728547836144094,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -0.25
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 0.25,
+            "penalty": 0.25,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": -0.25
+          },
+          "diagnostics": [],
+          "id": "landscape",
+          "probability": 0.06953589122891932,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:mascot"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 0,
+            "contributions": [],
+            "dimensions": [],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "mascot",
+          "probability": 0.10728547836144094,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 1,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:portrait",
+                "toOwner": "$scene",
+                "weight": 0.75
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:portrait",
+                    "edgeCount": 1,
+                    "positiveMean": 0.75
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.75
+              }
+            ],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.75,
+            "remainingSquares": 0.0,
+            "score": 0.75
+          },
+          "diagnostics": [],
+          "id": "portrait",
+          "probability": 0.39403671696387604,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:square"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 0,
+            "contributions": [],
+            "dimensions": [],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "square",
+          "probability": 0.10728547836144094,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:vertical"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 0,
+            "contributions": [],
+            "dimensions": [],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "vertical",
+          "probability": 0.10728547836144094,
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:wide"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 0,
+            "contributions": [],
+            "dimensions": [],
+            "maximumNegative": 0.0,
+            "penalty": 0.0,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "wide",
+          "probability": 0.10728547836144094,
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "portrait",
+        "fhd",
+        "mascot",
+        "square",
+        "vertical",
+        "wide",
+        "landscape"
+      ],
+      "sampling": {
+        "draws": [
+          {
+            "id": "vertical",
+            "seed": 0
+          },
+          {
+            "id": "portrait",
+            "seed": 1
+          },
+          {
+            "id": "mascot",
+            "seed": 20261206
+          },
+          {
+            "id": "wide",
+            "seed": 18446744073709551615
+          },
+          {
+            "id": "mascot",
+            "seed": 20261206
+          }
+        ],
+        "mode": "normal",
+        "temperature": 0.5765014363929671
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "suppressedGaze": {
+      "best": "plain",
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": null
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 2,
+            "contributions": [
+              {
+                "dimension": "catalog#/k:vars/k:gaze",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor",
+                "to": "catalog#/k:vars/k:gaze/k:options/id:exp2-downward-soft",
+                "toOwner": "a",
+                "weight": 0.5
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -0.25
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              },
+              {
+                "axis": "catalog#/k:vars/k:gaze",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:gaze/k:options/id:exp2-downward-soft",
+                    "edgeCount": 1,
+                    "positiveMean": 0.5
+                  }
+                ],
+                "owner": "a",
+                "positiveMean": 0.5
+              }
+            ],
+            "maximumNegative": 0.25,
+            "penalty": 0.25,
+            "positiveAffinity": 0.25,
+            "remainingSquares": 0.0,
+            "score": 0.0
+          },
+          "diagnostics": [],
+          "id": "plain",
+          "reasons": [],
+          "status": "eligible"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            },
+            {
+              "axis": "scene25#/k:actions",
+              "owner": "a",
+              "value": "scene25#/k:actions/id:read"
+            }
+          ],
+          "breakdown": {
+            "contributionCount": 2,
+            "contributions": [
+              {
+                "dimension": "scene25#/k:actions",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor",
+                "to": "scene25#/k:actions/id:read",
+                "toOwner": "a",
+                "weight": -0.9
+              },
+              {
+                "dimension": "catalog#/k:vars/k:format",
+                "from": "prefabs#/k:prefabs/id:mirror-selfie-full",
+                "fromOwner": "a",
+                "scope": "actor-scene",
+                "to": "catalog#/k:vars/k:format/k:options/id:landscape",
+                "toOwner": "$scene",
+                "weight": -0.25
+              }
+            ],
+            "dimensions": [
+              {
+                "axis": "catalog#/k:vars/k:format",
+                "choices": [
+                  {
+                    "choice": "catalog#/k:vars/k:format/k:options/id:landscape",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "$scene",
+                "positiveMean": 0.0
+              },
+              {
+                "axis": "scene25#/k:actions",
+                "choices": [
+                  {
+                    "choice": "scene25#/k:actions/id:read",
+                    "edgeCount": 1,
+                    "positiveMean": 0.0
+                  }
+                ],
+                "owner": "a",
+                "positiveMean": 0.0
+              }
+            ],
+            "maximumNegative": 0.9,
+            "penalty": 0.9591397849462366,
+            "positiveAffinity": 0.0,
+            "remainingSquares": 0.0625,
+            "score": -0.9591397849462366
+          },
+          "diagnostics": [
+            {
+              "code": "directed-attention-replaces-gaze",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "inapplicable"
+            }
+          ],
+          "id": "reading",
+          "reasons": [],
+          "status": "eligible"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": true,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [
+        "plain",
+        "reading"
+      ],
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "SAT"
+    },
+    "unknown": {
+      "best": null,
+      "candidates": [
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:landscape"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [
+            {
+              "code": "unresolved-choice-or-scope",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "unknown"
+            }
+          ],
+          "id": "landscape",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "unresolved-choice-or-scope",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "unknown"
+            }
+          ],
+          "status": "unknown"
+        },
+        {
+          "assignments": [
+            {
+              "axis": "catalog#/k:vars/k:format",
+              "owner": "$scene",
+              "value": "catalog#/k:vars/k:format/k:options/id:portrait"
+            }
+          ],
+          "breakdown": null,
+          "diagnostics": [
+            {
+              "code": "unresolved-choice-or-scope",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "unknown"
+            }
+          ],
+          "id": "portrait",
+          "probability": null,
+          "reasons": [
+            {
+              "code": "unresolved-choice-or-scope",
+              "field": "attributes.gaze",
+              "owner": "a",
+              "state": "unknown"
+            }
+          ],
+          "status": "unknown"
+        }
+      ],
+      "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+      "complete": false,
+      "preferenceRevision": "native-mirror-selfie-experiment-1",
+      "ranking": [],
+      "sampling": {
+        "draws": [],
+        "mode": "normal",
+        "temperature": 0.5765014363929671
+      },
+      "schemaVersion": "catgirl.scene-weighted-selection/1",
+      "status": "UNKNOWN"
+    }
+  }
+}
