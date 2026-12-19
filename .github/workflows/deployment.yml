@@ -2,8 +2,9 @@ name: Windows deployment CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,48 +13,104 @@ permissions:
 jobs:
   windows:
     name: Validate CatgirlsCalibrator on Windows
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'deploy/'))
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.CANDIDATE_SHA }}
           persist-credentials: false
+
+      - name: Verify the candidate
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -cne $env:CANDIDATE_SHA) { throw 'Unexpected checkout.' }
+
       - name: Retrieve the approved CI inputs
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.CATGIRLS_CI_READ_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
           INPUT_REPOSITORY: ${{ vars.CATGIRLS_CI_INPUTS_REPOSITORY }}
           INPUT_TAG: ${{ vars.CATGIRLS_CI_INPUTS_TAG }}
           INPUT_ASSET: ${{ vars.CATGIRLS_CI_INPUTS_ASSET }}
           INPUT_SHA256: ${{ vars.CATGIRLS_CI_INPUTS_SHA256 }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          if ($env:INPUT_REPOSITORY -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
-              $env:INPUT_TAG -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
-              $env:INPUT_ASSET -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$' -or
-              $env:INPUT_SHA256 -notmatch '^[a-f0-9]{64}$') {
+          if ($env:INPUT_REPOSITORY -cnotmatch '\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z' -or
+              $env:INPUT_TAG -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]*\z' -or
+              $env:INPUT_ASSET -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]*\.zip\z' -or
+              $env:INPUT_SHA256 -notmatch '\A[a-f0-9]{64}\z') {
             throw 'Configure the release asset and SHA-256 for the approved Catgirls CI inputs.'
           }
+          $repository = $env:INPUT_REPOSITORY
           $archive = Join-Path $env:RUNNER_TEMP $env:INPUT_ASSET
-          gh release download $env:INPUT_TAG --repo $env:INPUT_REPOSITORY --pattern $env:INPUT_ASSET --dir $env:RUNNER_TEMP
-          if ((Get-FileHash -LiteralPath $archive).Hash -ne $env:INPUT_SHA256) {
+          gh release download $env:INPUT_TAG --repo $repository --pattern $env:INPUT_ASSET --dir $env:RUNNER_TEMP
+          $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($digest -ine $env:INPUT_SHA256) {
             throw 'The Catgirls CI inputs differ from the approved archive.'
           }
           $inputs = Join-Path $env:RUNNER_TEMP 'catgirls-inputs'
           Expand-Archive -LiteralPath $archive -DestinationPath $inputs
           "CATGIRLS_CI_INPUTS=$inputs" >> $env:GITHUB_ENV
-      - name: Build and verify the package
+          "INPUT_REPO=$repository" >> $env:GITHUB_ENV
+          "INPUT_DIGEST=$digest" >> $env:GITHUB_ENV
+
+      - name: Build and verify both SDKs and the scene CLI
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $inputs = $env:CATGIRLS_CI_INPUTS
           $sceneCli = Join-Path $inputs 'Tools/CatgirlsCLI/bin/catgirl-scene25.exe'
-          if (-not (Test-Path -LiteralPath $sceneCli -PathType Leaf)) {
-            # The signed-off input archive predates the repository rename.
+          if (!(Test-Path -LiteralPath $sceneCli -PathType Leaf)) {
+            # The original approved archive predates the repository rename.
             $sceneCli = Join-Path $inputs 'Tools/CatgirlCLI/bin/catgirl-scene25.exe'
           }
-          ./tools/Test-Deployment.ps1 `
+          ./tools/Use-CiCompiler.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'msvc-1451')
+          ./tools/Test-Deployment.ps1 -UseNinja `
             -EngineSdk (Join-Path $inputs 'SDKs/CatgirlEngine/0.2.0.0') `
             -PixieSdk (Join-Path $inputs 'SDKs/PixieEngine/0.6.0.0') `
             -SceneCli $sceneCli `
-            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'catgirls-calibrator')
+            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'calibrator')
+          $suite = ctest --test-dir "$env:RUNNER_TEMP/calibrator/build" -C Release --show-only=json-v1 | ConvertFrom-Json
+          if ($suite.tests.Count -lt 10) { throw 'Missing Calibrator regression tests.' }
+
+      - name: Archive the verified package and evidence
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ vars.CATGIRLS_CI_INPUTS_TAG }}
+          INPUT_ASSET: ${{ vars.CATGIRLS_CI_INPUTS_ASSET }}
+        run: |
+          $artifacts = [IO.Directory]::CreateDirectory("$env:RUNNER_TEMP/evidence").FullName
+          $file = 'CatgirlsCalibrator-win-x64.zip'
+          [IO.Compression.ZipFile]::CreateFromDirectory("$env:RUNNER_TEMP/calibrator/package", "$artifacts/$file")
+          $hash = (Get-FileHash -LiteralPath "$artifacts/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$artifacts/$file.sha256" -Value ("$hash  $file" + [char]10) -Encoding ascii -NoNewline
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/calibrator/compatibility.json" -Destination $artifacts
+          [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            commit = $env:CANDIDATE_SHA
+            runId = $env:GITHUB_RUN_ID
+            runAttempt = $env:GITHUB_RUN_ATTEMPT
+            event = $env:GITHUB_EVENT_NAME
+            inputs = [ordered]@{
+              repository = $env:INPUT_REPO
+              tag = $env:INPUT_TAG
+              asset = $env:INPUT_ASSET
+              sha256 = $env:INPUT_DIGEST
+            }
+            toolchainSha256 = (Get-FileHash ./tools/msvc-14.51.json).Hash.ToLowerInvariant()
+            packages = [ordered]@{ $file = $hash }
+          } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$artifacts/provenance.json" -Encoding utf8NoBOM
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CatgirlsCalibrator-win-x64
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          compression-level: 0

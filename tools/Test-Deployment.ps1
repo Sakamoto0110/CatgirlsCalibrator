@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$Cmake = 'cmake',
     [string]$Ctest = 'ctest',
-    [string]$MesaDirectory
+    [string]$MesaDirectory,
+    [switch]$UseNinja
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,7 +26,8 @@ if ($cliInputs.sdkId -cne $engine.sdkId -or
     throw 'The CLI package uses a different CatgirlEngine SDK.'
 }
 
-& $Cmake -S $root -B $build -A x64 -DCMAKE_CONFIGURATION_TYPES=Release -DPIXIE_ENGINE_MODE=PACKAGE "-DPIXIE_SDK_ROOT=$pixieRoot" `
+$generator = if ($UseNinja) { @('-G', 'Ninja Multi-Config') } else { @('-A', 'x64') }
+& $Cmake -S $root -B $build @generator -DCMAKE_CONFIGURATION_TYPES=Release -DPIXIE_ENGINE_MODE=PACKAGE "-DPIXIE_SDK_ROOT=$pixieRoot" `
     "-DPIXIE_SDK_PROFILE=$($baseline.profile)" "-DCATGIRL_ENGINE_SDK_ROOT=$engineRoot" `
     "-DCATGIRL_CALIBRATOR_ENGINE_SDK_VERSION=$($engine.version)" "-DCATGIRL_SCENE_CLI=$cli"
 & $Cmake --build $build --config Release --parallel 6
